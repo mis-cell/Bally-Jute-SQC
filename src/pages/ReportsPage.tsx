@@ -11,8 +11,9 @@ export const ReportsPage: React.FC = () => {
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedQuality, setSelectedQuality] = useState('ALL');
   const [selectedForm, setSelectedForm] = useState('ALL');
-  const [startDate, setStartDate] = useState('2026-09-01');
+  
   const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(() => {const date = new Date();date.setDate(date.getDate() - 1);return date.toISOString().split('T')[0];});
 
   const rawInspections = useRealtimeData(() => dataService.getInspections());
   const inspections = rawInspections.filter(item => canViewRecord(item));
@@ -35,9 +36,1124 @@ export const ReportsPage: React.FC = () => {
   const failed = filtered.filter(i => i.result === 'FAIL').length;
   const passRate = total > 0 ? ((passed / total) * 100).toFixed(1) : '100.0';
 
-  const handlePrint = () => {
-    window.print();
+  const formCriteria: Record<string, {
+    averageLabel: string;
+    minAverage: number;
+    maxAverage: number;
+    maxCv: number;
+  }> = {
+    'FORM-01': {
+      averageLabel: 'Average Weight (GM)',
+      minAverage: 1100,
+      maxAverage: 1300,
+      maxCv: 16,
+    },
+
+    'FORM-03': {
+      averageLabel: 'Average Converted Lbs per 100 Yds',
+      minAverage: 60,
+      maxAverage: 70,
+      maxCv: 14,
+    },
+
+    'FORM-06': {
+      averageLabel: 'Average Converted Lbs per 100 Yds',
+      minAverage: 18,
+      maxAverage: 22,
+      maxCv: 8,
+    },
+
+    'FORM-07': {
+      averageLabel: 'Average Converted Lbs per 100 Yds',
+      minAverage: 18,
+      maxAverage: 22,
+      maxCv: 8,
+    },
+
+    'FORM-08': {
+      averageLabel: 'Average Converted Lbs per 100 Yds',
+      minAverage: 13.5,
+      maxAverage: 16.5,
+      maxCv: 6,
+    },
   };
+
+  
+
+  
+const handlePrint = () => {
+  console.log(filtered);
+
+  const printWindow = window.open('', '_blank');
+
+  if (!printWindow) {
+    alert('Please allow pop-ups to print the report.');
+    return;
+  }
+
+  // Group records by form code
+  const groupedForms = filtered.reduce((acc, item) => {
+    if (!acc[item.formCode]) {
+      acc[item.formCode] = [];
+    }
+
+    acc[item.formCode].push(item);
+    return acc;
+  }, {} as Record<string, typeof filtered>);
+
+  // Safe HTML values
+  const escapeHtml = (value: unknown): string => {
+    if (value === null || value === undefined || value === '') {
+      return '-';
+    }
+
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
+
+  // Generate form-wise report sections
+  const formSections = Object.entries(groupedForms)
+    .map(([formCode, records]) => {
+      const formTitle = records[0].formTitle;
+
+      // ==========================================
+      // FORM-01: SHIFT-WISE REPORT
+      // ==========================================
+
+      if (formCode === 'FORM-01') {
+        // Maximum reading count across all records
+        const maxReadingCount = Math.max(
+          0,
+          ...records.map(item => item.readingRows?.length || 0)
+        );
+
+        // Dynamic summary metric columns
+        const summaryMetricKeys = Array.from(
+          new Set(
+            records.flatMap(item =>
+              Object.keys(item.summaryMetrics || {})
+            )
+          )
+        ).filter(key => key !== 'sampleCount');
+
+        // Format summary metric column names
+        const formatMetricName = (key: string) => {
+          const customNames: Record<string, string> = {
+            targetWeightKg: 'Target Wt Kg',
+          };
+
+          return (
+            customNames[key] ||
+            key
+              .replace(/([A-Z])/g, ' $1')
+              .replace(/^./, char => char.toUpperCase())
+          );
+        };
+
+        // Group records by shiftId
+        const shiftGroups = records.reduce((acc, item) => {
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+          return acc;
+        }, {} as Record<string, typeof records>);
+
+        const criteria = formCriteria[formCode];
+
+        const displayFormTitle = formTitle.replace(
+          /^Selection\s*[–-]\s*/i,
+          ''
+        );
+
+        return `
+          <div class="form-section">
+
+            <h2 style="text-align: center;">
+              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            ${criteria ? `
+              <p style="text-align: center; font-size: 12px; font-weight: bold;">
+                ${escapeHtml(criteria.averageLabel)}:
+                ${criteria.minAverage} - ${criteria.maxAverage}
+                &nbsp; | &nbsp;
+                Standard CV %: ${criteria.maxCv}%
+              </p>
+            ` : ''}
+
+            ${Object.entries(shiftGroups)
+              .map(([shiftId, shiftRecords]) => `
+                <div class="shift-section">
+
+                  <h3 class="shift-heading">
+                    Shift: ${escapeHtml(shiftId)}
+                  </h3>
+
+                  <table style="table-layout: auto;">
+
+                    <thead>
+                      <tr>
+                        <th rowspan="2">Batch No</th>
+
+                        <th rowspan="2"
+                            style="width: 10%; white-space: nowrap;">
+                          Selector Name
+                        </th>
+
+                        <th rowspan="2">Quality</th>
+                        <th rowspan="2">Grade</th>
+
+                        ${maxReadingCount > 0 ? `
+                          <th colspan="${maxReadingCount}"
+                              style="white-space: nowrap;">
+                            Morrah Weight
+                          </th>
+                        ` : ''}
+
+                        ${summaryMetricKeys.length > 0 ? `
+                          <th colspan="${summaryMetricKeys.length}">
+                            Summary
+                          </th>
+                        ` : ''}
+                      </tr>
+
+                      <tr>
+                        ${Array.from(
+                          { length: maxReadingCount },
+                          (_, index) => `
+                            <th>(${index + 1})</th>
+                          `
+                        ).join('')}
+
+                        ${summaryMetricKeys.map(key => `
+                          <th>${escapeHtml(formatMetricName(key))}</th>
+                        `).join('')}
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      ${shiftRecords.map(item => `
+                        <tr>
+                          <td>${escapeHtml(item.formData?.batchNo)}</td>
+
+                          <td style="width: 10%; white-space: nowrap;">
+                            ${escapeHtml(item.formData?.selectorName)}
+                          </td>
+
+                          <td>${escapeHtml(item.formData?.quality)}</td>
+                          <td>${escapeHtml(item.formData?.grade)}</td>
+
+                          ${Array.from(
+                            { length: maxReadingCount },
+                            (_, index) => `
+                              <td style="white-space: nowrap;">
+                                ${escapeHtml(
+                                  item.readingRows?.[index]?.morrahWeight
+                                )}
+                              </td>
+                            `
+                          ).join('')}
+
+                          ${summaryMetricKeys.map(key => `
+                            <td>
+                              ${escapeHtml(item.summaryMetrics?.[key])}
+                            </td>
+                          `).join('')}
+                        </tr>
+                      `).join('')}
+                    </tbody>
+
+                  </table>
+
+                  <p class="total">
+                    Total Records: ${shiftRecords.length}
+                  </p>
+
+                </div>
+              `).join('')}
+
+          </div>
+        `;
+      }
+
+      // FORM-03: SHIFT-WISE REPORT
+      
+
+      if (formCode === 'FORM-03') {
+
+        // Maximum reading count across all records
+        const maxReadingCount = Math.max(
+          0,
+          ...records.map(item => item.readingRows?.length || 0)
+        );
+
+        // Dynamic summary metric columns
+        const summaryMetricKeys = Array.from(
+          new Set(
+            records.flatMap(item =>
+              Object.keys(item.summaryMetrics || {})
+            )
+          )
+        ).filter(key => key !== 'sampleCount');
+
+        // Format summary metric names
+        const formatMetricName = (key: string) => {
+          return key
+            .replace(/([A-Z])/g, ' $1')
+            .replace(/^./, char => char.toUpperCase());
+        };
+
+        // Group records by shiftId
+        const shiftGroups = records.reduce((acc, item) => {
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+          return acc;
+        }, {} as Record<string, typeof records>);
+
+        // Remove Selection prefix from title
+        const displayFormTitle = formTitle
+        .replace(/^Selection\s*[–-]\s*/i, '')
+        .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+        const criteria = formCriteria[formCode];
+
+        return `
+          <div class="form-section">
+
+            <h2 style="text-align: center;">
+              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            ${criteria ? `
+              <p style="text-align: center; font-size: 12px; font-weight: bold;">
+                ${escapeHtml(criteria.averageLabel)}:
+                ${criteria.minAverage} - ${criteria.maxAverage}
+                &nbsp; | &nbsp;
+                Standard CV %: ${criteria.maxCv}
+              </p>
+            ` : ''}
+
+            ${Object.entries(shiftGroups)
+              .map(([shiftId, shiftRecords]) => `
+                <div class="shift-section">
+
+                  <h3 class="shift-heading">
+                    Shift: ${escapeHtml(shiftId)}
+                  </h3>
+
+                  <table style="table-layout: auto;">
+
+                    <thead>
+                      <tr>
+                        <th rowspan="2">Machine No</th>
+                        <th rowspan="2">Quality</th>
+                        <th rowspan="2">MR %</th>
+
+                        ${maxReadingCount > 0 ? `
+                          <th colspan="${maxReadingCount}"
+                              style="white-space: nowrap;">
+                            Observed Wt
+                          </th>
+                        ` : ''}
+
+                        ${summaryMetricKeys.length > 0 ? `
+                          <th colspan="${summaryMetricKeys.length}">
+                            Summary
+                          </th>
+                        ` : ''}
+                      </tr>
+
+                      <tr>
+                        ${Array.from(
+                          { length: maxReadingCount },
+                          (_, index) => `
+                            <th>(${index + 1})</th>
+                          `
+                        ).join('')}
+
+                        ${summaryMetricKeys.map(key => `
+                          <th>
+                            ${escapeHtml(formatMetricName(key))}
+                          </th>
+                        `).join('')}
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      ${shiftRecords.map(item => `
+                        <tr>
+
+                          <td>
+                            ${escapeHtml(item.formData?.machineNo)}
+                          </td>
+
+                          <td>
+                            ${escapeHtml(item.formData?.quality)}
+                          </td>
+
+                          <td>
+                            ${escapeHtml(item.formData?.observedMR)}
+                          </td>
+
+                          ${Array.from(
+                            { length: maxReadingCount },
+                            (_, index) => `
+                              <td style="white-space: nowrap;">
+                                ${escapeHtml(
+                                  item.readingRows?.[index]?.observedWeightLbs
+                                )}
+                              </td>
+                            `
+                          ).join('')}
+
+                          ${summaryMetricKeys.map(key => `
+                            <td>
+                              ${escapeHtml(item.summaryMetrics?.[key])}
+                            </td>
+                          `).join('')}
+
+                        </tr>
+                      `).join('')}
+                    </tbody>
+
+                  </table>
+
+                  <p class="total">
+                    Total Records: ${shiftRecords.length}
+                  </p>
+
+                </div>
+              `).join('')}
+
+          </div>
+        `;
+      }
+      if (formCode === 'FORM-06') {
+
+        // Maximum reading count across all records
+        const maxReadingCount = Math.max(
+          0,
+          ...records.map(item => item.readingRows?.length || 0)
+        );
+
+        // Dynamic summary metric columns
+        const summaryMetricKeys = Array.from(
+          new Set(
+            records.flatMap(item =>
+              Object.keys(item.summaryMetrics || {})
+            )
+          )
+        ).filter(key => key !== 'sampleCount');
+
+        // Format summary metric names
+        const formatMetricName = (key: string) => {
+          return key
+            .replace(/([A-Z])/g, ' $1')
+            .replace(/^./, char => char.toUpperCase());
+        };
+
+        // Group records by shiftId
+        const shiftGroups = records.reduce((acc, item) => {
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+          return acc;
+        }, {} as Record<string, typeof records>);
+
+        // Remove Selection prefix from title
+        const displayFormTitle = formTitle
+        .replace(/^Selection\s*[–-]\s*/i, '')
+        .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+        const criteria = formCriteria[formCode];
+
+        return `
+          <div class="form-section">
+
+            <h2 style="text-align: center;">
+              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            ${criteria ? `
+              <p style="text-align: center; font-size: 12px; font-weight: bold;">
+                ${escapeHtml(criteria.averageLabel)}:
+                ${criteria.minAverage} - ${criteria.maxAverage}
+                &nbsp; | &nbsp;
+                Standard CV %: ${criteria.maxCv}
+              </p>
+            ` : ''}
+
+            ${Object.entries(shiftGroups)
+              .map(([shiftId, shiftRecords]) => `
+                <div class="shift-section">
+
+                  <h3 class="shift-heading">
+                    Shift: ${escapeHtml(shiftId)}
+                  </h3>
+
+                  <table style="table-layout: auto;">
+
+                    <thead>
+                      <tr>
+                        <th rowspan="2">Machine No</th>
+                        <th rowspan="2">Quality</th>
+                        <th rowspan="2">MR %</th>
+
+                        ${maxReadingCount > 0 ? `
+                          <th colspan="${maxReadingCount}"
+                              style="white-space: nowrap;">
+                            Observed Wt
+                          </th>
+                        ` : ''}
+
+                        ${summaryMetricKeys.length > 0 ? `
+                          <th colspan="${summaryMetricKeys.length}">
+                            Summary
+                          </th>
+                        ` : ''}
+                      </tr>
+
+                      <tr>
+                        ${Array.from(
+                          { length: maxReadingCount },
+                          (_, index) => `
+                            <th>(${index + 1})</th>
+                          `
+                        ).join('')}
+
+                        ${summaryMetricKeys.map(key => `
+                          <th>
+                            ${escapeHtml(formatMetricName(key))}
+                          </th>
+                        `).join('')}
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      ${shiftRecords.map(item => `
+                        <tr>
+
+                          <td>
+                            ${escapeHtml(item.formData?.machineNo)}
+                          </td>
+
+                          <td>
+                            ${escapeHtml(item.formData?.quality)}
+                          </td>
+
+                          <td>
+                            ${escapeHtml(item.formData?.observedMR)}
+                          </td>
+
+                          ${Array.from(
+                            { length: maxReadingCount },
+                            (_, index) => `
+                              <td style="white-space: nowrap;">
+                                ${escapeHtml(
+                                  item.readingRows?.[index]?.observedWeightLbs
+                                )}
+                              </td>
+                            `
+                          ).join('')}
+
+                          ${summaryMetricKeys.map(key => `
+                            <td>
+                              ${escapeHtml(item.summaryMetrics?.[key])}
+                            </td>
+                          `).join('')}
+
+                        </tr>
+                      `).join('')}
+                    </tbody>
+
+                  </table>
+
+                  <p class="total">
+                    Total Records: ${shiftRecords.length}
+                  </p>
+
+                </div>
+              `).join('')}
+
+          </div>
+        `;
+      }
+      if (formCode === 'FORM-07') {
+
+        // Maximum reading count across all records
+        const maxReadingCount = Math.max(
+          0,
+          ...records.map(item => item.readingRows?.length || 0)
+        );
+
+        // Dynamic summary metric columns
+        const summaryMetricKeys = Array.from(
+          new Set(
+            records.flatMap(item =>
+              Object.keys(item.summaryMetrics || {})
+            )
+          )
+        ).filter(key => key !== 'sampleCount');
+
+        // Format summary metric names
+        const formatMetricName = (key: string) => {
+          return key
+            .replace(/([A-Z])/g, ' $1')
+            .replace(/^./, char => char.toUpperCase());
+        };
+
+        // Group records by shiftId
+        const shiftGroups = records.reduce((acc, item) => {
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+          return acc;
+        }, {} as Record<string, typeof records>);
+
+        // Remove Selection prefix from title
+        const displayFormTitle = formTitle
+        .replace(/^Selection\s*[–-]\s*/i, '')
+        .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+        const criteria = formCriteria[formCode];
+
+        return `
+          <div class="form-section">
+
+            <h2 style="text-align: center;">
+              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            ${criteria ? `
+              <p style="text-align: center; font-size: 12px; font-weight: bold;">
+                ${escapeHtml(criteria.averageLabel)}:
+                ${criteria.minAverage} - ${criteria.maxAverage}
+                &nbsp; | &nbsp;
+                Standard CV %: ${criteria.maxCv}
+              </p>
+            ` : ''}
+
+            ${Object.entries(shiftGroups)
+              .map(([shiftId, shiftRecords]) => `
+                <div class="shift-section">
+
+                  <h3 class="shift-heading">
+                    Shift: ${escapeHtml(shiftId)}
+                  </h3>
+
+                  <table style="table-layout: auto;">
+
+                    <thead>
+                      <tr>
+                        <th rowspan="2">Machine No</th>
+                        <th rowspan="2">Quality</th>
+                        <th rowspan="2">MR %</th>
+
+                        ${maxReadingCount > 0 ? `
+                          <th colspan="${maxReadingCount}"
+                              style="white-space: nowrap;">
+                            Observed Wt
+                          </th>
+                        ` : ''}
+
+                        ${summaryMetricKeys.length > 0 ? `
+                          <th colspan="${summaryMetricKeys.length}">
+                            Summary
+                          </th>
+                        ` : ''}
+                      </tr>
+
+                      <tr>
+                        ${Array.from(
+                          { length: maxReadingCount },
+                          (_, index) => `
+                            <th>(${index + 1})</th>
+                          `
+                        ).join('')}
+
+                        ${summaryMetricKeys.map(key => `
+                          <th>
+                            ${escapeHtml(formatMetricName(key))}
+                          </th>
+                        `).join('')}
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      ${shiftRecords.map(item => `
+                        <tr>
+
+                          <td>
+                            ${escapeHtml(item.formData?.machineNo)}
+                          </td>
+
+                          <td>
+                            ${escapeHtml(item.formData?.quality)}
+                          </td>
+
+                          <td>
+                            ${escapeHtml(item.formData?.observedMR)}
+                          </td>
+
+                          ${Array.from(
+                            { length: maxReadingCount },
+                            (_, index) => `
+                              <td style="white-space: nowrap;">
+                                ${escapeHtml(
+                                  item.readingRows?.[index]?.observedWeightLbs
+                                )}
+                              </td>
+                            `
+                          ).join('')}
+
+                          ${summaryMetricKeys.map(key => `
+                            <td>
+                              ${escapeHtml(item.summaryMetrics?.[key])}
+                            </td>
+                          `).join('')}
+
+                        </tr>
+                      `).join('')}
+                    </tbody>
+
+                  </table>
+
+                  <p class="total">
+                    Total Records: ${shiftRecords.length}
+                  </p>
+
+                </div>
+              `).join('')}
+
+          </div>
+        `;
+      }
+      if (formCode === 'FORM-08') {
+
+        // Maximum reading count across all records
+        const maxReadingCount = Math.max(
+          0,
+          ...records.map(item => item.readingRows?.length || 0)
+        );
+
+        // Dynamic summary metric columns
+        const summaryMetricKeys = Array.from(
+          new Set(
+            records.flatMap(item =>
+              Object.keys(item.summaryMetrics || {})
+            )
+          )
+        ).filter(key => key !== 'sampleCount');
+
+        // Format summary metric names
+        const formatMetricName = (key: string) => {
+          return key
+            .replace(/([A-Z])/g, ' $1')
+            .replace(/^./, char => char.toUpperCase());
+        };
+
+        // Group records by shiftId
+        const shiftGroups = records.reduce((acc, item) => {
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+          return acc;
+        }, {} as Record<string, typeof records>);
+
+        // Remove Selection prefix from title
+        const displayFormTitle = formTitle
+        .replace(/^Selection\s*[–-]\s*/i, '')
+        .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+        const criteria = formCriteria[formCode];
+
+        return `
+          <div class="form-section">
+
+            <h2 style="text-align: center;">
+              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            ${criteria ? `
+              <p style="text-align: center; font-size: 12px; font-weight: bold;">
+                ${escapeHtml(criteria.averageLabel)}:
+                ${criteria.minAverage} - ${criteria.maxAverage}
+                &nbsp; | &nbsp;
+                Standard CV %: ${criteria.maxCv}
+              </p>
+            ` : ''}
+
+            ${Object.entries(shiftGroups)
+              .map(([shiftId, shiftRecords]) => `
+                <div class="shift-section">
+
+                  <h3 class="shift-heading">
+                    Shift: ${escapeHtml(shiftId)}
+                  </h3>
+
+                  <table style="table-layout: auto;">
+
+                    <thead>
+                      <tr>
+                        <th rowspan="2">Machine No</th>
+                        <th rowspan="2">Quality</th>
+                        <th rowspan="2">MR %</th>
+
+                        ${maxReadingCount > 0 ? `
+                          <th colspan="${maxReadingCount}"
+                              style="white-space: nowrap;">
+                            Observed Wt
+                          </th>
+                        ` : ''}
+
+                        ${summaryMetricKeys.length > 0 ? `
+                          <th colspan="${summaryMetricKeys.length}">
+                            Summary
+                          </th>
+                        ` : ''}
+                      </tr>
+
+                      <tr>
+                        ${Array.from(
+                          { length: maxReadingCount },
+                          (_, index) => `
+                            <th>(${index + 1})</th>
+                          `
+                        ).join('')}
+
+                        ${summaryMetricKeys.map(key => `
+                          <th>
+                            ${escapeHtml(formatMetricName(key))}
+                          </th>
+                        `).join('')}
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      ${shiftRecords.map(item => `
+                        <tr>
+
+                          <td>
+                            ${escapeHtml(item.formData?.machineNo)}
+                          </td>
+
+                          <td>
+                            ${escapeHtml(item.formData?.quality)}
+                          </td>
+
+                          <td>
+                            ${escapeHtml(item.formData?.observedMR)}
+                          </td>
+
+                          ${Array.from(
+                            { length: maxReadingCount },
+                            (_, index) => `
+                              <td style="white-space: nowrap;">
+                                ${escapeHtml(
+                                  item.readingRows?.[index]?.observedWeightLbs
+                                )}
+                              </td>
+                            `
+                          ).join('')}
+
+                          ${summaryMetricKeys.map(key => `
+                            <td>
+                              ${escapeHtml(item.summaryMetrics?.[key])}
+                            </td>
+                          `).join('')}
+
+                        </tr>
+                      `).join('')}
+                    </tbody>
+
+                  </table>
+
+                  <p class="total">
+                    Total Records: ${shiftRecords.length}
+                  </p>
+
+                </div>
+              `).join('')}
+
+          </div>
+        `;
+      }
+
+      // ==========================================
+      // OTHER FORMS: EXISTING REPORT STRUCTURE
+      // ==========================================
+
+      return `
+        <div class="form-section">
+
+          <h2 style="text-align: center;">
+            ${escapeHtml(formCode)} - ${escapeHtml(formTitle)}
+          </h2>
+
+          <p class="total" style="text-align: center;">
+            Total Records: ${records.length}
+          </p>
+
+        </div>
+      `;
+    })
+    .join('');
+
+  // ==========================================
+  // COMMON PRINT HEADER
+  // ==========================================
+
+  printWindow.document.open();
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <title>Bally Jute SQC Report</title>
+
+        <meta charset="UTF-8" />
+
+        <style>
+
+          * {
+            box-sizing: border-box;
+          }
+
+          html,
+          body {
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            color: #333;
+          }
+
+          body {
+            padding: 20px;
+          }
+
+          h1 {
+            text-align: center;
+            color: #393334;
+            margin-bottom: 10px;
+          }
+
+          .summary {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 12px;
+          }
+
+          .form-section {
+            width: 100%;
+            margin-bottom: 30px;
+            overflow: visible;
+          }
+
+          h2 {
+            background: #FFF1EE;
+            color: #D95F68;
+            padding: 10px;
+            font-size: 14px;
+            border: 1px solid #F4C4C5;
+            margin-bottom: 12px;
+          }
+
+          .shift-section {
+            width: 100%;
+            margin-bottom: 25px;
+            overflow: visible;
+          }
+
+          .shift-heading {
+            background: #FCE7E6;
+            color: #393334;
+            padding: 9px;
+            font-size: 13px;
+            border-left: 4px solid #D95F68;
+            margin-top: 15px;
+          }
+
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+            font-size: 10px;
+            margin-bottom: 10px;
+          }
+
+          th,
+          td {
+            border: 1px solid #ccc;
+            padding: 7px;
+            text-align: center;
+            vertical-align: middle;
+          }
+
+          th {
+            background: #FCE7E6;
+            color: #393334;
+            white-space: nowrap;
+          }
+
+          td {
+            overflow-wrap: anywhere;
+          }
+
+          .total {
+            text-align: right;
+            font-weight: bold;
+            font-size: 11px;
+          }
+
+          /* A4 Landscape */
+          @page {
+            size: A4 landscape;
+            margin: 10mm;
+          }
+
+          @media print {
+
+            html,
+            body {
+              width: 100%;
+              margin: 0 !important;
+              padding: 0 !important;
+              overflow: visible !important;
+
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+
+            /* Allow sections to continue on next page */
+            .form-section {
+              break-inside: auto;
+              page-break-inside: auto;
+              overflow: visible !important;
+            }
+
+            .shift-section {
+              break-inside: auto;
+              page-break-inside: auto;
+              overflow: visible !important;
+            }
+
+            /* Keep headings with their content */
+            h2,
+            .shift-heading {
+              break-after: avoid;
+              page-break-after: avoid;
+            }
+
+            /* Repeat table headings on every page */
+            thead {
+              display: table-header-group;
+            }
+
+            tfoot {
+              display: table-footer-group;
+            }
+
+            /* Prevent individual rows from being cut */
+            tr {
+              break-inside: avoid;
+              page-break-inside: avoid;
+            }
+
+            /* Allow long tables to continue across pages */
+            table {
+              break-inside: auto;
+              page-break-inside: auto;
+            }
+
+            th,
+            td {
+              break-inside: avoid;
+              page-break-inside: avoid;
+            }
+
+            .total {
+              break-before: avoid;
+              page-break-before: avoid;
+            }
+          }
+
+        </style>
+      </head>
+
+      <body>
+
+        <!-- COMMON HEADER FOR ALL FORMS -->
+
+        <h1>Bally Jute S.Q.C. Report</h1>
+
+        <div class="summary">
+          <p>
+            From: ${escapeHtml(startDate)}
+            &nbsp;&nbsp;
+            To: ${escapeHtml(endDate)}
+          </p>
+
+          <p>
+            Total Inspections: ${filtered.length}
+          </p>
+        </div>
+
+        <!-- FORM-WISE TITLE AND REPORT BODY -->
+
+        ${formSections}
+
+      </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+
+  // ==========================================
+  // PRINT AFTER POPUP DOCUMENT IS READY
+  // ==========================================
+
+  const openPrintDialog = () => {
+    printWindow.focus();
+    printWindow.print();
+  };
+
+  if (printWindow.document.readyState === 'complete') {
+    openPrintDialog();
+  } else {
+    printWindow.addEventListener(
+      'load',
+      openPrintDialog,
+      { once: true }
+    );
+  }
+};
+
 
   const handleExportCSV = () => {
     const headers = [
@@ -94,13 +1210,13 @@ export const ReportsPage: React.FC = () => {
             <Printer size={14} />
             <span>Print Report</span>
           </button>
-          <button
+          {/* <button
             onClick={handleExportCSV}
             className="px-3.5 py-1.5 bg-gradient-to-r from-[#EA5551] to-[#D46764] hover:from-[#D46764] hover:to-[#EA5551] text-[#FFFFFF] text-xs font-bold rounded-lg inline-flex items-center gap-1.5 shadow-xs border border-[#FFE0DA]/40 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download size={14} />
             <span>Export CSV</span>
-          </button>
+          </button> */}
         </div>
       </div>
 
@@ -126,7 +1242,7 @@ export const ReportsPage: React.FC = () => {
           />
         </div>
 
-        <div>
+        {/* <div>
           <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">Department</label>
           <select
             value={selectedDept}
@@ -141,9 +1257,9 @@ export const ReportsPage: React.FC = () => {
               </option>
             ))}
           </select>
-        </div>
+        </div> */}
 
-        <div>
+       {/*  <div>
           <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">Quality</label>
           <select
             value={selectedQuality}
@@ -158,7 +1274,7 @@ export const ReportsPage: React.FC = () => {
               </option>
             ))}
           </select>
-        </div>
+        </div> */}
 
         <div>
           <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">Form Format</label>

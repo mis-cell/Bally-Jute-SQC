@@ -213,14 +213,14 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     section: 'Raw Jute Selection',
     sampleUnit: 'kg',
     defaultRowCount: 5,
-    description: '5 Morrah weight readings taken at selection. Calculates Average Weight, Range, and C.V.%.',
-    sourceStandardText: 'Standard Morrah Weight: 1.50 kg to 2.25 kg depending on grade. Standard C.V.%: Max 8.0%.',
+    description: 'Morrah weight readings taken at selection. Calculates Average Weight, Range, and C.V.%.',
+    sourceStandardText: 'Standard Morrah Weight: 1100 GM to 1300 GM . Standard C.V.%: Max 16%.',
     fields: [
       { key: 'batchNo', label: 'Batch No.', type: 'text', required: true },
       { key: 'selectorName', label: 'Selector Name', type: 'text', required: true },
       { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1 },
-      { key: 'nominalWeightKg', label: 'Target Morrah Weight', type: 'number', defaultValue: 1.80, unit: 'gm' },
-      { key: 'maxCvPct', label: 'Max Permissible C.V', type: 'number', defaultValue: 8.0, unit: '%' },
+      { key: 'nominalWeightKg', label: 'Target Morrah Weight', type: 'number', defaultValue: '', unit: 'gm' },
+      { key: 'maxCvPct', label: 'Max Permissible C.V', type: 'number', defaultValue: '', unit: '%' },
       { key: 'grade', label: 'Grade', type: 'text', defaultValue: '', unit: '%' },
     ],
     columns: [
@@ -250,20 +250,21 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const target = Number(formData.nominalWeightKg) || 1.80;
       const maxCv = Number(formData.maxCvPct) || 8.0;
 
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      if (vals.length < 5) result = 'WARNING';
-      else if (cv > maxCv * 1.25 || Math.abs(avg - target) > target * 0.2) result = 'FAIL';
-      else if (cv > maxCv || Math.abs(avg - target) > target * 0.1) result = 'WARNING';
+      let result: 'PASS' | 'FAIL' = 'PASS';
+      if (Number(avg.toFixed(2)) > 1100 && Number(avg.toFixed(2)) < 1300 && cvPercent > 16) {
+        result = 'PASS';
+      }
+      //else if (cv > maxCv || Math.abs(avg - target) > target * 0.1) result = 'WARNING';
 
       return {
         metrics: {
           sampleCount: vals.length,
-          avgWeightGm: Number(avg.toFixed(3)),
-          minWeightGm: Number(min.toFixed(3)),
-          maxWeightGm: Number(max.toFixed(3)),
-          rangeGm: Number(range.toFixed(3)),
+          avgMorrahWeightGm: Number(avg.toFixed(2)),
+          miMorrahnWeightGm: Number(min.toFixed(2)),
+          maxMorrahWeightGm: Number(max.toFixed(2)),
+          rangeMorrahGm: Number(range.toFixed(2)),
           cvPercent: Number(cv.toFixed(2)),
-          targetWeightGm: target,
+          targetMorrahWeightGm: target,
         },
         result,
       };
@@ -339,7 +340,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     defaultRowCount: 5,
     hasMoistureCorrection: true,
     description: 'Sliver weight checking per 100 yds with moisture regain correction (Converted Weight = Observed Wt × (100 + Std MR)/(100 + Obs MR)).',
-    sourceStandardText: 'Standard Spreader Sliver Weight: Nominal ± 3%. Standard Moisture Regain: 28% to 32%. Max C.V.%: 4.5%.',
+    sourceStandardText: 'Standard Converted Weight: 60 to 70 . Standard C.V.%: Max 14%.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
       { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1 },
@@ -365,7 +366,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       rows.forEach(r => {
         const obsW = Number(r.observedWeightLbs) || 0;
         if (stdMR > 0 && obsMR > 0 && obsW > 0) {
-          r.convertedWeightYds = Number(((((0.22 * obsW) / stdtestlth) * (100 + stdMR)) / (100 + obsMR)).toFixed(3));
+          r.convertedWeightYds = Number(((((0.22 * obsW) / stdtestlth) * (100 + stdMR)) / (100 + obsMR)).toFixed(2));
         }
       });
 
@@ -379,11 +380,11 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const minMRc = allconverted.length > 0 ? Math.min(...allconverted) : 0;
 
      /*  const pctDev = stdWt > 0 ? ((avgConverted - stdWt) / stdWt) * 100 : 0; */
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      /* f (obsWeights.length === 0) result = 'WARNING';
+      /*let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
+       f (obsWeights.length === 0) result = 'WARNING';
       else if (Math.abs(pctDev) > 5 || cv > 6.0) result = 'FAIL';
       else if (Math.abs(pctDev) > 3 || cv > 4.5) result = 'WARNING'; */
-
+      
       //cv percent
       const convertedWeights = rows.map(r => Number(r.convertedWeightYds)).filter(v => Number.isFinite(v) && v > 0);
       // Average Converted Weight
@@ -397,13 +398,17 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       // CV Percentage
       const cvPercent = avgConvertedWeightYds > 0 ? (sd / avgConvertedWeightYds) * 100 : 0;
       //cv percent
-
+      
+      let result: 'PASS' | 'FAIL' = 'PASS';
+      if (Number(avgConverted.toFixed(2)) > 60 && Number(avgConverted.toFixed(2)) < 70 && cvPercent > 14) {
+        result = 'PASS';
+      }
 
       return {
         metrics: {
           sampleCount: obsWeights.length,
-          avgobservedWeightLbs: Number(avgObs.toFixed(3)),
-          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(3)),
+          avgobservedWeightLbs: Number(avgObs.toFixed(2)),
+          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(2)),
           ConvertedWeightRange:minMRc +' - '+maxMRc,
           standardSliverWeight: stdWt,
           cvPercent:cvPercent.toFixed(2)
@@ -512,7 +517,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'flowRateEmulsion', label: 'Flow Rate Emulsion', type: 'number', unit: 'KG/MIN' },
       { key: 'flowRateChemical', label: 'Flow Rate Chemical', type: 'number', unit: 'KG/MIN' },
       { key: 'calApplicationEml', label: 'Calculated Application Emulsion', type: 'number', unit: '%' },
-      { key: 'calApplicationChem', label: 'Calculated Application Chemical', type: 'number', unit: '%' }
+      { key: 'calApplicationChem', label: 'Calculated Application Chemical', type: 'number', unit: '%' },
+      { key: 'remarks', label: 'Reamarks', type: 'text', unit: '' }
     ],
     
     calculate: (formData, rows) => {
@@ -524,19 +530,19 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       rows.forEach(r => {
         const rpm = Number(r.machineDeliveryRpm) || 0;
         if (rpm > 0) {
-          r.production = Number((0.172 * rpm).toFixed(3));
+          r.production = Number((0.172 * rpm).toFixed(2));
         }
         const prod = Number(r.production) || 0;
         if (prod > 0) prods.push(prod);
 
         const flowEml = Number(r.flowRateEmulsion) || 0;
         if (flowEml > 0 && prod > 0) {
-          r.calApplicationEml = Number(((flowEml / prod) * 100).toFixed(3));
+          r.calApplicationEml = Number(((flowEml / prod) * 100).toFixed(2));
         }
 
         const flowChem = Number(r.flowRateChemical) || 0;
         if (flowChem > 0 && prod > 0) {
-          r.calApplicationChem = Number(((flowChem / prod) * 100).toFixed(3));
+          r.calApplicationChem = Number(((flowChem / prod) * 100).toFixed(2));
         }
 
         const appVal = Number(r.calApplicationEml || r.applicationPct) || 0;
@@ -557,7 +563,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
 
       return {
         metrics: {
-          avgProductionKgMin: Number(avgProd.toFixed(3)),
+          avgProductionKgMin: Number(avgProd.toFixed(2)),
           avgApplicationEmulsionPct: Number(avgApp.toFixed(2)),
           avgApplicationChemicalPct: Number(avgChem.toFixed(2)),
           targetApplicationPct: stdApp,
@@ -622,7 +628,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     defaultRowCount: 6,
     hasMoistureCorrection: true,
     description: 'Sliver weight checking per 100 yds with moisture regain correction (Converted Weight = Observed Wt × (100 + Std MR)/(100 + Obs MR)).',
-    sourceStandardText: 'Standard Spreader Sliver Weight: Nominal ± 3%. Standard Moisture Regain: 28% to 32%. Max C.V.%: 4.5%.',
+    sourceStandardText: 'Standard Converted Weight: 18 to 22 . Standard C.V.%: Max 8%.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
       { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality },
@@ -648,7 +654,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       rows.forEach(r => {
         const obsW = Number(r.observedWeightLbs) || 0;
         if (stdMR > 0 && obsMR > 0 && obsW > 0) {
-          r.convertedWeightYds = Number(((((0.22 * obsW) / stdtestlth) * (100 + stdMR)) / (100 + obsMR)).toFixed(3));
+          r.convertedWeightYds = Number(((((0.22 * obsW) / stdtestlth) * (100 + stdMR)) / (100 + obsMR)).toFixed(2));
         }
       });
 
@@ -662,7 +668,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const minMRc = allconverted.length > 0 ? Math.min(...allconverted) : 0;
 
      /*  const pctDev = stdWt > 0 ? ((avgConverted - stdWt) / stdWt) * 100 : 0; */
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
+      //let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
       /* f (obsWeights.length === 0) result = 'WARNING';
       else if (Math.abs(pctDev) > 5 || cv > 6.0) result = 'FAIL';
       else if (Math.abs(pctDev) > 3 || cv > 4.5) result = 'WARNING'; */
@@ -681,11 +687,16 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const cvPercent = avgConvertedWeightYds > 0 ? (sd / avgConvertedWeightYds) * 100 : 0;
       //cv percent
 
+      let result: 'PASS' | 'FAIL' = 'PASS';
+      if (Number(avgConverted.toFixed(2)) > 18 && Number(avgConverted.toFixed(2)) < 22 && cvPercent > 8) {
+        result = 'PASS';
+      }
+
       return {
         metrics: {
           sampleCount: obsWeights.length,
-          avgobservedWeightLbs: Number(avgObs.toFixed(3)),
-          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(3)),
+          avgobservedWeightGm: Number(avgObs.toFixed(2)),
+          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(2)),
           ConvertedWeightRange:minMRc +' - '+maxMRc,
           standardSliverWeight: stdWt,
           cvPercent:cvPercent.toFixed(2)
@@ -705,7 +716,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     defaultRowCount: 10,
     hasMoistureCorrection: true,
     description: 'Inter card sliver weight checking with moisture regain conversion and C.V.%.',
-    sourceStandardText: 'Standard Inter Card Sliver Wt: Nominal ± 3.0%. Standard MR: 25%. Max C.V.%: 4.5%.', 
+    sourceStandardText: 'Standard Converted Weight: 18 to 22 . Standard C.V.%: Max 8%.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
       { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality },
@@ -731,7 +742,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       rows.forEach(r => {
         const obsW = Number(r.observedWeightLbs) || 0;
         if (stdMR > 0 && obsMR > 0 && obsW > 0) {
-          r.convertedWeightYds = Number(((((0.22 * obsW) / stdtestlth) * (100 + stdMR)) / (100 + obsMR)).toFixed(3));
+          r.convertedWeightYds = Number(((((0.22 * obsW) / stdtestlth) * (100 + stdMR)) / (100 + obsMR)).toFixed(2));
         }
       });
 
@@ -745,8 +756,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const minMRc = allconverted.length > 0 ? Math.min(...allconverted) : 0;
 
      /*  const pctDev = stdWt > 0 ? ((avgConverted - stdWt) / stdWt) * 100 : 0; */
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      /* f (obsWeights.length === 0) result = 'WARNING';
+      /*let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
+       f (obsWeights.length === 0) result = 'WARNING';
       else if (Math.abs(pctDev) > 5 || cv > 6.0) result = 'FAIL';
       else if (Math.abs(pctDev) > 3 || cv > 4.5) result = 'WARNING'; */
 
@@ -764,11 +775,16 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const cvPercent = avgConvertedWeightYds > 0 ? (sd / avgConvertedWeightYds) * 100 : 0;
       //cv percent
 
+      let result: 'PASS' | 'FAIL' = 'PASS';
+      if (Number(avgConverted.toFixed(2)) > 18 && Number(avgConverted.toFixed(2)) < 22 && cvPercent > 8) {
+        result = 'PASS';
+      }
+
       return {
         metrics: {
           sampleCount: obsWeights.length,
-          avgobservedWeightLbs: Number(avgObs.toFixed(3)),
-          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(3)),
+          avgobservedWeightLbs: Number(avgObs.toFixed(2)),
+          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(2)),
           ConvertedWeightRange:minMRc +' - '+maxMRc,
           standardSliverWeight: stdWt,
           cvPercent:cvPercent.toFixed(2)
@@ -788,7 +804,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     defaultRowCount: 10,
     hasMoistureCorrection: true,
     description: 'Finisher card sliver weight checking with moisture regain conversion and C.V.%.',
-    sourceStandardText: 'Standard Finisher Card Sliver Wt: Nominal ± 3.0%. Standard MR: 24%. Max C.V.%: 4.0%.',
+    sourceStandardText: 'Standard Converted Weight: 13.5 to 16.5 . Standard C.V.%: Max 6%.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
       { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality },
@@ -814,7 +830,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       rows.forEach(r => {
         const obsW = Number(r.observedWeightLbs) || 0;
         if (stdMR > 0 && obsMR > 0 && obsW > 0) {
-          r.convertedWeightYds = Number(((((0.22 * obsW) / stdtestlth) * (100 + stdMR)) / (100 + obsMR)).toFixed(3));
+          r.convertedWeightYds = Number(((((0.22 * obsW) / stdtestlth) * (100 + stdMR)) / (100 + obsMR)).toFixed(2));
         }
       });
 
@@ -828,7 +844,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const minMRc = allconverted.length > 0 ? Math.min(...allconverted) : 0;
 
      /*  const pctDev = stdWt > 0 ? ((avgConverted - stdWt) / stdWt) * 100 : 0; */
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
+      //let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
       /* f (obsWeights.length === 0) result = 'WARNING';
       else if (Math.abs(pctDev) > 5 || cv > 6.0) result = 'FAIL';
       else if (Math.abs(pctDev) > 3 || cv > 4.5) result = 'WARNING'; */
@@ -846,11 +862,16 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const cvPercent = avgConvertedWeightYds > 0 ? (sd / avgConvertedWeightYds) * 100 : 0;
       //cv percent
 
+      let result: 'PASS' | 'FAIL' = 'PASS';
+      if (Number(avgConverted.toFixed(2)) > 13.5 && Number(avgConverted.toFixed(2)) < 16.5 && cvPercent > 6) {
+        result = 'PASS';
+      }
+
       return {
         metrics: {
           sampleCount: obsWeights.length,
-          avgobservedWeightLbs: Number(avgObs.toFixed(3)),
-          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(3)),
+          avgobservedWeightLbs: Number(avgObs.toFixed(2)),
+          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(2)),
           ConvertedWeightRange:minMRc +' - '+maxMRc,
           standardSliverWeight: stdWt,
           cvPercent:cvPercent.toFixed(2)
@@ -898,7 +919,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       rows.forEach(r => {
         const obsW = Number(r.observedWeightLbs) || 0;
         if (stdMR > 0 && obsMR > 0 && obsW > 0) {
-          r.convertedWeightYds = Number(((((0.22 * obsW) / stdtestlth) * (100 + stdMR)) / (100 + obsMR)).toFixed(3));
+          r.convertedWeightYds = Number(((((0.22 * obsW) / stdtestlth) * (100 + stdMR)) / (100 + obsMR)).toFixed(2));
         }
       });
 
@@ -933,8 +954,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       return {
         metrics: {
           sampleCount: obsWeights.length,
-          avgobservedWeightLbs: Number(avgObs.toFixed(3)),
-          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(3)),
+          avgobservedWeightLbs: Number(avgObs.toFixed(2)),
+          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(2)),
           ConvertedWeightRange:minMRc +' - '+maxMRc,
           standardSliverWeight: stdWt,
           cvPercent: cvPercent.toFixed(2)
@@ -1016,8 +1037,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       return {
         metrics: {
           sampleCount: obsWeights.length,
-          avgobservedWeightLbs: Number(avgObs.toFixed(3)),
-          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(3)),
+          avgobservedWeightLbs: Number(avgObs.toFixed(2)),
+          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(2)),
           ConvertedWeightRange:minMRc +' - '+maxMRc,
           standardSliverWeight: stdWt,
           cvPercent: cvPercent.toFixed(2)
@@ -1064,11 +1085,11 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       rows.forEach(r => {
         const obsWt = Number(r.observedWt) || 0;
         if (obsWt > 0 && testLen > 0) {
-          r.observedCountLbs = Number(((31.75 / testLen) * obsWt).toFixed(3));
+          r.observedCountLbs = Number(((31.75 / testLen) * obsWt).toFixed(2));
         }
         const obsCount = Number(r.observedCountLbs) || 0;
         if (obsCount > 0 && (100 + obsMR) > 0) {
-          r.convertedWt = Number(((obsCount * (100 + stdMR)) / (100 + obsMR)).toFixed(3));
+          r.convertedWt = Number(((obsCount * (100 + stdMR)) / (100 + obsMR)).toFixed(2));
         }
       });
 
@@ -1138,11 +1159,11 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       rows.forEach(r => {
         const obsWt = Number(r.observedWt) || 0;
         if (obsWt > 0 && testLen > 0) {
-          r.observedCountLbs = Number(((31.75 / testLen) * obsWt).toFixed(3));
+          r.observedCountLbs = Number(((31.75 / testLen) * obsWt).toFixed(2));
         }
         const obsCount = Number(r.observedCountLbs) || 0;
         if (obsCount > 0 && (100 + obsMR) > 0) {
-          r.convertedWeightYds = Number(((obsCount * (100 + stdMR)) / (100 + r.observedMoisture)).toFixed(3));
+          r.convertedWeightYds = Number(((obsCount * (100 + stdMR)) / (100 + r.observedMoisture)).toFixed(2));
         }
       });
 
@@ -2003,7 +2024,6 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     description: 'Source rule: Bag length must be Specified Length +4 cm / -0 cm. Total defects must remain within 4%. Includes stitching and weaving defects.',
     sourceStandardText: 'Source Standard: Length = Specified +4 cm / -0 cm. Max allowable defects: 4.0%.',
     fields: [
-      { key: 'zone', label: 'Zone', type: 'select', options: ['Main mill', 'Godwin 15', 'Godwin 10', 'Godwin 1A', 'Godwin 3', 'Out Source'] },
       { key: 'supplyFrom', label: 'Supply From', type: 'text', defaultValue: '', unit: '' },
       { key: 'standardLength', label: 'Standard Length', type: 'number', defaultValue: '', unit: '' },
       { key: 'standardWidth', label: 'Standard Width', type: 'number', defaultValue: '', unit: '' },
@@ -2013,6 +2033,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'stnAcceptanceBmd', label: 'Standard Acceptance no of Below Minimum Dimension', type: 'number', defaultValue: '', unit: '' },
     ],
     columns: [
+      { key: 'zone', label: 'Zone', type: 'select', options: ['Main mill', 'Godwin 15', 'Godwin 10', 'Godwin 1A', 'Godwin 3', 'Out Source'] },
       { key: 'totalBagcheck', label: 'Total no of bag check', type: 'number', width: '80px' },
       { key: 'totalBagLessLngth', label: 'Total no of Bag Less Length', type: 'number', precision: 1 },
       { key: 'totalBagLessWidth', label: 'Total no of Bag Less Width', type: 'number', precision: 1 },
@@ -2139,6 +2160,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sourceStandardText: 'Standard Bag Weight: Nominal ± 3.5%. Stitching: Intact. Print: Clear, correct ink.',
     fields: [
       { key: 'quality', label: 'Quality', type: 'text', defaultValue: '' },
+      { key: 'zone', label: 'Zone', type: 'select', options: ['Main mill', 'Godwin 15', 'Godwin 10', 'Godwin 1A', 'Godwin 3', 'Out Source'] },
       { key: 'standardminLength', label: 'Standard min Length', type: 'number', defaultValue: '', unit: 'cm' },
       { key: 'standardmaxLength', label: 'Standard max Length', type: 'number', defaultValue: '', unit: 'cm' },
       { key: 'standardbelowminLength', label: 'Standard Below min Length', type: 'number', defaultValue: '', unit: 'cm' },
@@ -2301,11 +2323,11 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
         ((convertedNetWt - standardNetWeight) * totalNoOfBales) / 1000;
 
       // Assign calculated values
-      r.avgNetWt = netWt.toFixed(3);
-      r.avgConvertedNetWt = convertedNetWt.toFixed(3);
+      r.avgNetWt = netWt.toFixed(2);
+      r.avgConvertedNetWt = convertedNetWt.toFixed(2);
       r.avgConvertedHYLT = convertedHYLT.toFixed(2);
-      r.totalProductionWt = totalProductionWt.toFixed(3);
-      r.lossGainWt = lossGainWt.toFixed(3);
+      r.totalProductionWt = totalProductionWt.toFixed(2);
+      r.lossGainWt = lossGainWt.toFixed(2);
 
       // Summary values
       avgNetWtsummary = netWt;
@@ -2390,11 +2412,11 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
         const totalProductionWt = convertedNetWt / 1000;
         const lossGainWt = (convertedNetWt - standardRollWt) / 1000;
 
-        r.observedNetwt = Number(observedNetwt.toFixed(3));
-        r.avgConvertedNetWt = Number(convertedNetWt.toFixed(3));
+        r.observedNetwt = Number(observedNetwt.toFixed(2));
+        r.avgConvertedNetWt = Number(convertedNetWt.toFixed(2));
         r.avgConvertedHYLT = Number(convertedHYLT.toFixed(2));
-        r.totalProductionWt = Number(totalProductionWt.toFixed(3));
-        r.lossGainWt = Number(lossGainWt.toFixed(3));
+        r.totalProductionWt = Number(totalProductionWt.toFixed(2));
+        r.lossGainWt = Number(lossGainWt.toFixed(2));
 
         if (grossWt > 0) {
           netWts.push(observedNetwt);
@@ -2420,8 +2442,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
           avgNetWt: Number(avgNet.toFixed(2)),
           avgConvertedNetWt: Number(avgConv.toFixed(2)),
           avgConvertedHYLT: Number(avgHylt.toFixed(2)),
-          totalProductionWt: Number(totalProd.toFixed(3)),
-          lossGainWt: Number(totalLossGain.toFixed(3)),
+          totalProductionWt: Number(totalProd.toFixed(2)),
+          lossGainWt: Number(totalLossGain.toFixed(2)),
         },
         result,
       };
@@ -2584,7 +2606,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       return {
         metrics: {
           samplesTested: oilPcts.length,
-          avgObservedValue: Number(avg.toFixed(3)),
+          avgObservedValue: Number(avg.toFixed(2)),
         },
         result,
       };
@@ -2802,7 +2824,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
         const w = Number(r.observedWeightGms) || 0;
         if (l > 0 && w > 0) {
           gpms.push(w / l);
-          r.observed = (w / l).toFixed(3);
+          r.observed = (w / l).toFixed(2);
         }
       });
 
@@ -2822,7 +2844,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       return {
         metrics: {
           avgWidthMm: Number(avgW.toFixed(2)),
-          avgThicknessMm: Number(avgT.toFixed(3)),
+          avgThicknessMm: Number(avgT.toFixed(2)),
           avgGramPerMetre: Number(avgGPM.toFixed(1))
         },
         result,
