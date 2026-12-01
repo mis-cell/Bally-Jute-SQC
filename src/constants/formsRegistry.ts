@@ -281,7 +281,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sampleUnit: 'g/tex',
     defaultRowCount: 5,
     description: 'Tenacity checking of raw jute fiber bundles using fiber bundle tester.',
-    sourceStandardText: 'Standard Bundle Strength (Tenacity): Min 22.0 g/tex. Standard C.V.%: Max 10.0%.',
+    sourceStandardText: 'Average Tenacity: ≥ 27 = V. Good; 23–<27 = Good; 20–<23 = Fairly Good; >16–<20 = Average; ≤16 = Poor / Weak Mixed.',
     fields: [
       { key: 'baleNo', label: 'Bale / Lot No.', type: 'text', required: true },
       { key: 'juteVariety', label: 'Jute Variety (TD / W-4 etc.)', type: 'text', required: true },
@@ -436,7 +436,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sampleUnit: 'morrah/min',
     defaultRowCount: 1,
     description: 'Calculates: Morrah Feed / Min = Total No. of Morrah Feed ÷ Roll Building Time (minutes). Checks Doffing Loss Time against standard.',
-    sourceStandardText: 'Standard Morrah Feeding Rate: 36–42 Morrahs/min. Doffing Loss Time: ≤ 25 seconds.',
+    sourceStandardText: 'Average Morrah Feed Rate: 9.75–11. Doffing Loss Time: < 60 seconds.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
       { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1 },
@@ -516,7 +516,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sampleUnit: '% Application',
     defaultRowCount: 1,
     description: 'Checks Oil-in-Water emulsion strength, specific gravity, flow rate, and application percentage.',
-    sourceStandardText: 'Standard Emulsion Application: 22% to 26% on fiber. Oil content in emulsion: 18% to 22%.',
+    sourceStandardText: 'Remarks: As given by the Inspector.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
       { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1 },
@@ -599,7 +599,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sampleUnit: '% Application',
     defaultRowCount: 1,
     description: 'Checks Oil-in-Water emulsion strength, specific gravity, flow rate, and application percentage.',
-    sourceStandardText: 'Standard Emulsion Application: 22% to 26% on fiber. Oil content in emulsion: 18% to 22%.',
+    sourceStandardText: 'Remarks: As given by the Inspector.',
     fields: [
     ],
     columns: [
@@ -992,7 +992,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     defaultRowCount: 5,
     hasMoistureCorrection: true,
     description: 'Finisher card sliver weight checking with moisture regain conversion and C.V.%.',
-    sourceStandardText: 'Standard Finisher Card Sliver Wt: Nominal ± 3.0%. Standard MR: 25%. Max C.V.%: 4.5%.', 
+    sourceStandardText: 'Standard Converted Lbs per 100 Yds: V/L and T BAG: 158–162; 12 LBS, 16 LBS and 10 LBS: 160–170; CUTTING, SKG WEFT, TOW and S-TWINE: 165–175. Max C.V.%: 5.0.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
       { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality },
