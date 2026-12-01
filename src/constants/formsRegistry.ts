@@ -312,10 +312,18 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const cv = calcCV(tenacities);
       const std = Number(formData.standardTenacity) || 22.0;
 
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      if (tenacities.length === 0) result = 'WARNING';
-      else if (avg < std * 0.9) result = 'FAIL';
-      else if (avg < std) result = 'WARNING';
+      let result:| 'V. Good' | 'Good' | 'Fairly Good' | 'Average' | 'Poor / Weak Mixed' = 'Poor / Weak Mixed';
+      if (avg >= 27) {
+        result = 'V. Good';
+      } else if (avg >= 23) {
+        result = 'Good';
+      } else if (avg >= 20) {
+        result = 'Fairly Good';
+      } else if (avg > 16) {
+        result = 'Average';
+      } else {
+        result = 'Poor / Weak Mixed';
+      }
 
       return {
         metrics: {
@@ -471,10 +479,19 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const targetFeed = Number(formData.targetFeedPerMin) || 38;
       const maxDoff = Number(formData.maxDoffingSec) || 25;
 
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
+      /* let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
       if (totalTime === 0) result = 'WARNING';
       else if (Math.abs(overallFeedRate - targetFeed) > 8 || avgDoffSec > maxDoff * 1.3) result = 'FAIL';
-      else if (Math.abs(overallFeedRate - targetFeed) > 4 || avgDoffSec > maxDoff) result = 'WARNING';
+      else if (Math.abs(overallFeedRate - targetFeed) > 4 || avgDoffSec > maxDoff) result = 'WARNING'; */
+      let result: 'PASS' | 'FAIL' = 'FAIL';
+      if (
+        avgmorrahafrate >= 9.75 &&
+        avgmorrahafrate <= 11 &&
+        avgDoffSec < 60
+      ) {
+        result = 'PASS';
+      }
+      
 
       return {
         metrics: {
@@ -1015,11 +1032,6 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const maxMRc = allconverted.length > 0 ? Math.max(...allconverted) : 0;
       const minMRc = allconverted.length > 0 ? Math.min(...allconverted) : 0;
 
-     /*  const pctDev = stdWt > 0 ? ((avgConverted - stdWt) / stdWt) * 100 : 0; */
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      /* f (obsWeights.length === 0) result = 'WARNING';
-      else if (Math.abs(pctDev) > 5 || cv > 6.0) result = 'FAIL';
-      else if (Math.abs(pctDev) > 3 || cv > 4.5) result = 'WARNING'; */
       //cv percent
       const convertedWeights = rows.map(r => Number(r.convertedWeightYds)).filter(v => Number.isFinite(v) && v > 0);
       // Average Converted Weight
@@ -1033,6 +1045,32 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       // CV Percentage
       const cvPercent = avgConvertedWeightYds > 0 ? (sd / avgConvertedWeightYds) * 100 : 0;
       //cv percent
+
+
+      const quality = String(formData.quality || '').trim().toUpperCase();
+      let minAvg = 0;
+      let maxAvg = 0;
+      const maxCv = 5;
+      if (['V/L', 'T BAG'].includes(quality)) {
+        minAvg = 158;
+        maxAvg = 162;
+      } else if (['12 LBS', '16 LBS', '10 LBS'].includes(quality)) {
+        minAvg = 160;
+        maxAvg = 170;
+      } else if (
+        ['CUTTING', 'SKG WEFT', 'TOW', 'S-TWINE'].includes(quality)
+      ) {
+        minAvg = 165;
+        maxAvg = 175;
+      }
+      let result: 'PASS' | 'FAIL' = 'FAIL';
+      if (sliverQuality.includes(quality)) {
+        if (Number(avgConverted.toFixed(2)) >= minAvg && Number(avgConverted.toFixed(2)) <= maxAvg && cvPercent <= maxCv) {
+          result = 'PASS';
+        } else {
+          result = 'FAIL';
+        }
+      } 
 
       return {
         metrics: {
