@@ -544,7 +544,10 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const chemApps: number[] = [];
       const prods: number[] = [];
 
+      let rowresult= 'Pass';
+
       rows.forEach(r => {
+        rowresult = r.remarks
         const rpm = Number(r.machineDeliveryRpm) || 0;
         if (rpm > 0) {
           r.production = Number((0.172 * rpm).toFixed(2));
@@ -573,10 +576,10 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const avgChem = calcMean(chemApps);
       const avgProd = calcMean(prods);
 
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      if (apps.length === 0) result = 'WARNING';
+      let result: 'PASS' | 'FAIL' = String(rowresult).toUpperCase() === 'PASS' ? 'PASS' : 'FAIL';
+/*       if (apps.length === 0) result = 'WARNING';
       else if (Math.abs(avgApp - stdApp) > 3.5) result = 'FAIL';
-      else if (Math.abs(avgApp - stdApp) > 2.0) result = 'WARNING';
+      else if (Math.abs(avgApp - stdApp) > 2.0) result = 'WARNING'; */
 
       return {
         metrics: {
@@ -621,11 +624,13 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const avgChem = calcMean(chemApps);
       const avgProd = calcMean(prods);
 
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      if (apps.length === 0) result = 'WARNING';
-      else if (Math.abs(avgApp - stdApp) > 3.5) result = 'FAIL';
-      else if (Math.abs(avgApp - stdApp) > 2.0) result = 'WARNING';
+      let rowresult= 'Pass';
 
+      rows.forEach(r => {
+        rowresult = r.remarks
+      });
+
+      let result: 'PASS' | 'FAIL' = String(rowresult).toUpperCase() === 'PASS' ? 'PASS' : 'FAIL';
       return {
         metrics: {
         },
@@ -897,7 +902,6 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       };
     },
   },
-  
   'FORM-09': {
     code: 'FORM-09 A',
     number: 9,

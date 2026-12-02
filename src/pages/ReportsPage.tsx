@@ -125,33 +125,58 @@ const handlePrint = () => {
       // ==========================================
 
       if (formCode === 'FORM-01') {
+
         // Maximum reading count across all records
         const maxReadingCount = Math.max(
           0,
           ...records.map(item => item.readingRows?.length || 0)
         );
 
-        // Dynamic summary metric columns
-        const summaryMetricKeys = Array.from(
-          new Set(
-            records.flatMap(item =>
-              Object.keys(item.summaryMetrics || {})
-            )
-          )
-        ).filter(key => key !== 'sampleCount');
+        // Fixed summary columns in required sequence
+        const summaryMetricKeys = [
+          'avgWeight',
+          'maxWeight',
+          'minWeight',
+          'cvPercent',
+          'targetWeight',
+        ];
 
         // Format summary metric column names
         const formatMetricName = (key: string) => {
           const customNames: Record<string, string> = {
-            targetWeightKg: 'Target Wt Kg',
+            avgWeight: 'AVG Weight GM',
+            maxWeight: 'Max Weight GM',
+            minWeight: 'Min Weight GM',
+            cvPercent: 'CV Percent %',
+            targetWeight: 'Target Wt GM',
           };
 
-          return (
-            customNames[key] ||
-            key
-              .replace(/([A-Z])/g, ' $1')
-              .replace(/^./, char => char.toUpperCase())
-          );
+          return customNames[key] || key;
+        };
+
+        // Get summary value with Gm / Kg fallback
+        const getSummaryValue = (item: any, key: string) => {
+          const metrics = item.summaryMetrics || {};
+
+          switch (key) {
+            case 'avgWeight':
+              return metrics.avgWeightKg ?? metrics.avgWeightGm ?? '';
+
+            case 'maxWeight':
+              return metrics.maxWeightKg ?? metrics.maxWeightGm ?? '';
+
+            case 'minWeight':
+              return metrics.minWeightKg ?? metrics.minWeightGm ?? '';
+
+            case 'cvPercent':
+              return metrics.cvPercent ?? '';
+
+            case 'targetWeight':
+              return metrics.targetWeightKg ?? metrics.targetWeightGm ?? '';
+
+            default:
+              return '';
+          }
         };
 
         // Group records by shiftId
@@ -163,6 +188,7 @@ const handlePrint = () => {
           }
 
           acc[shiftId].push(item);
+
           return acc;
         }, {} as Record<string, typeof records>);
 
@@ -218,11 +244,9 @@ const handlePrint = () => {
                           </th>
                         ` : ''}
 
-                        ${summaryMetricKeys.length > 0 ? `
-                          <th colspan="${summaryMetricKeys.length}">
-                            Summary
-                          </th>
-                        ` : ''}
+                        <th colspan="${summaryMetricKeys.length}">
+                          Summary
+                        </th>
                       </tr>
 
                       <tr>
@@ -242,14 +266,21 @@ const handlePrint = () => {
                     <tbody>
                       ${shiftRecords.map(item => `
                         <tr>
-                          <td>${escapeHtml(item.formData?.batchNo)}</td>
+                          <td>
+                            ${escapeHtml(item.formData?.batchNo)}
+                          </td>
 
                           <td style="width: 10%; white-space: nowrap;">
                             ${escapeHtml(item.formData?.selectorName)}
                           </td>
 
-                          <td>${escapeHtml(item.formData?.quality)}</td>
-                          <td>${escapeHtml(item.formData?.grade)}</td>
+                          <td>
+                            ${escapeHtml(item.formData?.quality)}
+                          </td>
+
+                          <td>
+                            ${escapeHtml(item.formData?.grade)}
+                          </td>
 
                           ${Array.from(
                             { length: maxReadingCount },
@@ -264,9 +295,10 @@ const handlePrint = () => {
 
                           ${summaryMetricKeys.map(key => `
                             <td>
-                              ${escapeHtml(item.summaryMetrics?.[key])}
+                              ${escapeHtml(getSummaryValue(item, key))}
                             </td>
                           `).join('')}
+
                         </tr>
                       `).join('')}
                     </tbody>
@@ -283,10 +315,8 @@ const handlePrint = () => {
           </div>
         `;
       }
-
       // FORM-03: SHIFT-WISE REPORT
       
-
       if (formCode === 'FORM-03') {
 
         // Maximum reading count across all records
@@ -295,8 +325,32 @@ const handlePrint = () => {
           ...records.map(item => item.readingRows?.length || 0)
         );
 
-        // Dynamic summary metric columns
-        const summaryMetricKeys = Array.from(
+        // Required summary column order
+        const summaryColumnOrder = [
+          {
+            label: 'Avg Observed Weight Lbs',
+            pattern: /avg.*observed.*weight|observed.*weight.*avg/i
+          },
+          {
+            label: 'Avg Converted Lbs',
+            pattern: /avg.*converted.*lbs|converted.*lbs.*avg/i
+          },
+          {
+            label: 'Converted Range',
+            pattern: /converted.*range/i
+          },
+          {
+            label: 'CV Percent',
+            pattern: /cv/i
+          },
+          {
+            label: 'Standard Sliver Weight',
+            pattern: /standard.*sliver.*weight/i
+          }
+        ];
+
+        // Get all dynamic summary metric keys
+        const allSummaryMetricKeys = Array.from(
           new Set(
             records.flatMap(item =>
               Object.keys(item.summaryMetrics || {})
@@ -304,14 +358,82 @@ const handlePrint = () => {
           )
         ).filter(key => key !== 'sampleCount');
 
+        // Arrange summary columns in required order
+        const summaryMetricKeys = [
+          ...summaryColumnOrder
+            .map(column =>
+              allSummaryMetricKeys.find(key =>
+                column.pattern.test(key)
+              )
+            )
+            .filter((key): key is string => Boolean(key)),
+
+          // Keep additional summary columns after specified columns
+          ...allSummaryMetricKeys.filter(key =>
+            !summaryColumnOrder.some(column =>
+              column.pattern.test(key)
+            )
+          )
+        ];
+
         // Format summary metric names
         const formatMetricName = (key: string) => {
+          const customNames: Record<string, string> = {
+            avgObservedWeightLbs: 'Avg Observed Weight Lbs',
+            avgConvertedLbs: 'Avg Converted Lbs',
+            convertedRange: 'Converted Range',
+            cvPercent: 'CV Percent',
+            standardSliverWeight: 'Standard Sliver Weight'
+          };
+
+          if (customNames[key]) {
+            return customNames[key];
+          }
+
           return key
             .replace(/([A-Z])/g, ' $1')
             .replace(/^./, char => char.toUpperCase());
         };
 
-        // Group records by shiftId
+        // Safely convert values to numbers
+        const toNumber = (value: any): number => {
+          if (
+            value === null ||
+            value === undefined ||
+            value === ''
+          ) {
+            return NaN;
+          }
+
+          const number = Number(value);
+
+          return Number.isFinite(number) ? number : NaN;
+        };
+
+        // Calculate average
+        const calculateAverage = (values: any[]) => {
+          const validValues = values
+            .map(toNumber)
+            .filter(value => Number.isFinite(value));
+
+          if (validValues.length === 0) return '';
+
+          return (
+            validValues.reduce((sum, value) => sum + value, 0) /
+            validValues.length
+          ).toFixed(2);
+        };
+
+        // Find CV and Converted Lbs summary keys dynamically
+        const cvKey = summaryMetricKeys.find(key =>
+          /cv/i.test(key)
+        );
+
+        const convertedLbsKey = summaryMetricKeys.find(key =>
+          /avg.*converted.*lbs|converted.*lbs.*avg|converted.*lbs/i.test(key)
+        );
+
+        // Group records by shift
         const shiftGroups = records.reduce((acc, item) => {
           const shiftId = item.shiftId || 'Unassigned';
 
@@ -320,13 +442,14 @@ const handlePrint = () => {
           }
 
           acc[shiftId].push(item);
+
           return acc;
         }, {} as Record<string, typeof records>);
 
-        // Remove Selection prefix from title
+        // Remove prefixes from title
         const displayFormTitle = formTitle
-        .replace(/^Selection\s*[–-]\s*/i, '')
-        .replace(/^[^-–]+?\s*[–-]\s*/, '');
+          .replace(/^Selection\s*[–-]\s*/i, '')
+          .replace(/^[^-–]+?\s*[–-]\s*/, '');
 
         const criteria = formCriteria[formCode];
 
@@ -347,25 +470,360 @@ const handlePrint = () => {
             ` : ''}
 
             ${Object.entries(shiftGroups)
+              .map(([shiftId, shiftRecords]) => {
+
+                // Group records by quality inside each shift
+                const qualityGroups = shiftRecords.reduce((acc, item) => {
+                  const quality = item.formData?.quality || 'Unassigned';
+
+                  if (!acc[quality]) {
+                    acc[quality] = [];
+                  }
+
+                  acc[quality].push(item);
+
+                  return acc;
+                }, {} as Record<string, typeof records>);
+
+                return `
+                  <div class="shift-section">
+
+                    <h3 class="shift-heading">
+                      Shift: ${escapeHtml(shiftId)}
+                    </h3>
+
+                    <table style="table-layout: auto;">
+
+                      <thead>
+                        <tr>
+                          <th rowspan="2">Machine No</th>
+                          <th rowspan="2">Quality</th>
+                          <th rowspan="2">MR %</th>
+
+                          ${maxReadingCount > 0 ? `
+                            <th colspan="${maxReadingCount}"
+                                style="white-space: nowrap;">
+                              Observed Wt
+                            </th>
+                          ` : ''}
+
+                          ${summaryMetricKeys.length > 0 ? `
+                            <th colspan="${summaryMetricKeys.length}">
+                              Summary
+                            </th>
+                          ` : ''}
+
+                          <th rowspan="2">Result</th>
+                        </tr>
+
+                        <tr>
+                          ${Array.from(
+                            { length: maxReadingCount },
+                            (_, index) => `
+                              <th>(${index + 1})</th>
+                            `
+                          ).join('')}
+
+                          ${summaryMetricKeys.map(key => `
+                            <th>
+                              ${escapeHtml(formatMetricName(key))}
+                            </th>
+                          `).join('')}
+                        </tr>
+                      </thead>
+
+                      <tbody>
+
+                        ${Object.entries(qualityGroups)
+                          .map(([quality, qualityRecords]) => {
+
+                            // Normal data rows
+                            const dataRows = qualityRecords.map(item => `
+                              <tr>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.machineNo)}
+                                </td>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.quality)}
+                                </td>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.observedMR)}
+                                </td>
+
+                                ${Array.from(
+                                  { length: maxReadingCount },
+                                  (_, index) => `
+                                    <td style="white-space: nowrap;">
+                                      ${escapeHtml(
+                                        item.readingRows?.[index]?.observedWeightLbs
+                                      )}
+                                    </td>
+                                  `
+                                ).join('')}
+
+                                ${summaryMetricKeys.map(key => `
+                                  <td>
+                                    ${escapeHtml(item.summaryMetrics?.[key])}
+                                  </td>
+                                `).join('')}
+
+                                <td>
+                                  ${escapeHtml(item.result)}
+                                </td>
+
+                              </tr>
+                            `).join('');
+
+                            // Add average row only when multiple records exist
+                            const averageRow = qualityRecords.length > 1 ? `
+                              <tr style="
+                                font-weight: bold;
+                                background-color: #f2f2f2;
+                                border-top: 2px solid #555;
+                              ">
+
+                                <td colspan="${3 + maxReadingCount}"
+                                    style="text-align: right;">
+                                  Average - ${escapeHtml(quality)}
+                                </td>
+
+                                ${summaryMetricKeys.map(key => {
+
+                                  let averageValue = '';
+
+                                  // Average CV Percent
+                                  if (key === cvKey) {
+                                    averageValue = calculateAverage(
+                                      qualityRecords.map(item =>
+                                        item.summaryMetrics?.[key]
+                                      )
+                                    );
+                                  }
+
+                                  // Average Converted Lbs
+                                  if (key === convertedLbsKey) {
+                                    averageValue = calculateAverage(
+                                      qualityRecords.map(item =>
+                                        item.summaryMetrics?.[key]
+                                      )
+                                    );
+                                  }
+
+                                  return `
+                                    <td>
+                                      ${escapeHtml(averageValue)}
+                                    </td>
+                                  `;
+                                }).join('')}
+
+                                <td></td>
+
+                              </tr>
+                            ` : '';
+
+                            return dataRows + averageRow;
+
+                          }).join('')}
+
+                      </tbody>
+
+                    </table>
+
+                    <p class="total">
+                      Total Records: ${shiftRecords.length}
+                    </p>
+
+                  </div>
+                `;
+              }).join('')}
+
+          </div>
+        `;
+      }
+
+      if (formCode === 'FORM-05 A') {
+
+        // Maximum reading count across all records
+        const maxReadingCount = Math.max(
+          0,
+          ...records.map(item => item.readingRows?.length || 0)
+        );
+
+        // Reading field labels
+        const readingFieldLabels: Record<string, string> = {
+          production: 'Production',
+          flowRateChemical: 'Flow Rate Chemical',
+          flowRateEmulsion: 'Flow Rate Emulsion',
+          calApplicationEml: 'Cal Application Eml',
+          calApplicationChem: 'Cal Application Chem',
+          machineDeliveryRpm: 'Machine Delivery RPM',
+          nozzleSizeChemical: 'Nozzle Size Chemical',
+          nozzleSizeEmulsion: 'Nozzle Size Emulsion',
+          remarks: 'Remarks'
+        };
+
+        // Dynamic reading metric columns
+        // Exclude sampleNo and remarks (remarks will be the last column)
+        const readingMetricKeys = Array.from(
+          new Set(
+            records.flatMap(item =>
+              (item.readingRows || []).flatMap(reading =>
+                Object.keys(reading || {})
+              )
+            )
+          )
+        ).filter(key => key !== 'sampleNo' && key !== 'remarks');
+
+        // Check whether Remarks exists in reading data
+        const hasRemarksColumn = records.some(item =>
+          (item.readingRows || []).some(reading =>
+            Object.prototype.hasOwnProperty.call(reading || {}, 'remarks')
+          )
+        );
+
+        // Dynamic summary metric columns
+        const summaryMetricKeys = Array.from(
+          new Set(
+            records.flatMap(item =>
+              Object.keys(item.summaryMetrics || {})
+            )
+          )
+        ).filter(key => key !== 'sampleCount');
+
+        // Format metric names
+        const formatMetricName = (key: string) => {
+          return readingFieldLabels[key] ||
+            key
+              .replace(/([A-Z])/g, ' $1')
+              .replace(/^./, char => char.toUpperCase());
+        };
+
+        // Group records by shiftId
+        const shiftGroups = records.reduce((acc, item) => {
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+
+          return acc;
+        }, {} as Record<string, typeof records>);
+
+        // Remove Selection and dynamic department prefixes from title
+        const displayFormTitle = formTitle
+          .replace(/^Selection\s*[–-]\s*/i, '')
+          .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+        return `
+          <style>
+            .form-05a-table {
+              width: 100% !important;
+              max-width: 100% !important;
+              table-layout: fixed !important;
+              border-collapse: collapse !important;
+              border-spacing: 0 !important;
+              font-size: 10px !important;
+            }
+
+            .form-05a-table th,
+            .form-05a-table td {
+              border: 1px solid #333 !important;
+              padding: 3px 2px !important;
+              text-align: center !important;
+              vertical-align: middle !important;
+              white-space: normal !important;
+              overflow-wrap: anywhere !important;
+              word-break: normal !important;
+              min-width: 0 !important;
+              font-weight: 700 !important;
+            }
+
+            .form-05a-table th {
+              font-size: 10px !important;
+              line-height: 1.3 !important;
+            }
+
+            .form-05a-table td {
+              font-size: 10px !important;
+              line-height: 1.35 !important;
+            }
+
+            .form-05a-table tr {
+              page-break-inside: avoid !important;
+            }
+
+            .form-05a-table thead {
+              display: table-header-group;
+            }
+
+            @media print {
+              .form-05a-table {
+                width: 100% !important;
+                max-width: 100% !important;
+                table-layout: fixed !important;
+              }
+
+              .form-05a-table th,
+              .form-05a-table td {
+                padding: 2px 1px !important;
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+              }
+
+              .form-05a-table th {
+                font-size: 10px !important;
+              }
+
+              .form-05a-table td {
+                font-size: 9px !important;
+              }
+            }
+          </style>
+
+          <div class="form-section">
+
+            <h2 style="text-align: center;">
+              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            ${Object.entries(shiftGroups)
               .map(([shiftId, shiftRecords]) => `
+
                 <div class="shift-section">
 
                   <h3 class="shift-heading">
                     Shift: ${escapeHtml(shiftId)}
                   </h3>
 
-                  <table style="table-layout: auto;">
+                  <table class="form-05a-table">
 
                     <thead>
                       <tr>
-                        <th rowspan="2">Machine No</th>
-                        <th rowspan="2">Quality</th>
-                        <th rowspan="2">MR %</th>
 
-                        ${maxReadingCount > 0 ? `
-                          <th colspan="${maxReadingCount}"
-                              style="white-space: nowrap;">
-                            Observed Wt
+                        <th rowspan="2" class="basic-column">
+                          Machine No
+                        </th>
+
+                        <th rowspan="2" class="basic-column">
+                          Temperature
+                        </th>
+
+                        <th rowspan="2" class="basic-column">
+                          Room Humidity
+                        </th>
+
+                        <th rowspan="2" class="basic-column">
+                          Standard Emulsion %
+                        </th>
+
+                        ${maxReadingCount > 0 && readingMetricKeys.length > 0 ? `
+                          <th colspan="${maxReadingCount * readingMetricKeys.length}">
+                            Sample Readings
                           </th>
                         ` : ''}
 
@@ -374,14 +832,24 @@ const handlePrint = () => {
                             Summary
                           </th>
                         ` : ''}
+
+                        ${hasRemarksColumn ? `
+                          <th rowspan="2">
+                            Remarks
+                          </th>
+                        ` : ''}
+
                       </tr>
 
                       <tr>
+
                         ${Array.from(
                           { length: maxReadingCount },
-                          (_, index) => `
-                            <th>(${index + 1})</th>
-                          `
+                          () => readingMetricKeys.map(key => `
+                            <th>
+                              ${escapeHtml(formatMetricName(key))}
+                            </th>
+                          `).join('')
                         ).join('')}
 
                         ${summaryMetricKeys.map(key => `
@@ -389,44 +857,68 @@ const handlePrint = () => {
                             ${escapeHtml(formatMetricName(key))}
                           </th>
                         `).join('')}
+
                       </tr>
                     </thead>
 
                     <tbody>
+
                       ${shiftRecords.map(item => `
+
                         <tr>
 
-                          <td>
-                            ${escapeHtml(item.formData?.machineNo)}
+                          <td class="basic-column">
+                            ${escapeHtml(item.formData?.machineNo ?? '')}
                           </td>
 
-                          <td>
-                            ${escapeHtml(item.formData?.quality)}
+                          <td class="basic-column">
+                            ${escapeHtml(item.formData?.temperature ?? '')}
                           </td>
 
-                          <td>
-                            ${escapeHtml(item.formData?.observedMR)}
+                          <td class="basic-column">
+                            ${escapeHtml(item.formData?.roomHumidity ?? '')}
+                          </td>
+
+                          <td class="basic-column">
+                            ${escapeHtml(item.formData?.standardEmulsionPct ?? '')}
                           </td>
 
                           ${Array.from(
                             { length: maxReadingCount },
-                            (_, index) => `
-                              <td style="white-space: nowrap;">
-                                ${escapeHtml(
-                                  item.readingRows?.[index]?.observedWeightLbs
-                                )}
-                              </td>
-                            `
+                            (_, index) => {
+
+                              const reading = item.readingRows?.[index];
+
+                              return readingMetricKeys.map(key => `
+                                <td class="reading-cell">
+                                  ${escapeHtml(reading?.[key] ?? '')}
+                                </td>
+                              `).join('');
+
+                            }
                           ).join('')}
 
                           ${summaryMetricKeys.map(key => `
-                            <td>
-                              ${escapeHtml(item.summaryMetrics?.[key])}
+                            <td class="summary-cell">
+                              ${escapeHtml(item.summaryMetrics?.[key] ?? '')}
                             </td>
                           `).join('')}
 
+                          ${hasRemarksColumn ? `
+                            <td class="remarks-cell">
+                              ${escapeHtml(
+                                (item.readingRows || [])
+                                  .map(reading => reading?.remarks ?? '')
+                                  .filter(Boolean)
+                                  .join(', ')
+                              )}
+                            </td>
+                          ` : ''}
+
                         </tr>
+
                       `).join('')}
+
                     </tbody>
 
                   </table>
@@ -436,7 +928,441 @@ const handlePrint = () => {
                   </p>
 
                 </div>
+
               `).join('')}
+
+          </div>
+        `;
+      }
+      if (formCode === 'FORM-05 B') {
+
+        // ------------------------------------------
+        // SAFE DATA HANDLING
+        // ------------------------------------------
+
+        const safeRecords = Array.isArray(records) ? records : [];
+
+        const safeReadingRows = (item: any): any[] => {
+          return Array.isArray(item?.readingRows)
+            ? item.readingRows
+            : [];
+        };
+
+        const safeSummaryMetrics = (item: any): Record<string, any> => {
+          return (
+            item?.summaryMetrics &&
+            typeof item.summaryMetrics === 'object' &&
+            !Array.isArray(item.summaryMetrics)
+          )
+            ? item.summaryMetrics
+            : {};
+        };
+
+        // ------------------------------------------
+        // READING FIELD LABELS
+        // ------------------------------------------
+
+        const readingFieldLabels: Record<string, string> = {
+          sampleNo: 'Sample No',
+          quality: 'Quality',
+          stability: 'Stability',
+          observedOilinEmulsion: 'Observed Oil in Emulsion',
+          standardoilinEmulsion: 'Standard Oil in Emulsion',
+          remarks: 'Remarks'
+        };
+
+        // Fixed reading columns
+        const basicReadingKeys = [
+          'quality',
+          'stability',
+          'observedOilinEmulsion',
+          'standardoilinEmulsion'
+        ];
+
+        // ------------------------------------------
+        // MAXIMUM READING COUNT
+        // ------------------------------------------
+
+        const maxReadingCount = Math.max(
+          0,
+          ...safeRecords.map(item =>
+            safeReadingRows(item).length
+          )
+        );
+
+        // ------------------------------------------
+        // DYNAMIC READING METRIC COLUMNS
+        // ------------------------------------------
+
+        const readingMetricKeys = Array.from(
+          new Set(
+            safeRecords.flatMap(item =>
+              safeReadingRows(item).flatMap(reading =>
+                Object.keys(
+                  reading && typeof reading === 'object'
+                    ? reading
+                    : {}
+                )
+              )
+            )
+          )
+        ).filter(key =>
+          key !== 'sampleNo' &&
+          key !== 'remarks' &&
+          !basicReadingKeys.includes(key)
+        );
+
+        // Include standard fields when they exist in reading data
+        const allReadingKeys = [
+          ...basicReadingKeys.filter(key =>
+            safeRecords.some(item =>
+              safeReadingRows(item).some(reading =>
+                Object.prototype.hasOwnProperty.call(
+                  reading && typeof reading === 'object'
+                    ? reading
+                    : {},
+                  key
+                )
+              )
+            )
+          ),
+          ...readingMetricKeys
+        ];
+
+        // ------------------------------------------
+        // REMARKS COLUMN
+        // ------------------------------------------
+
+        const hasRemarksColumn = safeRecords.some(item =>
+          safeReadingRows(item).some(reading =>
+            Object.prototype.hasOwnProperty.call(
+              reading && typeof reading === 'object'
+                ? reading
+                : {},
+              'remarks'
+            )
+          )
+        );
+
+        // ------------------------------------------
+        // SUMMARY METRICS
+        // ------------------------------------------
+
+        const summaryMetricKeys = Array.from(
+          new Set(
+            safeRecords.flatMap(item =>
+              Object.keys(safeSummaryMetrics(item))
+            )
+          )
+        ).filter(key => key !== 'sampleCount');
+
+        // ------------------------------------------
+        // FORMAT METRIC NAMES
+        // ------------------------------------------
+
+        const formatMetricName = (key: string) => {
+          return readingFieldLabels[key] ||
+            key
+              .replace(/([A-Z])/g, ' $1')
+              .replace(/^./, char => char.toUpperCase());
+        };
+
+        // ------------------------------------------
+        // GROUP RECORDS BY SHIFT
+        // ------------------------------------------
+
+        const shiftGroups = safeRecords.reduce((acc, item) => {
+
+          const shiftId = item?.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+
+          return acc;
+
+        }, {} as Record<string, typeof safeRecords>);
+
+        // ------------------------------------------
+        // CLEAN FORM TITLE
+        // ------------------------------------------
+
+        const displayFormTitle = String(formTitle || '')
+          .replace(/^Selection\s*[–-]\s*/i, '')
+          .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+        // ------------------------------------------
+        // RETURN REPORT HTML
+        // ------------------------------------------
+
+        return `
+          <style>
+
+            .form-05b-table {
+              width: 100% !important;
+              max-width: 100% !important;
+              table-layout: fixed !important;
+              border-collapse: collapse !important;
+              border-spacing: 0 !important;
+              font-size: 10px !important;
+            }
+
+            .form-05b-table th,
+            .form-05b-table td {
+              border: 1px solid #333 !important;
+              padding: 3px 2px !important;
+              text-align: center !important;
+              vertical-align: middle !important;
+              white-space: normal !important;
+              overflow-wrap: anywhere !important;
+              word-break: normal !important;
+              min-width: 0 !important;
+              font-weight: 700 !important;
+            }
+
+            .form-05b-table th {
+              font-size: 10px !important;
+              line-height: 1.3 !important;
+            }
+
+            .form-05b-table td {
+              font-size: 10px !important;
+              line-height: 1.35 !important;
+            }
+
+            .form-05b-table tr {
+              page-break-inside: avoid !important;
+            }
+
+            .form-05b-table thead {
+              display: table-header-group !important;
+            }
+
+            .form-05b-table .remarks-cell {
+              min-width: 65px !important;
+            }
+
+            .shift-section {
+              margin-bottom: 18px;
+            }
+
+            .shift-heading {
+              margin: 12px 0 8px;
+            }
+
+            @media print {
+
+              .form-05b-table {
+                width: 100% !important;
+                max-width: 100% !important;
+                table-layout: fixed !important;
+              }
+
+              .form-05b-table th,
+              .form-05b-table td {
+                padding: 2px 1px !important;
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+              }
+
+              .form-05b-table th {
+                font-size: 10px !important;
+              }
+
+              .form-05b-table td {
+                font-size: 9px !important;
+              }
+
+              .shift-section {
+                page-break-inside: auto !important;
+              }
+
+              .form-05b-table tr {
+                page-break-inside: avoid !important;
+              }
+
+            }
+
+          </style>
+
+          <div class="form-section">
+
+            <h2 style="text-align: center;">
+              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            ${
+              Object.entries(shiftGroups)
+                .map(([shiftId, shiftRecords]) => `
+
+                  <div class="shift-section">
+
+                    <h3 class="shift-heading">
+                      Shift: ${escapeHtml(shiftId)}
+                    </h3>
+
+                    <table class="form-05b-table">
+
+                      <thead>
+
+                        <tr>
+                          ${
+                            maxReadingCount > 0 &&
+                            allReadingKeys.length > 0
+                              ? `
+                                <th colspan="${maxReadingCount * allReadingKeys.length}">
+                                  Readings
+                                </th>
+                              `
+                              : ''
+                          }
+
+                          ${
+                            summaryMetricKeys.length > 0
+                              ? `
+                                <th rowspan="2" colspan="${summaryMetricKeys.length}">
+                                  Summary
+                                </th>
+                              `
+                              : ''
+                          }
+
+                          ${
+                            hasRemarksColumn
+                              ? `
+                                <th rowspan="2">
+                                  Remarks
+                                </th>
+                              `
+                              : ''
+                          }
+
+                        </tr>
+
+                        <tr>
+
+                          ${
+                            Array.from(
+                              { length: maxReadingCount },
+                              (_, index) => `
+                              `
+                            ).join('')
+                          }
+
+                        </tr>
+                        <tr>
+                          ${
+                            Array.from(
+                              { length: maxReadingCount },
+                              () => allReadingKeys.map(key => `
+                                <th>
+                                  ${escapeHtml(formatMetricName(key))}
+                                </th>
+                              `).join('')
+                            ).join('')
+                          }
+
+                          ${
+                            summaryMetricKeys.map(key => `
+                              <th>
+                                ${escapeHtml(formatMetricName(key))}
+                              </th>
+                            `).join('')
+                          }
+
+                          ${
+                            hasRemarksColumn
+                              ? `<th></th>`
+                              : ''
+                          }
+
+                        </tr>
+
+                      </thead>
+
+                      <tbody>
+
+                        ${
+                          shiftRecords.map(item => `
+
+                            <tr>
+
+                              
+
+                              ${
+                                Array.from(
+                                  { length: maxReadingCount },
+                                  (_, index) => {
+
+                                    const reading =
+                                      safeReadingRows(item)[index];
+
+                                    const safeReading =
+                                      reading &&
+                                      typeof reading === 'object'
+                                        ? reading
+                                        : {};
+
+                                    return allReadingKeys.map(key => `
+                                      <td class="reading-cell">
+                                        ${escapeHtml(safeReading[key] ?? '')}
+                                      </td>
+                                    `).join('');
+
+                                  }
+                                ).join('')
+                              }
+
+                              ${
+                                summaryMetricKeys.map(key => `
+                                  <td class="summary-cell">
+                                    ${escapeHtml(
+                                      safeSummaryMetrics(item)[key] ?? ''
+                                    )}
+                                  </td>
+                                `).join('')
+                              }
+
+                              ${
+                                hasRemarksColumn
+                                  ? `
+                                    <td class="remarks-cell">
+                                      ${escapeHtml(
+                                        safeReadingRows(item)
+                                          .map(reading =>
+                                            reading?.remarks ?? ''
+                                          )
+                                          .filter(value =>
+                                            value !== null &&
+                                            value !== undefined &&
+                                            String(value).trim() !== ''
+                                          )
+                                          .join(', ')
+                                      )}
+                                    </td>
+                                  `
+                                  : ''
+                              }
+
+                            </tr>
+
+                          `).join('')
+                        }
+
+                      </tbody>
+
+                    </table>
+
+                    <p class="total">
+                      Total Records: ${shiftRecords.length}
+                    </p>
+
+                  </div>
+
+                `).join('')
+            }
 
           </div>
         `;
@@ -449,8 +1375,32 @@ const handlePrint = () => {
           ...records.map(item => item.readingRows?.length || 0)
         );
 
-        // Dynamic summary metric columns
-        const summaryMetricKeys = Array.from(
+        // Required summary column order
+        const summaryColumnOrder = [
+          {
+            label: 'Avg Observed Weight Lbs',
+            pattern: /avg.*observed.*weight|observed.*weight.*avg/i
+          },
+          {
+            label: 'Avg Converted Lbs',
+            pattern: /avg.*converted.*lbs|converted.*lbs.*avg/i
+          },
+          {
+            label: 'Converted Range',
+            pattern: /converted.*range/i
+          },
+          {
+            label: 'CV Percent',
+            pattern: /cv/i
+          },
+          {
+            label: 'Standard Sliver Weight',
+            pattern: /standard.*sliver.*weight/i
+          }
+        ];
+
+        // Get all dynamic summary metric keys
+        const allSummaryMetricKeys = Array.from(
           new Set(
             records.flatMap(item =>
               Object.keys(item.summaryMetrics || {})
@@ -458,14 +1408,82 @@ const handlePrint = () => {
           )
         ).filter(key => key !== 'sampleCount');
 
+        // Arrange summary columns in required order
+        const summaryMetricKeys = [
+          ...summaryColumnOrder
+            .map(column =>
+              allSummaryMetricKeys.find(key =>
+                column.pattern.test(key)
+              )
+            )
+            .filter((key): key is string => Boolean(key)),
+
+          // Keep additional summary columns after specified columns
+          ...allSummaryMetricKeys.filter(key =>
+            !summaryColumnOrder.some(column =>
+              column.pattern.test(key)
+            )
+          )
+        ];
+
         // Format summary metric names
         const formatMetricName = (key: string) => {
+          const customNames: Record<string, string> = {
+            avgObservedWeightLbs: 'Avg Observed Weight Lbs',
+            avgConvertedLbs: 'Avg Converted Lbs',
+            convertedRange: 'Converted Range',
+            cvPercent: 'CV Percent',
+            standardSliverWeight: 'Standard Sliver Weight'
+          };
+
+          if (customNames[key]) {
+            return customNames[key];
+          }
+
           return key
             .replace(/([A-Z])/g, ' $1')
             .replace(/^./, char => char.toUpperCase());
         };
 
-        // Group records by shiftId
+        // Safely convert values to numbers
+        const toNumber = (value: any): number => {
+          if (
+            value === null ||
+            value === undefined ||
+            value === ''
+          ) {
+            return NaN;
+          }
+
+          const number = Number(value);
+
+          return Number.isFinite(number) ? number : NaN;
+        };
+
+        // Calculate average
+        const calculateAverage = (values: any[]) => {
+          const validValues = values
+            .map(toNumber)
+            .filter(value => Number.isFinite(value));
+
+          if (validValues.length === 0) return '';
+
+          return (
+            validValues.reduce((sum, value) => sum + value, 0) /
+            validValues.length
+          ).toFixed(2);
+        };
+
+        // Find CV and Converted Lbs summary keys dynamically
+        const cvKey = summaryMetricKeys.find(key =>
+          /cv/i.test(key)
+        );
+
+        const convertedLbsKey = summaryMetricKeys.find(key =>
+          /avg.*converted.*lbs|converted.*lbs.*avg|converted.*lbs/i.test(key)
+        );
+
+        // Group records by shift
         const shiftGroups = records.reduce((acc, item) => {
           const shiftId = item.shiftId || 'Unassigned';
 
@@ -474,13 +1492,14 @@ const handlePrint = () => {
           }
 
           acc[shiftId].push(item);
+
           return acc;
         }, {} as Record<string, typeof records>);
 
-        // Remove Selection prefix from title
+        // Remove prefixes from title
         const displayFormTitle = formTitle
-        .replace(/^Selection\s*[–-]\s*/i, '')
-        .replace(/^[^-–]+?\s*[–-]\s*/, '');
+          .replace(/^Selection\s*[–-]\s*/i, '')
+          .replace(/^[^-–]+?\s*[–-]\s*/, '');
 
         const criteria = formCriteria[formCode];
 
@@ -501,96 +1520,175 @@ const handlePrint = () => {
             ` : ''}
 
             ${Object.entries(shiftGroups)
-              .map(([shiftId, shiftRecords]) => `
-                <div class="shift-section">
+              .map(([shiftId, shiftRecords]) => {
 
-                  <h3 class="shift-heading">
-                    Shift: ${escapeHtml(shiftId)}
-                  </h3>
+                // Group records by quality inside each shift
+                const qualityGroups = shiftRecords.reduce((acc, item) => {
+                  const quality = item.formData?.quality || 'Unassigned';
 
-                  <table style="table-layout: auto;">
+                  if (!acc[quality]) {
+                    acc[quality] = [];
+                  }
 
-                    <thead>
-                      <tr>
-                        <th rowspan="2">Machine No</th>
-                        <th rowspan="2">Quality</th>
-                        <th rowspan="2">MR %</th>
+                  acc[quality].push(item);
 
-                        ${maxReadingCount > 0 ? `
-                          <th colspan="${maxReadingCount}"
-                              style="white-space: nowrap;">
-                            Observed Wt
-                          </th>
-                        ` : ''}
+                  return acc;
+                }, {} as Record<string, typeof records>);
 
-                        ${summaryMetricKeys.length > 0 ? `
-                          <th colspan="${summaryMetricKeys.length}">
-                            Summary
-                          </th>
-                        ` : ''}
-                      </tr>
+                return `
+                  <div class="shift-section">
 
-                      <tr>
-                        ${Array.from(
-                          { length: maxReadingCount },
-                          (_, index) => `
-                            <th>(${index + 1})</th>
-                          `
-                        ).join('')}
+                    <h3 class="shift-heading">
+                      Shift: ${escapeHtml(shiftId)}
+                    </h3>
 
-                        ${summaryMetricKeys.map(key => `
-                          <th>
-                            ${escapeHtml(formatMetricName(key))}
-                          </th>
-                        `).join('')}
-                      </tr>
-                    </thead>
+                    <table style="table-layout: auto;">
 
-                    <tbody>
-                      ${shiftRecords.map(item => `
+                      <thead>
                         <tr>
+                          <th rowspan="2">Machine No</th>
+                          <th rowspan="2">Quality</th>
+                          <th rowspan="2">MR %</th>
 
-                          <td>
-                            ${escapeHtml(item.formData?.machineNo)}
-                          </td>
+                          ${maxReadingCount > 0 ? `
+                            <th colspan="${maxReadingCount}"
+                                style="white-space: nowrap;">
+                              Observed Wt
+                            </th>
+                          ` : ''}
 
-                          <td>
-                            ${escapeHtml(item.formData?.quality)}
-                          </td>
+                          ${summaryMetricKeys.length > 0 ? `
+                            <th colspan="${summaryMetricKeys.length}">
+                              Summary
+                            </th>
+                          ` : ''}
 
-                          <td>
-                            ${escapeHtml(item.formData?.observedMR)}
-                          </td>
+                          <th rowspan="2">Result</th>
+                        </tr>
 
+                        <tr>
                           ${Array.from(
                             { length: maxReadingCount },
                             (_, index) => `
-                              <td style="white-space: nowrap;">
-                                ${escapeHtml(
-                                  item.readingRows?.[index]?.observedWeightLbs
-                                )}
-                              </td>
+                              <th>(${index + 1})</th>
                             `
                           ).join('')}
 
                           ${summaryMetricKeys.map(key => `
-                            <td>
-                              ${escapeHtml(item.summaryMetrics?.[key])}
-                            </td>
+                            <th>
+                              ${escapeHtml(formatMetricName(key))}
+                            </th>
                           `).join('')}
-
                         </tr>
-                      `).join('')}
-                    </tbody>
+                      </thead>
 
-                  </table>
+                      <tbody>
 
-                  <p class="total">
-                    Total Records: ${shiftRecords.length}
-                  </p>
+                        ${Object.entries(qualityGroups)
+                          .map(([quality, qualityRecords]) => {
 
-                </div>
-              `).join('')}
+                            // Normal data rows
+                            const dataRows = qualityRecords.map(item => `
+                              <tr>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.machineNo)}
+                                </td>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.quality)}
+                                </td>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.observedMR)}
+                                </td>
+
+                                ${Array.from(
+                                  { length: maxReadingCount },
+                                  (_, index) => `
+                                    <td style="white-space: nowrap;">
+                                      ${escapeHtml(
+                                        item.readingRows?.[index]?.observedWeightLbs
+                                      )}
+                                    </td>
+                                  `
+                                ).join('')}
+
+                                ${summaryMetricKeys.map(key => `
+                                  <td>
+                                    ${escapeHtml(item.summaryMetrics?.[key])}
+                                  </td>
+                                `).join('')}
+
+                                <td>
+                                  ${escapeHtml(item.result)}
+                                </td>
+
+                              </tr>
+                            `).join('');
+
+                            // Add average row only when multiple records exist
+                            const averageRow = qualityRecords.length > 1 ? `
+                              <tr style="
+                                font-weight: bold;
+                                background-color: #f2f2f2;
+                                border-top: 2px solid #555;
+                              ">
+
+                                <td colspan="${3 + maxReadingCount}"
+                                    style="text-align: right;">
+                                  Average - ${escapeHtml(quality)}
+                                </td>
+
+                                ${summaryMetricKeys.map(key => {
+
+                                  let averageValue = '';
+
+                                  // Average CV Percent
+                                  if (key === cvKey) {
+                                    averageValue = calculateAverage(
+                                      qualityRecords.map(item =>
+                                        item.summaryMetrics?.[key]
+                                      )
+                                    );
+                                  }
+
+                                  // Average Converted Lbs
+                                  if (key === convertedLbsKey) {
+                                    averageValue = calculateAverage(
+                                      qualityRecords.map(item =>
+                                        item.summaryMetrics?.[key]
+                                      )
+                                    );
+                                  }
+
+                                  return `
+                                    <td>
+                                      ${escapeHtml(averageValue)}
+                                    </td>
+                                  `;
+                                }).join('')}
+
+                                <td></td>
+
+                              </tr>
+                            ` : '';
+
+                            return dataRows + averageRow;
+
+                          }).join('')}
+
+                      </tbody>
+
+                    </table>
+
+                    <p class="total">
+                      Total Records: ${shiftRecords.length}
+                    </p>
+
+                  </div>
+                `;
+              }).join('')}
 
           </div>
         `;
@@ -603,8 +1701,32 @@ const handlePrint = () => {
           ...records.map(item => item.readingRows?.length || 0)
         );
 
-        // Dynamic summary metric columns
-        const summaryMetricKeys = Array.from(
+        // Required summary column order
+        const summaryColumnOrder = [
+          {
+            label: 'Avg Observed Weight Lbs',
+            pattern: /avg.*observed.*weight|observed.*weight.*avg/i
+          },
+          {
+            label: 'Avg Converted Lbs',
+            pattern: /avg.*converted.*lbs|converted.*lbs.*avg/i
+          },
+          {
+            label: 'Converted Range',
+            pattern: /converted.*range/i
+          },
+          {
+            label: 'CV Percent',
+            pattern: /cv/i
+          },
+          {
+            label: 'Standard Sliver Weight',
+            pattern: /standard.*sliver.*weight/i
+          }
+        ];
+
+        // Get all dynamic summary metric keys
+        const allSummaryMetricKeys = Array.from(
           new Set(
             records.flatMap(item =>
               Object.keys(item.summaryMetrics || {})
@@ -612,14 +1734,82 @@ const handlePrint = () => {
           )
         ).filter(key => key !== 'sampleCount');
 
+        // Arrange summary columns in required order
+        const summaryMetricKeys = [
+          ...summaryColumnOrder
+            .map(column =>
+              allSummaryMetricKeys.find(key =>
+                column.pattern.test(key)
+              )
+            )
+            .filter((key): key is string => Boolean(key)),
+
+          // Keep additional summary columns after specified columns
+          ...allSummaryMetricKeys.filter(key =>
+            !summaryColumnOrder.some(column =>
+              column.pattern.test(key)
+            )
+          )
+        ];
+
         // Format summary metric names
         const formatMetricName = (key: string) => {
+          const customNames: Record<string, string> = {
+            avgObservedWeightLbs: 'Avg Observed Weight Lbs',
+            avgConvertedLbs: 'Avg Converted Lbs',
+            convertedRange: 'Converted Range',
+            cvPercent: 'CV Percent',
+            standardSliverWeight: 'Standard Sliver Weight'
+          };
+
+          if (customNames[key]) {
+            return customNames[key];
+          }
+
           return key
             .replace(/([A-Z])/g, ' $1')
             .replace(/^./, char => char.toUpperCase());
         };
 
-        // Group records by shiftId
+        // Safely convert values to numbers
+        const toNumber = (value: any): number => {
+          if (
+            value === null ||
+            value === undefined ||
+            value === ''
+          ) {
+            return NaN;
+          }
+
+          const number = Number(value);
+
+          return Number.isFinite(number) ? number : NaN;
+        };
+
+        // Calculate average
+        const calculateAverage = (values: any[]) => {
+          const validValues = values
+            .map(toNumber)
+            .filter(value => Number.isFinite(value));
+
+          if (validValues.length === 0) return '';
+
+          return (
+            validValues.reduce((sum, value) => sum + value, 0) /
+            validValues.length
+          ).toFixed(2);
+        };
+
+        // Find CV and Converted Lbs summary keys dynamically
+        const cvKey = summaryMetricKeys.find(key =>
+          /cv/i.test(key)
+        );
+
+        const convertedLbsKey = summaryMetricKeys.find(key =>
+          /avg.*converted.*lbs|converted.*lbs.*avg|converted.*lbs/i.test(key)
+        );
+
+        // Group records by shift
         const shiftGroups = records.reduce((acc, item) => {
           const shiftId = item.shiftId || 'Unassigned';
 
@@ -628,13 +1818,14 @@ const handlePrint = () => {
           }
 
           acc[shiftId].push(item);
+
           return acc;
         }, {} as Record<string, typeof records>);
 
-        // Remove Selection prefix from title
+        // Remove prefixes from title
         const displayFormTitle = formTitle
-        .replace(/^Selection\s*[–-]\s*/i, '')
-        .replace(/^[^-–]+?\s*[–-]\s*/, '');
+          .replace(/^Selection\s*[–-]\s*/i, '')
+          .replace(/^[^-–]+?\s*[–-]\s*/, '');
 
         const criteria = formCriteria[formCode];
 
@@ -655,96 +1846,175 @@ const handlePrint = () => {
             ` : ''}
 
             ${Object.entries(shiftGroups)
-              .map(([shiftId, shiftRecords]) => `
-                <div class="shift-section">
+              .map(([shiftId, shiftRecords]) => {
 
-                  <h3 class="shift-heading">
-                    Shift: ${escapeHtml(shiftId)}
-                  </h3>
+                // Group records by quality inside each shift
+                const qualityGroups = shiftRecords.reduce((acc, item) => {
+                  const quality = item.formData?.quality || 'Unassigned';
 
-                  <table style="table-layout: auto;">
+                  if (!acc[quality]) {
+                    acc[quality] = [];
+                  }
 
-                    <thead>
-                      <tr>
-                        <th rowspan="2">Machine No</th>
-                        <th rowspan="2">Quality</th>
-                        <th rowspan="2">MR %</th>
+                  acc[quality].push(item);
 
-                        ${maxReadingCount > 0 ? `
-                          <th colspan="${maxReadingCount}"
-                              style="white-space: nowrap;">
-                            Observed Wt
-                          </th>
-                        ` : ''}
+                  return acc;
+                }, {} as Record<string, typeof records>);
 
-                        ${summaryMetricKeys.length > 0 ? `
-                          <th colspan="${summaryMetricKeys.length}">
-                            Summary
-                          </th>
-                        ` : ''}
-                      </tr>
+                return `
+                  <div class="shift-section">
 
-                      <tr>
-                        ${Array.from(
-                          { length: maxReadingCount },
-                          (_, index) => `
-                            <th>(${index + 1})</th>
-                          `
-                        ).join('')}
+                    <h3 class="shift-heading">
+                      Shift: ${escapeHtml(shiftId)}
+                    </h3>
 
-                        ${summaryMetricKeys.map(key => `
-                          <th>
-                            ${escapeHtml(formatMetricName(key))}
-                          </th>
-                        `).join('')}
-                      </tr>
-                    </thead>
+                    <table style="table-layout: auto;">
 
-                    <tbody>
-                      ${shiftRecords.map(item => `
+                      <thead>
                         <tr>
+                          <th rowspan="2">Machine No</th>
+                          <th rowspan="2">Quality</th>
+                          <th rowspan="2">MR %</th>
 
-                          <td>
-                            ${escapeHtml(item.formData?.machineNo)}
-                          </td>
+                          ${maxReadingCount > 0 ? `
+                            <th colspan="${maxReadingCount}"
+                                style="white-space: nowrap;">
+                              Observed Wt
+                            </th>
+                          ` : ''}
 
-                          <td>
-                            ${escapeHtml(item.formData?.quality)}
-                          </td>
+                          ${summaryMetricKeys.length > 0 ? `
+                            <th colspan="${summaryMetricKeys.length}">
+                              Summary
+                            </th>
+                          ` : ''}
 
-                          <td>
-                            ${escapeHtml(item.formData?.observedMR)}
-                          </td>
+                          <th rowspan="2">Result</th>
+                        </tr>
 
+                        <tr>
                           ${Array.from(
                             { length: maxReadingCount },
                             (_, index) => `
-                              <td style="white-space: nowrap;">
-                                ${escapeHtml(
-                                  item.readingRows?.[index]?.observedWeightLbs
-                                )}
-                              </td>
+                              <th>(${index + 1})</th>
                             `
                           ).join('')}
 
                           ${summaryMetricKeys.map(key => `
-                            <td>
-                              ${escapeHtml(item.summaryMetrics?.[key])}
-                            </td>
+                            <th>
+                              ${escapeHtml(formatMetricName(key))}
+                            </th>
                           `).join('')}
-
                         </tr>
-                      `).join('')}
-                    </tbody>
+                      </thead>
 
-                  </table>
+                      <tbody>
 
-                  <p class="total">
-                    Total Records: ${shiftRecords.length}
-                  </p>
+                        ${Object.entries(qualityGroups)
+                          .map(([quality, qualityRecords]) => {
 
-                </div>
-              `).join('')}
+                            // Normal data rows
+                            const dataRows = qualityRecords.map(item => `
+                              <tr>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.machineNo)}
+                                </td>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.quality)}
+                                </td>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.observedMR)}
+                                </td>
+
+                                ${Array.from(
+                                  { length: maxReadingCount },
+                                  (_, index) => `
+                                    <td style="white-space: nowrap;">
+                                      ${escapeHtml(
+                                        item.readingRows?.[index]?.observedWeightLbs
+                                      )}
+                                    </td>
+                                  `
+                                ).join('')}
+
+                                ${summaryMetricKeys.map(key => `
+                                  <td>
+                                    ${escapeHtml(item.summaryMetrics?.[key])}
+                                  </td>
+                                `).join('')}
+
+                                <td>
+                                  ${escapeHtml(item.result)}
+                                </td>
+
+                              </tr>
+                            `).join('');
+
+                            // Add average row only when multiple records exist
+                            const averageRow = qualityRecords.length > 1 ? `
+                              <tr style="
+                                font-weight: bold;
+                                background-color: #f2f2f2;
+                                border-top: 2px solid #555;
+                              ">
+
+                                <td colspan="${3 + maxReadingCount}"
+                                    style="text-align: right;">
+                                  Average - ${escapeHtml(quality)}
+                                </td>
+
+                                ${summaryMetricKeys.map(key => {
+
+                                  let averageValue = '';
+
+                                  // Average CV Percent
+                                  if (key === cvKey) {
+                                    averageValue = calculateAverage(
+                                      qualityRecords.map(item =>
+                                        item.summaryMetrics?.[key]
+                                      )
+                                    );
+                                  }
+
+                                  // Average Converted Lbs
+                                  if (key === convertedLbsKey) {
+                                    averageValue = calculateAverage(
+                                      qualityRecords.map(item =>
+                                        item.summaryMetrics?.[key]
+                                      )
+                                    );
+                                  }
+
+                                  return `
+                                    <td>
+                                      ${escapeHtml(averageValue)}
+                                    </td>
+                                  `;
+                                }).join('')}
+
+                                <td></td>
+
+                              </tr>
+                            ` : '';
+
+                            return dataRows + averageRow;
+
+                          }).join('')}
+
+                      </tbody>
+
+                    </table>
+
+                    <p class="total">
+                      Total Records: ${shiftRecords.length}
+                    </p>
+
+                  </div>
+                `;
+              }).join('')}
 
           </div>
         `;
@@ -757,8 +2027,32 @@ const handlePrint = () => {
           ...records.map(item => item.readingRows?.length || 0)
         );
 
-        // Dynamic summary metric columns
-        const summaryMetricKeys = Array.from(
+        // Required summary column order
+        const summaryColumnOrder = [
+          {
+            label: 'Avg Observed Weight Lbs',
+            pattern: /avg.*observed.*weight|observed.*weight.*avg/i
+          },
+          {
+            label: 'Avg Converted Lbs',
+            pattern: /avg.*converted.*lbs|converted.*lbs.*avg/i
+          },
+          {
+            label: 'Converted Range',
+            pattern: /converted.*range/i
+          },
+          {
+            label: 'CV Percent',
+            pattern: /cv/i
+          },
+          {
+            label: 'Standard Sliver Weight',
+            pattern: /standard.*sliver.*weight/i
+          }
+        ];
+
+        // Get all dynamic summary metric keys
+        const allSummaryMetricKeys = Array.from(
           new Set(
             records.flatMap(item =>
               Object.keys(item.summaryMetrics || {})
@@ -766,14 +2060,82 @@ const handlePrint = () => {
           )
         ).filter(key => key !== 'sampleCount');
 
+        // Arrange summary columns in required order
+        const summaryMetricKeys = [
+          ...summaryColumnOrder
+            .map(column =>
+              allSummaryMetricKeys.find(key =>
+                column.pattern.test(key)
+              )
+            )
+            .filter((key): key is string => Boolean(key)),
+
+          // Keep additional summary columns after specified columns
+          ...allSummaryMetricKeys.filter(key =>
+            !summaryColumnOrder.some(column =>
+              column.pattern.test(key)
+            )
+          )
+        ];
+
         // Format summary metric names
         const formatMetricName = (key: string) => {
+          const customNames: Record<string, string> = {
+            avgObservedWeightLbs: 'Avg Observed Weight Lbs',
+            avgConvertedLbs: 'Avg Converted Lbs',
+            convertedRange: 'Converted Range',
+            cvPercent: 'CV Percent',
+            standardSliverWeight: 'Standard Sliver Weight'
+          };
+
+          if (customNames[key]) {
+            return customNames[key];
+          }
+
           return key
             .replace(/([A-Z])/g, ' $1')
             .replace(/^./, char => char.toUpperCase());
         };
 
-        // Group records by shiftId
+        // Safely convert values to numbers
+        const toNumber = (value: any): number => {
+          if (
+            value === null ||
+            value === undefined ||
+            value === ''
+          ) {
+            return NaN;
+          }
+
+          const number = Number(value);
+
+          return Number.isFinite(number) ? number : NaN;
+        };
+
+        // Calculate average
+        const calculateAverage = (values: any[]) => {
+          const validValues = values
+            .map(toNumber)
+            .filter(value => Number.isFinite(value));
+
+          if (validValues.length === 0) return '';
+
+          return (
+            validValues.reduce((sum, value) => sum + value, 0) /
+            validValues.length
+          ).toFixed(2);
+        };
+
+        // Find CV and Converted Lbs summary keys dynamically
+        const cvKey = summaryMetricKeys.find(key =>
+          /cv/i.test(key)
+        );
+
+        const convertedLbsKey = summaryMetricKeys.find(key =>
+          /avg.*converted.*lbs|converted.*lbs.*avg|converted.*lbs/i.test(key)
+        );
+
+        // Group records by shift
         const shiftGroups = records.reduce((acc, item) => {
           const shiftId = item.shiftId || 'Unassigned';
 
@@ -782,13 +2144,14 @@ const handlePrint = () => {
           }
 
           acc[shiftId].push(item);
+
           return acc;
         }, {} as Record<string, typeof records>);
 
-        // Remove Selection prefix from title
+        // Remove prefixes from title
         const displayFormTitle = formTitle
-        .replace(/^Selection\s*[–-]\s*/i, '')
-        .replace(/^[^-–]+?\s*[–-]\s*/, '');
+          .replace(/^Selection\s*[–-]\s*/i, '')
+          .replace(/^[^-–]+?\s*[–-]\s*/, '');
 
         const criteria = formCriteria[formCode];
 
@@ -809,53 +2172,740 @@ const handlePrint = () => {
             ` : ''}
 
             ${Object.entries(shiftGroups)
-              .map(([shiftId, shiftRecords]) => `
-                <div class="shift-section">
+              .map(([shiftId, shiftRecords]) => {
 
-                  <h3 class="shift-heading">
-                    Shift: ${escapeHtml(shiftId)}
-                  </h3>
+                // Group records by quality inside each shift
+                const qualityGroups = shiftRecords.reduce((acc, item) => {
+                  const quality = item.formData?.quality || 'Unassigned';
 
-                  <table style="table-layout: auto;">
+                  if (!acc[quality]) {
+                    acc[quality] = [];
+                  }
 
-                    <thead>
-                      <tr>
-                        <th rowspan="2">Machine No</th>
-                        <th rowspan="2">Quality</th>
-                        <th rowspan="2">MR %</th>
+                  acc[quality].push(item);
 
-                        ${maxReadingCount > 0 ? `
-                          <th colspan="${maxReadingCount}"
-                              style="white-space: nowrap;">
-                            Observed Wt
-                          </th>
-                        ` : ''}
+                  return acc;
+                }, {} as Record<string, typeof records>);
 
-                        ${summaryMetricKeys.length > 0 ? `
-                          <th colspan="${summaryMetricKeys.length}">
-                            Summary
-                          </th>
-                        ` : ''}
-                      </tr>
+                return `
+                  <div class="shift-section">
 
-                      <tr>
-                        ${Array.from(
-                          { length: maxReadingCount },
-                          (_, index) => `
-                            <th>(${index + 1})</th>
-                          `
-                        ).join('')}
+                    <h3 class="shift-heading">
+                      Shift: ${escapeHtml(shiftId)}
+                    </h3>
 
-                        ${summaryMetricKeys.map(key => `
-                          <th>
-                            ${escapeHtml(formatMetricName(key))}
-                          </th>
-                        `).join('')}
-                      </tr>
-                    </thead>
+                    <table style="table-layout: auto;">
 
-                    <tbody>
-                      ${shiftRecords.map(item => `
+                      <thead>
+                        <tr>
+                          <th rowspan="2">Machine No</th>
+                          <th rowspan="2">Quality</th>
+                          <th rowspan="2">MR %</th>
+
+                          ${maxReadingCount > 0 ? `
+                            <th colspan="${maxReadingCount}"
+                                style="white-space: nowrap;">
+                              Observed Wt
+                            </th>
+                          ` : ''}
+
+                          ${summaryMetricKeys.length > 0 ? `
+                            <th colspan="${summaryMetricKeys.length}">
+                              Summary
+                            </th>
+                          ` : ''}
+
+                          <th rowspan="2">Result</th>
+                        </tr>
+
+                        <tr>
+                          ${Array.from(
+                            { length: maxReadingCount },
+                            (_, index) => `
+                              <th>(${index + 1})</th>
+                            `
+                          ).join('')}
+
+                          ${summaryMetricKeys.map(key => `
+                            <th>
+                              ${escapeHtml(formatMetricName(key))}
+                            </th>
+                          `).join('')}
+                        </tr>
+                      </thead>
+
+                      <tbody>
+
+                        ${Object.entries(qualityGroups)
+                          .map(([quality, qualityRecords]) => {
+
+                            // Normal data rows
+                            const dataRows = qualityRecords.map(item => `
+                              <tr>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.machineNo)}
+                                </td>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.quality)}
+                                </td>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.observedMR)}
+                                </td>
+
+                                ${Array.from(
+                                  { length: maxReadingCount },
+                                  (_, index) => `
+                                    <td style="white-space: nowrap;">
+                                      ${escapeHtml(
+                                        item.readingRows?.[index]?.observedWeightLbs
+                                      )}
+                                    </td>
+                                  `
+                                ).join('')}
+
+                                ${summaryMetricKeys.map(key => `
+                                  <td>
+                                    ${escapeHtml(item.summaryMetrics?.[key])}
+                                  </td>
+                                `).join('')}
+
+                                <td>
+                                  ${escapeHtml(item.result)}
+                                </td>
+
+                              </tr>
+                            `).join('');
+
+                            // Add average row only when multiple records exist
+                            const averageRow = qualityRecords.length > 1 ? `
+                              <tr style="
+                                font-weight: bold;
+                                background-color: #f2f2f2;
+                                border-top: 2px solid #555;
+                              ">
+
+                                <td colspan="${3 + maxReadingCount}"
+                                    style="text-align: right;">
+                                  Average - ${escapeHtml(quality)}
+                                </td>
+
+                                ${summaryMetricKeys.map(key => {
+
+                                  let averageValue = '';
+
+                                  // Average CV Percent
+                                  if (key === cvKey) {
+                                    averageValue = calculateAverage(
+                                      qualityRecords.map(item =>
+                                        item.summaryMetrics?.[key]
+                                      )
+                                    );
+                                  }
+
+                                  // Average Converted Lbs
+                                  if (key === convertedLbsKey) {
+                                    averageValue = calculateAverage(
+                                      qualityRecords.map(item =>
+                                        item.summaryMetrics?.[key]
+                                      )
+                                    );
+                                  }
+
+                                  return `
+                                    <td>
+                                      ${escapeHtml(averageValue)}
+                                    </td>
+                                  `;
+                                }).join('')}
+
+                                <td></td>
+
+                              </tr>
+                            ` : '';
+
+                            return dataRows + averageRow;
+
+                          }).join('')}
+
+                      </tbody>
+
+                    </table>
+
+                    <p class="total">
+                      Total Records: ${shiftRecords.length}
+                    </p>
+
+                  </div>
+                `;
+              }).join('')}
+
+          </div>
+        `;
+      }
+      if (formCode === 'FORM-9A') {
+
+        // Maximum reading count across all records
+        const maxReadingCount = Math.max(
+          0,
+          ...records.map(item => item.readingRows?.length || 0)
+        );
+
+        // Required summary column order
+        const summaryColumnOrder = [
+          {
+            label: 'Avg Observed Weight Lbs',
+            pattern: /avg.*observed.*weight|observed.*weight.*avg/i
+          },
+          {
+            label: 'Avg Converted Lbs',
+            pattern: /avg.*converted.*lbs|converted.*lbs.*avg/i
+          },
+          {
+            label: 'Converted Range',
+            pattern: /converted.*range/i
+          },
+          {
+            label: 'CV Percent',
+            pattern: /cv/i
+          },
+          {
+            label: 'Standard Sliver Weight',
+            pattern: /standard.*sliver.*weight/i
+          }
+        ];
+
+        // Get all dynamic summary metric keys
+        const allSummaryMetricKeys = Array.from(
+          new Set(
+            records.flatMap(item =>
+              Object.keys(item.summaryMetrics || {})
+            )
+          )
+        ).filter(key => key !== 'sampleCount');
+
+        // Arrange summary columns in required order
+        const summaryMetricKeys = [
+          ...summaryColumnOrder
+            .map(column =>
+              allSummaryMetricKeys.find(key =>
+                column.pattern.test(key)
+              )
+            )
+            .filter((key): key is string => Boolean(key)),
+
+          // Keep additional summary columns after specified columns
+          ...allSummaryMetricKeys.filter(key =>
+            !summaryColumnOrder.some(column =>
+              column.pattern.test(key)
+            )
+          )
+        ];
+
+        // Format summary metric names
+        const formatMetricName = (key: string) => {
+          const customNames: Record<string, string> = {
+            avgObservedWeightLbs: 'Avg Observed Weight Lbs',
+            avgConvertedLbs: 'Avg Converted Lbs',
+            convertedRange: 'Converted Range',
+            cvPercent: 'CV Percent',
+            standardSliverWeight: 'Standard Sliver Weight'
+          };
+
+          if (customNames[key]) {
+            return customNames[key];
+          }
+
+          return key
+            .replace(/([A-Z])/g, ' $1')
+            .replace(/^./, char => char.toUpperCase());
+        };
+
+        // Safely convert values to numbers
+        const toNumber = (value: any): number => {
+          if (
+            value === null ||
+            value === undefined ||
+            value === ''
+          ) {
+            return NaN;
+          }
+
+          const number = Number(value);
+
+          return Number.isFinite(number) ? number : NaN;
+        };
+
+        // Calculate average
+        const calculateAverage = (values: any[]) => {
+          const validValues = values
+            .map(toNumber)
+            .filter(value => Number.isFinite(value));
+
+          if (validValues.length === 0) return '';
+
+          return (
+            validValues.reduce((sum, value) => sum + value, 0) /
+            validValues.length
+          ).toFixed(2);
+        };
+
+        // Find CV and Converted Lbs summary keys dynamically
+        const cvKey = summaryMetricKeys.find(key =>
+          /cv/i.test(key)
+        );
+
+        const convertedLbsKey = summaryMetricKeys.find(key =>
+          /avg.*converted.*lbs|converted.*lbs.*avg|converted.*lbs/i.test(key)
+        );
+
+        // Group records by shift
+        const shiftGroups = records.reduce((acc, item) => {
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+
+          return acc;
+        }, {} as Record<string, typeof records>);
+
+        // Remove prefixes from title
+        const displayFormTitle = formTitle
+          .replace(/^Selection\s*[–-]\s*/i, '')
+          .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+        const criteria = formCriteria[formCode];
+
+        return `
+          <div class="form-section">
+
+            <h2 style="text-align: center;">
+              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            ${criteria ? `
+              <p style="text-align: center; font-size: 12px; font-weight: bold;">
+                ${escapeHtml(criteria.averageLabel)}:
+                ${criteria.minAverage} - ${criteria.maxAverage}
+                &nbsp; | &nbsp;
+                Standard CV %: ${criteria.maxCv}
+              </p>
+            ` : ''}
+
+            ${Object.entries(shiftGroups)
+              .map(([shiftId, shiftRecords]) => {
+
+                // Group records by quality inside each shift
+                const qualityGroups = shiftRecords.reduce((acc, item) => {
+                  const quality = item.formData?.quality || 'Unassigned';
+
+                  if (!acc[quality]) {
+                    acc[quality] = [];
+                  }
+
+                  acc[quality].push(item);
+
+                  return acc;
+                }, {} as Record<string, typeof records>);
+
+                return `
+                  <div class="shift-section">
+
+                    <h3 class="shift-heading">
+                      Shift: ${escapeHtml(shiftId)}
+                    </h3>
+
+                    <table style="table-layout: auto;">
+
+                      <thead>
+                        <tr>
+                          <th rowspan="2">Machine No</th>
+                          <th rowspan="2">Quality</th>
+                          <th rowspan="2">MR %</th>
+
+                          ${maxReadingCount > 0 ? `
+                            <th colspan="${maxReadingCount}"
+                                style="white-space: nowrap;">
+                              Observed Wt
+                            </th>
+                          ` : ''}
+
+                          ${summaryMetricKeys.length > 0 ? `
+                            <th colspan="${summaryMetricKeys.length}">
+                              Summary
+                            </th>
+                          ` : ''}
+
+                          <th rowspan="2">Result</th>
+                        </tr>
+
+                        <tr>
+                          ${Array.from(
+                            { length: maxReadingCount },
+                            (_, index) => `
+                              <th>(${index + 1})</th>
+                            `
+                          ).join('')}
+
+                          ${summaryMetricKeys.map(key => `
+                            <th>
+                              ${escapeHtml(formatMetricName(key))}
+                            </th>
+                          `).join('')}
+                        </tr>
+                      </thead>
+
+                      <tbody>
+
+                        ${Object.entries(qualityGroups)
+                          .map(([quality, qualityRecords]) => {
+
+                            // Normal data rows
+                            const dataRows = qualityRecords.map(item => `
+                              <tr>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.machineNo)}
+                                </td>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.quality)}
+                                </td>
+
+                                <td>
+                                  ${escapeHtml(item.formData?.observedMR)}
+                                </td>
+
+                                ${Array.from(
+                                  { length: maxReadingCount },
+                                  (_, index) => `
+                                    <td style="white-space: nowrap;">
+                                      ${escapeHtml(
+                                        item.readingRows?.[index]?.observedWeightLbs
+                                      )}
+                                    </td>
+                                  `
+                                ).join('')}
+
+                                ${summaryMetricKeys.map(key => `
+                                  <td>
+                                    ${escapeHtml(item.summaryMetrics?.[key])}
+                                  </td>
+                                `).join('')}
+
+                                <td>
+                                  ${escapeHtml(item.result)}
+                                </td>
+
+                              </tr>
+                            `).join('');
+
+                            // Add average row only when multiple records exist
+                            const averageRow = qualityRecords.length > 1 ? `
+                              <tr style="
+                                font-weight: bold;
+                                background-color: #f2f2f2;
+                                border-top: 2px solid #555;
+                              ">
+
+                                <td colspan="${3 + maxReadingCount}"
+                                    style="text-align: right;">
+                                  Average - ${escapeHtml(quality)}
+                                </td>
+
+                                ${summaryMetricKeys.map(key => {
+
+                                  let averageValue = '';
+
+                                  // Average CV Percent
+                                  if (key === cvKey) {
+                                    averageValue = calculateAverage(
+                                      qualityRecords.map(item =>
+                                        item.summaryMetrics?.[key]
+                                      )
+                                    );
+                                  }
+
+                                  // Average Converted Lbs
+                                  if (key === convertedLbsKey) {
+                                    averageValue = calculateAverage(
+                                      qualityRecords.map(item =>
+                                        item.summaryMetrics?.[key]
+                                      )
+                                    );
+                                  }
+
+                                  return `
+                                    <td>
+                                      ${escapeHtml(averageValue)}
+                                    </td>
+                                  `;
+                                }).join('')}
+
+                                <td></td>
+
+                              </tr>
+                            ` : '';
+
+                            return dataRows + averageRow;
+
+                          }).join('')}
+
+                      </tbody>
+
+                    </table>
+
+                    <p class="total">
+                      Total Records: ${shiftRecords.length}
+                    </p>
+
+                  </div>
+                `;
+              }).join('')}
+
+          </div>
+        `;
+      }
+      
+if (
+  formCode === 'FORM-9B' ||
+  formCode === 'FORM-09 B' ||
+  formCode === 'FORM-09B'
+) {
+
+  // Maximum reading count across all records
+  const maxReadingCount = Math.max(
+    0,
+    ...records.map(item => item.readingRows?.length || 0)
+  );
+
+  // Required summary column order
+  const summaryColumnOrder = [
+    {
+      label: 'Avg Observed Weight Lbs',
+      pattern: /avg.*observed.*weight|observed.*weight.*avg/i
+    },
+    {
+      label: 'Avg Converted Lbs',
+      pattern: /avg.*converted.*lbs|converted.*lbs.*avg/i
+    },
+    {
+      label: 'Converted Range',
+      pattern: /converted.*range/i
+    },
+    {
+      label: 'CV Percent',
+      pattern: /cv/i
+    },
+    {
+      label: 'Standard Sliver Weight',
+      pattern: /standard.*sliver.*weight/i
+    }
+  ];
+
+  // Get all dynamic summary metric keys
+  const allSummaryMetricKeys = Array.from(
+    new Set(
+      records.flatMap(item =>
+        Object.keys(item.summaryMetrics || {})
+      )
+    )
+  ).filter(key => key !== 'sampleCount');
+
+  // Arrange summary columns in required order
+  const summaryMetricKeys = [
+    ...summaryColumnOrder
+      .map(column =>
+        allSummaryMetricKeys.find(key =>
+          column.pattern.test(key)
+        )
+      )
+      .filter((key): key is string => Boolean(key)),
+
+    // Keep additional summary columns after specified columns
+    ...allSummaryMetricKeys.filter(key =>
+      !summaryColumnOrder.some(column =>
+        column.pattern.test(key)
+      )
+    )
+  ];
+
+  // Format summary metric names
+  const formatMetricName = (key: string) => {
+
+    const customNames: Record<string, string> = {
+      avgobservedWeightLbs: 'Avg Observed Weight Lbs',
+      avgConvertedLbsPer100Yds: 'Avg Converted Lbs',
+      convertedWeightRange: 'Converted Range',
+      ConvertedWeightRange: 'Converted Range',
+      cvPercent: 'CV Percent',
+      standardSliverWeight: 'Standard Sliver Weight'
+    };
+
+    if (customNames[key]) {
+      return customNames[key];
+    }
+
+    return key
+      .replace(/([A-Z])/g, ' $1')
+      .replace(/^./, char => char.toUpperCase());
+  };
+
+  // Safely convert values to numbers
+  const toNumber = (value: any): number => {
+
+    if (
+      value === null ||
+      value === undefined ||
+      value === ''
+    ) {
+      return NaN;
+    }
+
+    const number = Number(value);
+
+    return Number.isFinite(number) ? number : NaN;
+  };
+
+  // Calculate average
+  const calculateAverage = (values: any[]) => {
+
+    const validValues = values
+      .map(toNumber)
+      .filter(value => Number.isFinite(value));
+
+    if (validValues.length === 0) return '';
+
+    return (
+      validValues.reduce((sum, value) => sum + value, 0) /
+      validValues.length
+    ).toFixed(2);
+  };
+
+  // Find CV and Converted Lbs summary keys dynamically
+  const cvKey = summaryMetricKeys.find(key =>
+    /cv/i.test(key)
+  );
+
+  const convertedLbsKey = summaryMetricKeys.find(key =>
+    /avg.*converted.*lbs|converted.*lbs.*avg/i.test(key)
+  );
+
+  // Group records by shift
+  const shiftGroups = records.reduce((acc, item) => {
+
+    const shiftId = item.shiftId || 'Unassigned';
+
+    if (!acc[shiftId]) {
+      acc[shiftId] = [];
+    }
+
+    acc[shiftId].push(item);
+
+    return acc;
+
+  }, {} as Record<string, typeof records>);
+
+  // Remove prefixes from title
+  const displayFormTitle = formTitle
+    .replace(/^Selection\s*[–-]\s*/i, '')
+    .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+  const criteria = formCriteria[formCode];
+
+  return `
+    <div class="form-section">
+
+      <h2 style="text-align: center;">
+        ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+      </h2>
+
+      ${criteria ? `
+        <p style="text-align: center; font-size: 12px; font-weight: bold;">
+          ${escapeHtml(criteria.averageLabel)}:
+          ${criteria.minAverage} - ${criteria.maxAverage}
+          &nbsp; | &nbsp;
+          Standard CV %: ${criteria.maxCv}
+        </p>
+      ` : ''}
+
+      ${Object.entries(shiftGroups)
+        .map(([shiftId, shiftRecords]) => {
+
+          // Group records by quality inside each shift
+          const qualityGroups = shiftRecords.reduce((acc, item) => {
+
+            const quality = item.formData?.quality || 'Unassigned';
+
+            if (!acc[quality]) {
+              acc[quality] = [];
+            }
+
+            acc[quality].push(item);
+
+            return acc;
+
+          }, {} as Record<string, typeof records>);
+
+          return `
+            <div class="shift-section">
+
+              <h3 class="shift-heading">
+                Shift: ${escapeHtml(shiftId)}
+              </h3>
+
+              <table style="table-layout: auto;">
+
+                <thead>
+                  <tr>
+                    <th rowspan="2">Machine No</th>
+                    <th rowspan="2">Quality</th>
+                    <th rowspan="2">MR %</th>
+
+                    ${maxReadingCount > 0 ? `
+                      <th colspan="${maxReadingCount}"
+                          style="white-space: nowrap;">
+                        Observed Wt
+                      </th>
+                    ` : ''}
+
+                    ${summaryMetricKeys.length > 0 ? `
+                      <th colspan="${summaryMetricKeys.length}">
+                        Summary
+                      </th>
+                    ` : ''}
+
+                    <th rowspan="2">Result</th>
+                  </tr>
+
+                  <tr>
+                    ${Array.from(
+                      { length: maxReadingCount },
+                      (_, index) => `
+                        <th>(${index + 1})</th>
+                      `
+                    ).join('')}
+
+                    ${summaryMetricKeys.map(key => `
+                      <th>
+                        ${escapeHtml(formatMetricName(key))}
+                      </th>
+                    `).join('')}
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  ${Object.entries(qualityGroups)
+                    .map(([quality, qualityRecords]) => {
+
+                      // Normal data rows
+                      const dataRows = qualityRecords.map(item => `
                         <tr>
 
                           <td>
@@ -863,7 +2913,7 @@ const handlePrint = () => {
                           </td>
 
                           <td>
-                            ${escapeHtml(item.formData?.quality)}
+                            ${escapeHtml(item.formData?.quality || quality)}
                           </td>
 
                           <td>
@@ -887,22 +2937,81 @@ const handlePrint = () => {
                             </td>
                           `).join('')}
 
+                          <td>
+                            ${escapeHtml(item.result)}
+                          </td>
+
                         </tr>
-                      `).join('')}
-                    </tbody>
+                      `).join('');
 
-                  </table>
+                      // Add average row only when multiple records exist
+                      const averageRow = qualityRecords.length > 1 ? `
+                        <tr style="
+                          font-weight: bold;
+                          background-color: #f2f2f2;
+                          border-top: 2px solid #555;
+                        ">
 
-                  <p class="total">
-                    Total Records: ${shiftRecords.length}
-                  </p>
+                          <td colspan="${3 + maxReadingCount}"
+                              style="text-align: right;">
+                            Average - ${escapeHtml(quality)}
+                          </td>
 
-                </div>
-              `).join('')}
+                          ${summaryMetricKeys.map(key => {
 
-          </div>
-        `;
-      }
+                            let averageValue = '';
+
+                            // Average CV Percent
+                            if (key === cvKey) {
+                              averageValue = calculateAverage(
+                                qualityRecords.map(item =>
+                                  item.summaryMetrics?.[key]
+                                )
+                              );
+                            }
+
+                            // Average Converted Lbs
+                            if (key === convertedLbsKey) {
+                              averageValue = calculateAverage(
+                                qualityRecords.map(item =>
+                                  item.summaryMetrics?.[key]
+                                )
+                              );
+                            }
+
+                            return `
+                              <td>
+                                ${escapeHtml(averageValue)}
+                              </td>
+                            `;
+
+                          }).join('')}
+
+                          <td></td>
+
+                        </tr>
+                      ` : '';
+
+                      return dataRows + averageRow;
+
+                    }).join('')}
+
+                </tbody>
+
+              </table>
+
+              <p class="total">
+                Total Records: ${shiftRecords.length}
+              </p>
+
+            </div>
+          `;
+        }).join('')}
+
+    </div>
+  `;
+}
+
 
       // ==========================================
       // OTHER FORMS: EXISTING REPORT STRUCTURE
