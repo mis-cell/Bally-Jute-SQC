@@ -1305,10 +1305,12 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const allf10converted = rows.map(r => Number(r.convertedWt)).filter(v => Number.isFinite(v) && v > 0);
       const avgf10Converted = calcMean(allf10converted);
 
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
+      /* let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
       if (counts.length === 0) result = 'WARNING';
       else if (Math.abs(pctDev) > 5.0) result = 'FAIL';
-      else if (Math.abs(pctDev) > 3.0 || cv > 7.0) result = 'WARNING';
+      else if (Math.abs(pctDev) > 3.0 || cv > 7.0) result = 'WARNING'; */
+
+      let result: 'PASS' | 'FAIL' = formData.status === 'accepted' ? 'PASS' : 'FAIL';
 
       return {
         metrics: {
@@ -1404,7 +1406,6 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'spoolMark', label: 'Spool Mark', type: 'text', defaultValue: '' },
     ],
     columns: [
-      /* { key: 'sectionNo', label: 'Creel / Section No.', type: 'text' }, */
       { key: 'standard', label: 'Standard', type: 'number' },
       { key: 'observed', label: 'Observed', type: 'number' },
       { key: 'diffends', label: 'Difference no of ends', type: 'text' },
@@ -1416,19 +1417,21 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const selvedge = Number(formData.selvedgeEnds) || 24;
       const stdEnds = Number(formData.totalNoStandardEnds) || Math.round(width * epi + selvedge);
       const actualEnds = Number(formData.actualObservedEnds) || stdEnds;
-
+      let diffends = 0;
       rows.forEach(r => {
         const rowStd = Number(formData.totalNoStandardEnds) || Number(r.standard) || stdEnds;
         r.standard = rowStd;
         const obs = Number(r.observed) || 0;
         r.diffends = obs > 0 ? obs - rowStd : 0;
+        diffends = Number(r.diffends);
       });
+      let result: 'PASS' | 'FAIL' = diffends >= -4 && diffends <= 4 ? 'PASS' : 'FAIL';
 
-      const diff = actualEnds - stdEnds;
+      /* const diff = actualEnds - stdEnds;
       let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
       if (!formData.actualObservedEnds && rows.every(r => !Number(r.observed))) result = 'WARNING';
       else if (Math.abs(diff) > 4) result = 'FAIL';
-      else if (Math.abs(diff) > 0) result = 'WARNING';
+      else if (Math.abs(diff) > 0) result = 'WARNING'; */
 
       return {
         metrics: {
