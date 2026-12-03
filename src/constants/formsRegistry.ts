@@ -1100,29 +1100,30 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sampleUnit: 'lbs / Spy (Count)',
     defaultRowCount: 1,
     description: 'Yarn Count Checking. Evaluates actual count vs nominal count. Standard rule: Count must be within ±5% of nominal count.',
-    sourceStandardText: 'Source Rule: Standard count must be strictly within ±5% of nominal count (lbs/spyndle).',
+    sourceStandardText: 'Source Rule: Converted Weight must be strictly within ±5% of nominal count (lbs/spyndle).',
     fields: [
-      { key: 'frameNo', label: 'Frame No.', type: 'text', required: true },
-      { key: 'frameType', label: 'Frame Type', type: 'select', options: ['Ring', 'AD', 'SD'], defaultValue: 'Ring' },
-      { key: 'DP', label: 'DP', type: 'number', defaultValue: '', unit: '' },
-      { key: 'TP', label: 'TP', type: 'number', defaultValue: '', unit: '' },
-      { key: 'nominalCountLbs', label: 'Nominal Yarn Count (lbs/spyndle)', type: 'number', defaultValue: 8.0, unit: 'lbs', required: true },
-      { key: 'quality', label: 'Quality', type: 'select', options: ['S4_WP', 'S4_WT', 'TBAG_WP', 'TBAG_WT', 'SKG_WP', 'SKG_WT', 'VL_WP', 'VL_WT'], defaultValue: 'S4_WP' },
       { key: 'standardTestLength', label: 'Standard Test Length', type: 'select', options: ['75', '150', '225', '300', '375', '450', '525', '600','675','750'], defaultValue: '75' },
       { key: 'temperature', label: 'Temperature ', type: 'number', defaultValue: '', unit: '°C' },
       { key: 'roomHumidity', label: 'Room Humidity ', type: 'number', defaultValue: '', unit: '%' },
       { key: 'standardMR', label: 'Standard MR', type: 'number', defaultValue: 30.0, unit: '%' },
-      { key: 'observedMR', label: 'Observed MR at Delivery', type: 'number', defaultValue: 29.5, unit: '%' },
     ],
     columns: [
+      { key: 'frameNo', label: 'Frame No.', type: 'text', required: true },
+      { key: 'frameType', label: 'Frame Type', type: 'select', options: ['Ring', 'AD', 'SD'], defaultValue: 'Ring' },
+      { key: 'DP', label: 'DP', type: 'number', defaultValue: '', unit: '' },
+      { key: 'TP', label: 'TP', type: 'number', defaultValue: '', unit: '' },
+      { key: 'nominalCountLbs', label: 'Nominal Yarn Count', type: 'number', defaultValue: 8.0, unit: 'lbs/spyndle', required: true },
+      { key: 'quality', label: 'Quality', type: 'select', options: ['S4_WP', 'S4_WT', 'TBAG_WP', 'TBAG_WT', 'SKG_WP', 'SKG_WT', 'VL_WP', 'VL_WT'], defaultValue: 'S4_WP' },
+      { key: 'observedMR', label: 'Observed MR at Delivery', type: 'number', defaultValue: 29.5, unit: '%' },
       { key: 'observedWt', label: 'Observed WT',  unit: 'gm', type: 'number', precision: 2, required: true },
       { key: 'observedCountLbs', label: 'Observed Count', type: 'number', precision: 2, required: true },
       {key: 'convertedWt', label: 'Converted Weight in 14400 YDS', unit: 'LBS', type: 'number', precision: 2, required: true },
+      {key: 'result', label: 'Result', unit: '', type: 'text' },
     ],
     calculate: (formData, rows) => {
       const testLen = Number(formData.standardTestLength) || 75;
       const stdMR = Number(formData.standardMR) || 30.0;
-      const obsMR = Number(formData.observedMR) || 29.5;
+      const obsMR = Number(formData.standardMR) || 29.5;
 
       rows.forEach(r => {
         const obsWt = Number(r.observedWt) || 0;
@@ -1131,9 +1132,18 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
         }
         const obsCount = Number(r.observedCountLbs) || 0;
         if (obsCount > 0 && (100 + obsMR) > 0) {
-          r.convertedWt = Number(((obsCount * (100 + stdMR)) / (100 + obsMR)).toFixed(2));
+          r.convertedWt = Number(((obsCount * (100 + stdMR)) / (100 + r.observedMR)).toFixed(2));
         }
+        const nominalcount = Number(r.nominalCountLbs);
+        const tolerance = nominalcount * 0.05;
+        const minRange = nominalcount - tolerance;
+        const maxRange = nominalcount + tolerance;
+        const convertedWt = Number(r.convertedWt);
+        const resultdata : 'PASS' | 'FAIL' = convertedWt >= minRange && convertedWt <= maxRange ? 'PASS' : 'FAIL';
+        r.result = resultdata;
       });
+      const obsmr = rows.map(r => Number(r.observedMR) || 0).filter(v => v > 0);
+      const avgobs = calcMean(obsmr);
 
       const nominal = Number(formData.nominalCountLbs) || 8.0;
       const counts = rows.map(r => Number(r.observedCountLbs) || 0).filter(v => v > 0);
@@ -1145,14 +1155,14 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const avgf10Converted = calcMean(allf10converted);
 
       let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      if (counts.length === 0) result = 'WARNING';
+      /*if (counts.length === 0) result = 'WARNING';
       else if (Math.abs(pctDev) > 5.0) result = 'FAIL';
-      else if (Math.abs(pctDev) > 3.0 || cv > 7.0) result = 'WARNING';
+      else if (Math.abs(pctDev) > 3.0 || cv > 7.0) result = 'WARNING'; */
 
       return {
         metrics: {
           sampleCount: counts.length,
-          nominalCount: nominal,
+          avgObseredMr: Number(avgobs.toFixed(2)),
           observedCount: Number(avg.toFixed(2)),
           avgConvertedWt: Number(avgf10Converted.toFixed(2)),
         },
@@ -1183,6 +1193,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'temperature', label: 'Temperature ', type: 'number', defaultValue: '', unit: '°C' },
       { key: 'roomHumidity', label: 'Room Humidity ', type: 'number', defaultValue: '', unit: '%' },
       { key: 'standardMR', label: 'Standard MR', type: 'number', defaultValue: 30.0, unit: '%' },
+      { key: 'status', label: 'Status', type: 'select', options: ['Accepted', 'Rejected'], defaultValue: 'Accepted' },
+      { key: 'remarks', label: 'Remarks', type: 'text' },
     ],
     columns: [
       { key: 'sampleNo', label: 'Sample No.', type: 'readonly', width: '80px' },
@@ -1383,9 +1395,10 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     description: 'Calculates standard number of ends: Standard Ends = (Fabric Width in inches × Ends Per Inch) + Selvedge Ends.',
     sourceStandardText: 'Calculated Formula: Total Standard Ends = (Width inch × Ends/Inch) + Selvedge Ends. Permissible deviation: 0 missing ends.',
     fields: [
+      { key: 'zone', label: 'Zone', type: 'select', options: ['S4', 'Victor', 'Conventional Hessian', 'Conventional Sacking'] },
       { key: 'beamNo', label: 'Beam No.', type: 'text', required: true },
       { key: 'fabricWidthInch', label: 'Fabric Width (inch)', type: 'number', defaultValue: 40.0, unit: 'in', required: true },
-      { key: 'beamVolume', label: 'BEAM Volume', type: 'select', options: ['1/4', '1/2', '3/4', 'FULL'] },
+      { key: 'laidLength', label: 'Laid Length', type: 'text', unit:'M' },
       { key: 'totalNoStandardEnds', label: 'Total no of Standard ENDS', type: 'number', defaultValue: '' },
       { key: 'standardCount', label: 'Standard Count Used', type: 'number', defaultValue: '' },
       { key: 'spoolMark', label: 'Spool Mark', type: 'text', defaultValue: '' },
