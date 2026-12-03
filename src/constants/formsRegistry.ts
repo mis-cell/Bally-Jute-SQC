@@ -415,7 +415,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       return {
         metrics: {
           sampleCount: obsWeights.length,
-          avgobservedWeightLbs: Number(avgObs.toFixed(2)),
+          avgobservedWeightGm: Number(avgObs.toFixed(2)),
           avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(2)),
           ConvertedWeightRange:minMRc +' - '+maxMRc,
           standardSliverWeight: stdWt,
@@ -523,16 +523,16 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'standardEmulsionPct', label: 'Standard Emulsion Application ', type: 'number', defaultValue: 24.0, unit: '%' },
       /* { key: 'standardOilPctInEmulsion', label: 'Standard Oil in Emulsion ', type: 'number', defaultValue: 20.0, unit: '%' }, */
       { key: 'temperature', label: 'Temperature ', type: 'number', defaultValue: '', unit: '°C' },
-      { key: 'roomHumidity', label: 'Room Humidity ', type: 'number', defaultValue: '', unit: '%' }
+      { key: 'relativeHumidity', label: 'Relative Humidity ', type: 'number', defaultValue: '', unit: '%' }
     ],
     columns: [
       { key: 'sampleNo', label: 'Sample / Nozzle', type: 'readonly', width: '120px' },
       { key: 'nozzleSizeEmulsion', label: 'Nozzle Size Emulsion', type: 'number', unit: '' },
       { key: 'nozzleSizeChemical', label: 'Nozzle Size Chemical', type: 'number', unit: '' },
       { key: 'machineDeliveryRpm', label: 'Machine Delivery RPM', type: 'number', unit: '', precision: 2 },
-      { key: 'production', label: 'Production', type: 'number', unit: 'KG/MIN' },
-      { key: 'flowRateEmulsion', label: 'Flow Rate Emulsion', type: 'number', unit: 'KG/MIN' },
-      { key: 'flowRateChemical', label: 'Flow Rate Chemical', type: 'number', unit: 'KG/MIN' },
+      { key: 'production', label: 'Production', type: 'number', unit: 'KG' },
+      { key: 'flowRateEmulsion', label: 'Flow Rate Emulsion', type: 'number', unit: 'KG' },
+      { key: 'flowRateChemical', label: 'Flow Rate Chemical', type: 'number', unit: 'KG' },
       { key: 'calApplicationEml', label: 'Calculated Application Emulsion', type: 'number', unit: '%' },
       { key: 'calApplicationChem', label: 'Calculated Application Chemical', type: 'number', unit: '%' },
       { key: 'remarks', label: 'Reamarks', type: 'text', unit: '' }
@@ -608,8 +608,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     columns: [
       { key: 'sampleNo', label: 'Sample', type: 'readonly', width: '120px' },
       { key: 'quality', label: 'Quality', type: 'text' },
-      { key: 'standardoilinEmulsion', label: 'Standard Oil % In Emulsion', type: 'number' },
-      { key: 'observedOilinEmulsion', label: 'Observed Oil % In Emulsion', type: 'number' },
+      { key: 'standardoil%inEmulsion', label: 'Standard Oil % In Emulsion', type: 'number' },
+      { key: 'observedOil%inEmulsion', label: 'Observed Oil % In Emulsion', type: 'number' },
       { key: 'stability', label: 'Stability', type: 'text', unit: '', precision: 2 },
       { key: 'remarks', label: 'Reamrks', type: 'text' }
     ],
@@ -892,7 +892,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       return {
         metrics: {
           sampleCount: obsWeights.length,
-          avgobservedWeightLbs: Number(avgObs.toFixed(2)),
+          avgobservedWeightGm: Number(avgObs.toFixed(2)),
           avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(2)),
           ConvertedWeightRange:minMRc +' - '+maxMRc,
           standardSliverWeight: stdWt,
@@ -1079,7 +1079,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       return {
         metrics: {
           sampleCount: obsWeights.length,
-          avgobservedWeightLbs: Number(avgObs.toFixed(2)),
+          avgobservedWeightGm: Number(avgObs.toFixed(2)),
           avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(2)),
           ConvertedWeightRange:minMRc +' - '+maxMRc,
           standardSliverWeight: stdWt,

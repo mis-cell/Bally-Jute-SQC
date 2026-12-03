@@ -1804,7 +1804,7 @@ const handleEnterAsTab = (
                               aria-label={`${col.label} Row ${idx + 1}`}
                               className="w-full bg-white border border-[#F5D0CB] rounded px-2 py-1 text-xs text-[#393334] font-medium focus:border-[#EA5551] focus:ring-1 focus:ring-[#F5D0CB] outline-none"
                               onKeyDown={
-                                (formMeta.code === 'FORM-11'||formMeta.code === 'FORM-24')
+                                (formMeta.code === 'FORM-11'||formMeta.code === 'FORM-24'||formMeta.code === 'FORM-10')
                                   ? handleEnterAsTabUpDown
                                   : handleEnterAsTab
                               }
@@ -1850,7 +1850,7 @@ const handleEnterAsTab = (
                               value={row[col.key] ?? ''}
                               placeholder={col.type === 'number' ? '0.00' : ''}
                               onKeyDown={
-                                (formMeta.code === 'FORM-11'||formMeta.code === 'FORM-24')
+                                (formMeta.code === 'FORM-11'||formMeta.code === 'FORM-24' || formMeta.code === 'FORM-10')
                                   ? handleEnterAsTabUpDown
                                   : handleEnterAsTab
                               }
