@@ -1490,10 +1490,10 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const mrs = rows.map(r => Number(r.averageMR) || 0).filter(v => v > 0);
       const avg = calcMean(mrs);
 
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      if (mrs.length === 0) result = 'WARNING';
-      else if (avg < minStd - 1.5 || avg > maxStd + 1.5) result = 'FAIL';
-      else if (avg < minStd || avg > maxStd) result = 'WARNING';
+      let result: 'PASS' | 'FAIL' = 'FAIL';
+      if (avg >= minStd && avg <= maxStd) {
+        result = 'PASS';
+      }
 
       return {
         metrics: {
@@ -1541,7 +1541,10 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'lessPicksNos', label: 'Less Picks Loom Nos', type: 'text' },
       { key: 'loomAbovePicks', label: 'No of loom Above Picks', type: 'text' },
       { key: 'abovePicksPer', label: 'Above Picks %', type: 'text' },
-      { key: 'abovePicksNos', label: 'Above Picks Above Nos', type: 'text' },
+      { key: 'avgWidth', label: 'Avg Width', type: 'number', unit:'cm' },
+      { key: 'avgEndsPerDm', label: 'Avg Ends Per DM', type: 'number', },
+      { key: 'avgPicksPerDm', label: 'Avg Picks Per DM', type: 'number' },
+      { key: 'status', label: 'Status', type: 'select', options: ['Accepted', 'Rejected','Rectified'], defaultValue: 'Accepted' },
     ],
     calculate: (formData, rows) => {
       const widths = rows.map(r => Number(r.observedWidthInch) || 0).filter(v => v > 0);
@@ -1773,6 +1776,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'standardPicks', label: 'Standard', type: 'number', defaultValue: '', unit: 'Picks/DM' },
       { key: 'standardGsm', label: 'Standard GSM', type: 'number', defaultValue: '' },
       { key: 'standardMoisture', label: 'Standard Moisture', type: 'number', defaultValue: '' },
+      { key: 'result', label: 'Result', type: 'select', options: ['Accepted', 'Rejected','Warning'], defaultValue: 'Accepted' },
+
     ],
     columns: [
       { key: 'observedLength', label: 'Observed Length', type: 'number', width: '90px', unit: 'M' },
@@ -1994,7 +1999,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'specifiedBagLengthCm', label: 'Specified Bag Length ', type: 'number', defaultValue: 94.0, unit: 'cm', required: true },
       { key: 'toleranceCm', label: 'Permissible Tolerance (± cm)', type: 'number', defaultValue: 1.5, unit: 'cm' },
       { key: 'place', label: 'Place', type: 'select', options: ['Main Mill', 'Godown no 3', 'Godown no 1A', 'Godown no 10', 'Godown no 15'], defaultValue: '' },
-       { key: 'standardCutLength', label: 'Standard Cut Length ', type: 'number', precision: 1, required: true, unit: 'inch' },
+      { key: 'standardCutLength', label: 'Standard Cut Length ', type: 'number', precision: 1, required: true, unit: 'inch' },
+      { key: 'machineNo', label: 'Machine No ', type: 'text', precision: 1 },
     ],
     columns: [
       { key: 'pieceNo', label: 'Cut Piece No.', type: 'readonly', width: '100px' },

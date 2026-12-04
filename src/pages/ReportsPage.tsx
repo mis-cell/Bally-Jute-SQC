@@ -126,6 +126,13 @@ const handlePrint = () => {
 
       if (formCode === 'FORM-01') {
 
+        // --------------------------------------------------
+        // FORM-01: Selection – Morrah Weight Checking
+        // Group records by Shift
+        // A4 Portrait Print Layout
+        // Result column added at the right end
+        // --------------------------------------------------
+
         // Maximum reading count across all records
         const maxReadingCount = Math.max(
           0,
@@ -179,6 +186,23 @@ const handlePrint = () => {
           }
         };
 
+        // Format value safely
+        const formatValue = (value: any) => {
+          if (
+            value === null ||
+            value === undefined ||
+            value === ''
+          ) {
+            return '';
+          }
+
+          return escapeHtml(value);
+        };
+
+        // Date like FORM-14
+        const firstRecord = records[0];
+        const reportDate = firstRecord?.inspectionDate || '';
+
         // Group records by shiftId
         const shiftGroups = records.reduce((acc, item) => {
           const shiftId = item.shiftId || 'Unassigned';
@@ -192,125 +216,445 @@ const handlePrint = () => {
           return acc;
         }, {} as Record<string, typeof records>);
 
+        // Form criteria
         const criteria = formCriteria[formCode];
 
+        // Remove Selection prefix from title
         const displayFormTitle = formTitle.replace(
           /^Selection\s*[–-]\s*/i,
           ''
         );
 
         return `
-          <div class="form-section">
+          <style>
+            /* --------------------------------------------------
+              FORM-01 REPORT STYLING
+              A4 PORTRAIT
+              -------------------------------------------------- */
 
-            <h2 style="text-align: center;">
-              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            .form01-report {
+              width: 100%;
+              box-sizing: border-box;
+              font-family: Arial, Helvetica, sans-serif;
+              color: #000;
+            }
+
+            .form01-report h2 {
+              text-align: center;
+              font-size: 14px;
+              font-weight: bold;
+              margin: 0 0 6px;
+            }
+
+            /* Date like FORM-14 */
+            .form01-report .form01-date {
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin: 0 0 10px;
+            }
+
+            .form01-report .criteria-heading {
+              text-align: center;
+              font-size: 10px;
+              font-weight: bold;
+              margin: 4px 0 8px;
+            }
+
+            .form01-report .shift-section {
+              width: 100%;
+              margin-bottom: 10px;
+              page-break-inside: avoid;
+              break-inside: avoid;
+            }
+
+            .form01-report .shift-heading {
+              font-size: 11px;
+              font-weight: bold;
+              margin: 6px 0;
+            }
+
+            /* Main table */
+            .form01-report table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: auto;
+              font-size: 8px;
+            }
+
+            .form01-report thead {
+              display: table-header-group;
+            }
+
+            .form01-report tr {
+              page-break-inside: avoid;
+              break-inside: avoid;
+            }
+
+            .form01-report th,
+            .form01-report td {
+              border: 1px solid #000;
+              padding: 3px 2px;
+              text-align: center;
+              vertical-align: middle;
+              white-space: normal;
+              overflow-wrap: anywhere;
+              word-break: normal;
+              box-sizing: border-box;
+            }
+
+            .form01-report th {
+              font-weight: bold;
+            }
+
+            /* Batch No column */
+            .form01-report th.batch-column,
+            .form01-report td.batch-column {
+              width: 5%;
+              min-width: 28px;
+            }
+
+            /* Selector Name column */
+            .form01-report th.selector-column,
+            .form01-report td.selector-column {
+              width: 11%;
+              min-width: 55px;
+            }
+
+            /* Quality column */
+            .form01-report th.quality-column,
+            .form01-report td.quality-column {
+              width: 9%;
+              min-width: 42px;
+            }
+
+            /* Grade column */
+            .form01-report th.grade-column,
+            .form01-report td.grade-column {
+              width: 5%;
+              min-width: 28px;
+            }
+
+            /* Summary columns */
+            .form01-report th.summary-column,
+            .form01-report td.summary-column {
+              width: 46px;
+              min-width: 46px;
+              max-width: 46px;
+              font-size: 7px;
+              padding: 2px 1px;
+              white-space: normal;
+              overflow-wrap: anywhere;
+              word-break: break-word;
+              line-height: 1.2;
+            }
+
+            /* Morrah Weight reading columns */
+            .form01-report th.reading-column,
+            .form01-report td.reading-column {
+              width: 26px;
+              min-width: 26px;
+              max-width: 26px;
+              font-size: 7px;
+              padding: 2px 1px;
+              white-space: normal;
+              overflow-wrap: anywhere;
+            }
+
+            /* Result column at the right end */
+            .form01-report th.result-column,
+            .form01-report td.result-column {
+              width: 8%;
+              min-width: 40px;
+              font-size: 7px;
+              font-weight: bold;
+              white-space: normal;
+              overflow-wrap: anywhere;
+            }
+
+            /* Total records */
+            .form01-report .total {
+              text-align: right;
+              font-size: 9px;
+              font-weight: bold;
+              margin: 4px 0 0;
+            }
+
+            /* --------------------------------------------------
+              PRINT STYLING
+              -------------------------------------------------- */
+
+            @media print {
+              @page {
+                size: A4 portrait;
+                margin: 7mm;
+              }
+
+              .form01-report {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                font-size: 8px;
+              }
+
+              .form01-report h2 {
+                font-size: 13px !important;
+                margin: 0 0 5px 0 !important;
+              }
+
+              .form01-report .form01-date {
+                font-size: 9px !important;
+                margin: 0 0 7px 0 !important;
+              }
+
+              .form01-report .criteria-heading {
+                font-size: 8px !important;
+                margin: 0 0 7px 0 !important;
+              }
+
+              .form01-report .shift-heading {
+                font-size: 10px !important;
+                margin: 6px 0 4px !important;
+              }
+
+              .form01-report table {
+                width: 100% !important;
+                table-layout: auto !important;
+                border-collapse: collapse !important;
+                font-size: 7px !important;
+              }
+
+              .form01-report th,
+              .form01-report td {
+                padding: 2px 1px !important;
+                border: 1px solid #000 !important;
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+                word-break: break-word !important;
+              }
+
+              .form01-report th.summary-column,
+              .form01-report td.summary-column {
+                width: 44px !important;
+                min-width: 44px !important;
+                max-width: 44px !important;
+                font-size: 6.5px !important;
+                padding: 2px 1px !important;
+                line-height: 1.15 !important;
+              }
+
+              .form01-report th.reading-column,
+              .form01-report td.reading-column {
+                width: 25px !important;
+                min-width: 25px !important;
+                max-width: 25px !important;
+                font-size: 6.5px !important;
+                padding: 2px 1px !important;
+              }
+
+              .form01-report th.result-column,
+              .form01-report td.result-column {
+                width: 8% !important;
+                min-width: 38px !important;
+                font-size: 7px !important;
+                font-weight: bold !important;
+              }
+
+              .form01-report .shift-section {
+                page-break-inside: avoid;
+                break-inside: avoid;
+              }
+
+              .form01-report .shift-heading {
+                page-break-after: avoid;
+                break-after: avoid;
+              }
+            }
+          </style>
+
+          <div class="form-section form01-report">
+
+            <!-- FORM TITLE -->
+            <h2>
+              ${formatValue(formCode)} -
+              ${formatValue(displayFormTitle)}
             </h2>
 
-            ${criteria ? `
-              <p style="text-align: center; font-size: 12px; font-weight: bold;">
-                ${escapeHtml(criteria.averageLabel)}:
-                ${criteria.minAverage} - ${criteria.maxAverage}
-                &nbsp; | &nbsp;
-                Standard CV %: ${criteria.maxCv}%
-              </p>
-            ` : ''}
+            <!-- DATE: SAME STYLE AS FORM-14 -->
+            <p class="form01-date">
+              Date: ${formatValue(reportDate)}
+            </p>
 
-            ${Object.entries(shiftGroups)
-              .map(([shiftId, shiftRecords]) => `
-                <div class="shift-section">
-
-                  <h3 class="shift-heading">
-                    Shift: ${escapeHtml(shiftId)}
-                  </h3>
-
-                  <table style="table-layout: auto;">
-
-                    <thead>
-                      <tr>
-                        <th rowspan="2">Batch No</th>
-
-                        <th rowspan="2"
-                            style="width: 10%; white-space: nowrap;">
-                          Selector Name
-                        </th>
-
-                        <th rowspan="2">Quality</th>
-                        <th rowspan="2">Grade</th>
-
-                        ${maxReadingCount > 0 ? `
-                          <th colspan="${maxReadingCount}"
-                              style="white-space: nowrap;">
-                            Morrah Weight
-                          </th>
-                        ` : ''}
-
-                        <th colspan="${summaryMetricKeys.length}">
-                          Summary
-                        </th>
-                      </tr>
-
-                      <tr>
-                        ${Array.from(
-                          { length: maxReadingCount },
-                          (_, index) => `
-                            <th>(${index + 1})</th>
-                          `
-                        ).join('')}
-
-                        ${summaryMetricKeys.map(key => `
-                          <th>${escapeHtml(formatMetricName(key))}</th>
-                        `).join('')}
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      ${shiftRecords.map(item => `
-                        <tr>
-                          <td>
-                            ${escapeHtml(item.formData?.batchNo)}
-                          </td>
-
-                          <td style="width: 10%; white-space: nowrap;">
-                            ${escapeHtml(item.formData?.selectorName)}
-                          </td>
-
-                          <td>
-                            ${escapeHtml(item.formData?.quality)}
-                          </td>
-
-                          <td>
-                            ${escapeHtml(item.formData?.grade)}
-                          </td>
-
-                          ${Array.from(
-                            { length: maxReadingCount },
-                            (_, index) => `
-                              <td style="white-space: nowrap;">
-                                ${escapeHtml(
-                                  item.readingRows?.[index]?.morrahWeight
-                                )}
-                              </td>
-                            `
-                          ).join('')}
-
-                          ${summaryMetricKeys.map(key => `
-                            <td>
-                              ${escapeHtml(getSummaryValue(item, key))}
-                            </td>
-                          `).join('')}
-
-                        </tr>
-                      `).join('')}
-                    </tbody>
-
-                  </table>
-
-                  <p class="total">
-                    Total Records: ${shiftRecords.length}
+            <!-- STANDARD CRITERIA -->
+            ${
+              criteria
+                ? `
+                  <p class="criteria-heading">
+                    ${formatValue(criteria.averageLabel)}:
+                    ${formatValue(criteria.minAverage)} -
+                    ${formatValue(criteria.maxAverage)}
+                    &nbsp; | &nbsp;
+                    Standard CV %: ${formatValue(criteria.maxCv)}%
                   </p>
+                `
+                : ''
+            }
 
-                </div>
-              `).join('')}
+            <!-- SHIFT-WISE REPORT -->
+            ${
+              Object.entries(shiftGroups)
+                .map(([shiftId, shiftRecords]) => `
+                  <div class="shift-section">
+
+                    <!-- SHIFT HEADING -->
+                    <h3 class="shift-heading">
+                      Shift: ${formatValue(shiftId)}
+                    </h3>
+
+                    <table>
+
+                      <!-- TABLE HEADER -->
+                      <thead>
+                        <tr>
+                          <th
+                            class="batch-column"
+                            rowspan="2"
+                          >
+                            Batch No
+                          </th>
+
+                          <th
+                            class="selector-column"
+                            rowspan="2"
+                          >
+                            Selector Name
+                          </th>
+
+                          <th
+                            class="quality-column"
+                            rowspan="2"
+                          >
+                            Quality
+                          </th>
+
+                          <th
+                            class="grade-column"
+                            rowspan="2"
+                          >
+                            Grade
+                          </th>
+
+                          ${
+                            maxReadingCount > 0
+                              ? `
+                                <th colspan="${maxReadingCount}">
+                                  Morrah Weight
+                                </th>
+                              `
+                              : ''
+                          }
+
+                          <th colspan="${summaryMetricKeys.length}">
+                            Summary
+                          </th>
+
+                          <!-- RESULT AT THE FAR RIGHT -->
+                          <th
+                            class="result-column"
+                            rowspan="2"
+                          >
+                            Result
+                          </th>
+                        </tr>
+
+                        <tr>
+                          ${
+                            Array.from(
+                              { length: maxReadingCount },
+                              (_, index) => `
+                                <th class="reading-column">
+                                  (${index + 1})
+                                </th>
+                              `
+                            ).join('')
+                          }
+
+                          ${
+                            summaryMetricKeys
+                              .map(key => `
+                                <th class="summary-column">
+                                  ${formatValue(formatMetricName(key))}
+                                </th>
+                              `).join('')
+                          }
+                        </tr>
+                      </thead>
+
+                      <!-- TABLE DATA -->
+                      <tbody>
+                        ${
+                          shiftRecords
+                            .map(item => `
+                              <tr>
+
+                                <td class="batch-column">
+                                  ${formatValue(item.formData?.batchNo)}
+                                </td>
+
+                                <td class="selector-column">
+                                  ${formatValue(item.formData?.selectorName)}
+                                </td>
+
+                                <td class="quality-column">
+                                  ${formatValue(item.formData?.quality)}
+                                </td>
+
+                                <td class="grade-column">
+                                  ${formatValue(item.formData?.grade)}
+                                </td>
+
+                                ${
+                                  Array.from(
+                                    { length: maxReadingCount },
+                                    (_, index) => `
+                                      <td class="reading-column">
+                                        ${formatValue(
+                                          item.readingRows?.[index]?.morrahWeight
+                                        )}
+                                      </td>
+                                    `
+                                  ).join('')
+                                }
+
+                                ${
+                                  summaryMetricKeys
+                                    .map(key => `
+                                      <td class="summary-column">
+                                        ${formatValue(getSummaryValue(item, key))}
+                                      </td>
+                                    `).join('')
+                                }
+
+                                <!-- RESULT VALUE -->
+                                <td class="result-column">
+                                  ${formatValue(item.result)}
+                                </td>
+
+                              </tr>
+                            `).join('')
+                        }
+                      </tbody>
+
+                    </table>
+
+                    <!-- TOTAL RECORDS -->
+                    <p class="total">
+                      Total Records: ${shiftRecords.length}
+                    </p>
+
+                  </div>
+                `).join('')
+            }
 
           </div>
         `;
@@ -432,6 +776,10 @@ const handlePrint = () => {
           /avg.*converted.*lbs|converted.*lbs.*avg|converted.*lbs/i.test(key)
         );
 
+        // Date like FORM-01
+        const firstRecord = records[0];
+        const reportDate = firstRecord?.inspectionDate || '';
+
         // Group records by shift
         const shiftGroups = records.reduce((acc, item) => {
           const shiftId = item.shiftId || 'Unassigned';
@@ -453,196 +801,392 @@ const handlePrint = () => {
         const criteria = formCriteria[formCode];
 
         return `
-          <div class="form-section">
+          <style>
+            /* -----------------------------------------------
+              FORM-03 REPORT
+              A4 PORTRAIT PRINT MODE
+              ----------------------------------------------- */
 
-            <h2 style="text-align: center;">
-              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            .form03-report {
+              width: 100%;
+              box-sizing: border-box;
+              font-family: Arial, Helvetica, sans-serif;
+              color: #000;
+            }
+
+            .form03-report h2 {
+              text-align: center;
+              font-size: 14px;
+              font-weight: bold;
+              margin: 0 0 6px;
+            }
+
+            .form03-report .form03-date {
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin: 0 0 10px;
+            }
+
+            .form03-report .criteria-heading {
+              text-align: center;
+              font-size: 10px;
+              font-weight: bold;
+              margin: 4px 0 8px;
+            }
+
+            .form03-report .shift-section {
+              width: 100%;
+              margin-bottom: 10px;
+              page-break-inside: avoid;
+              break-inside: avoid;
+            }
+
+            .form03-report .shift-heading {
+              font-size: 11px;
+              font-weight: bold;
+              margin: 6px 0;
+            }
+
+            .form03-report table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: auto;
+              font-size: 8px;
+            }
+
+            .form03-report thead {
+              display: table-header-group;
+            }
+
+            .form03-report tr {
+              page-break-inside: avoid;
+              break-inside: avoid;
+            }
+
+            .form03-report th,
+            .form03-report td {
+              border: 1px solid #000;
+              padding: 3px 2px;
+              text-align: center;
+              vertical-align: middle;
+              white-space: normal;
+              overflow-wrap: anywhere;
+              word-break: break-word;
+              box-sizing: border-box;
+            }
+
+            .form03-report th {
+              font-weight: bold;
+            }
+
+            .form03-report .total {
+              text-align: right;
+              font-size: 9px;
+              font-weight: bold;
+              margin: 4px 0 0;
+            }
+
+            /* -----------------------------------------------
+              PRINT SETTINGS
+              ----------------------------------------------- */
+
+            @media print {
+              @page {
+                size: A4 portrait;
+                margin: 7mm;
+              }
+
+              .form03-report {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                font-size: 8px;
+              }
+
+              .form03-report h2 {
+                font-size: 13px !important;
+                margin: 0 0 5px !important;
+              }
+
+              .form03-report .form03-date {
+                font-size: 9px !important;
+                margin: 0 0 7px !important;
+              }
+
+              .form03-report .criteria-heading {
+                font-size: 8px !important;
+                margin: 0 0 7px !important;
+              }
+
+              .form03-report .shift-heading {
+                font-size: 10px !important;
+                margin: 6px 0 4px !important;
+              }
+
+              .form03-report table {
+                width: 100% !important;
+                table-layout: auto !important;
+                border-collapse: collapse !important;
+                font-size: 7px !important;
+              }
+
+              .form03-report th,
+              .form03-report td {
+                padding: 2px 1px !important;
+                border: 1px solid #000 !important;
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+                word-break: break-word !important;
+              }
+
+              .form03-report .shift-section {
+                page-break-inside: avoid;
+                break-inside: avoid;
+              }
+
+              .form03-report .shift-heading {
+                page-break-after: avoid;
+                break-after: avoid;
+              }
+            }
+          </style>
+
+          <div class="form-section form03-report">
+
+            <!-- FORM TITLE -->
+            <h2>
+              ${escapeHtml(formCode)} -
+              ${escapeHtml(displayFormTitle)}
             </h2>
 
-            ${criteria ? `
-              <p style="text-align: center; font-size: 12px; font-weight: bold;">
-                ${escapeHtml(criteria.averageLabel)}:
-                ${criteria.minAverage} - ${criteria.maxAverage}
-                &nbsp; | &nbsp;
-                Standard CV %: ${criteria.maxCv}
-              </p>
-            ` : ''}
+            <!-- DATE LIKE FORM-01 -->
+            <p class="form03-date">
+              Date: ${escapeHtml(reportDate)}
+            </p>
 
-            ${Object.entries(shiftGroups)
-              .map(([shiftId, shiftRecords]) => {
+            <!-- CRITERIA -->
+            ${
+              criteria
+                ? `
+                  <p class="criteria-heading">
+                    ${escapeHtml(criteria.averageLabel)}:
+                    ${escapeHtml(criteria.minAverage)} -
+                    ${escapeHtml(criteria.maxAverage)}
+                    &nbsp; | &nbsp;
+                    Standard CV %: ${escapeHtml(criteria.maxCv)}
+                  </p>
+                `
+                : ''
+            }
 
-                // Group records by quality inside each shift
-                const qualityGroups = shiftRecords.reduce((acc, item) => {
-                  const quality = item.formData?.quality || 'Unassigned';
+            <!-- SHIFT-WISE REPORT -->
+            ${
+              Object.entries(shiftGroups)
+                .map(([shiftId, shiftRecords]) => {
 
-                  if (!acc[quality]) {
-                    acc[quality] = [];
-                  }
+                  // Group records by quality inside each shift
+                  const qualityGroups = shiftRecords.reduce((acc, item) => {
+                    const quality = item.formData?.quality || 'Unassigned';
 
-                  acc[quality].push(item);
+                    if (!acc[quality]) {
+                      acc[quality] = [];
+                    }
 
-                  return acc;
-                }, {} as Record<string, typeof records>);
+                    acc[quality].push(item);
 
-                return `
-                  <div class="shift-section">
+                    return acc;
+                  }, {} as Record<string, typeof records>);
 
-                    <h3 class="shift-heading">
-                      Shift: ${escapeHtml(shiftId)}
-                    </h3>
+                  return `
+                    <div class="shift-section">
 
-                    <table style="table-layout: auto;">
+                      <h3 class="shift-heading">
+                        Shift: ${escapeHtml(shiftId)}
+                      </h3>
 
-                      <thead>
-                        <tr>
-                          <th rowspan="2">Machine No</th>
-                          <th rowspan="2">Quality</th>
-                          <th rowspan="2">MR %</th>
+                      <table>
 
-                          ${maxReadingCount > 0 ? `
-                            <th colspan="${maxReadingCount}"
-                                style="white-space: nowrap;">
-                              Observed Wt
-                            </th>
-                          ` : ''}
+                        <thead>
+                          <tr>
+                            <th rowspan="2">Machine No</th>
+                            <th rowspan="2">Quality</th>
+                            <th rowspan="2">MR %</th>
 
-                          ${summaryMetricKeys.length > 0 ? `
-                            <th colspan="${summaryMetricKeys.length}">
-                              Summary
-                            </th>
-                          ` : ''}
+                            ${
+                              maxReadingCount > 0
+                                ? `
+                                  <th colspan="${maxReadingCount}">
+                                    Observed Wt
+                                  </th>
+                                `
+                                : ''
+                            }
 
-                          <th rowspan="2">Result</th>
-                        </tr>
+                            ${
+                              summaryMetricKeys.length > 0
+                                ? `
+                                  <th colspan="${summaryMetricKeys.length}">
+                                    Summary
+                                  </th>
+                                `
+                                : ''
+                            }
 
-                        <tr>
-                          ${Array.from(
-                            { length: maxReadingCount },
-                            (_, index) => `
-                              <th>(${index + 1})</th>
-                            `
-                          ).join('')}
+                            <th rowspan="2">Result</th>
+                          </tr>
 
-                          ${summaryMetricKeys.map(key => `
-                            <th>
-                              ${escapeHtml(formatMetricName(key))}
-                            </th>
-                          `).join('')}
-                        </tr>
-                      </thead>
+                          <tr>
+                            ${
+                              Array.from(
+                                { length: maxReadingCount },
+                                (_, index) => `
+                                  <th>(${index + 1})</th>
+                                `
+                              ).join('')
+                            }
 
-                      <tbody>
+                            ${
+                              summaryMetricKeys.map(key => `
+                                <th>
+                                  ${escapeHtml(formatMetricName(key))}
+                                </th>
+                              `).join('')
+                            }
+                          </tr>
+                        </thead>
 
-                        ${Object.entries(qualityGroups)
-                          .map(([quality, qualityRecords]) => {
+                        <tbody>
+                          ${
+                            Object.entries(qualityGroups)
+                              .map(([quality, qualityRecords]) => {
 
-                            // Normal data rows
-                            const dataRows = qualityRecords.map(item => `
-                              <tr>
+                                // Normal data rows
+                                const dataRows = qualityRecords.map(item => `
+                                  <tr>
 
-                                <td>
-                                  ${escapeHtml(item.formData?.machineNo)}
-                                </td>
-
-                                <td>
-                                  ${escapeHtml(item.formData?.quality)}
-                                </td>
-
-                                <td>
-                                  ${escapeHtml(item.formData?.observedMR)}
-                                </td>
-
-                                ${Array.from(
-                                  { length: maxReadingCount },
-                                  (_, index) => `
-                                    <td style="white-space: nowrap;">
-                                      ${escapeHtml(
-                                        item.readingRows?.[index]?.observedWeightLbs
-                                      )}
-                                    </td>
-                                  `
-                                ).join('')}
-
-                                ${summaryMetricKeys.map(key => `
-                                  <td>
-                                    ${escapeHtml(item.summaryMetrics?.[key])}
-                                  </td>
-                                `).join('')}
-
-                                <td>
-                                  ${escapeHtml(item.result)}
-                                </td>
-
-                              </tr>
-                            `).join('');
-
-                            // Add average row only when multiple records exist
-                            const averageRow = qualityRecords.length > 1 ? `
-                              <tr style="
-                                font-weight: bold;
-                                background-color: #f2f2f2;
-                                border-top: 2px solid #555;
-                              ">
-
-                                <td colspan="${3 + maxReadingCount}"
-                                    style="text-align: right;">
-                                  Average - ${escapeHtml(quality)}
-                                </td>
-
-                                ${summaryMetricKeys.map(key => {
-
-                                  let averageValue = '';
-
-                                  // Average CV Percent
-                                  if (key === cvKey) {
-                                    averageValue = calculateAverage(
-                                      qualityRecords.map(item =>
-                                        item.summaryMetrics?.[key]
-                                      )
-                                    );
-                                  }
-
-                                  // Average Converted Lbs
-                                  if (key === convertedLbsKey) {
-                                    averageValue = calculateAverage(
-                                      qualityRecords.map(item =>
-                                        item.summaryMetrics?.[key]
-                                      )
-                                    );
-                                  }
-
-                                  return `
                                     <td>
-                                      ${escapeHtml(averageValue)}
+                                      ${escapeHtml(item.formData?.machineNo)}
                                     </td>
-                                  `;
-                                }).join('')}
 
-                                <td></td>
+                                    <td>
+                                      ${escapeHtml(item.formData?.quality)}
+                                    </td>
 
-                              </tr>
-                            ` : '';
+                                    <td>
+                                      ${escapeHtml(item.formData?.observedMR)}
+                                    </td>
 
-                            return dataRows + averageRow;
+                                    ${
+                                      Array.from(
+                                        { length: maxReadingCount },
+                                        (_, index) => `
+                                          <td style="white-space: nowrap;">
+                                            ${escapeHtml(
+                                              item.readingRows?.[index]?.observedWeightLbs
+                                            )}
+                                          </td>
+                                        `
+                                      ).join('')
+                                    }
 
-                          }).join('')}
+                                    ${
+                                      summaryMetricKeys.map(key => `
+                                        <td>
+                                          ${escapeHtml(item.summaryMetrics?.[key])}
+                                        </td>
+                                      `).join('')
+                                    }
 
-                      </tbody>
+                                    <!-- RESULT COLUMN -->
+                                    <td>
+                                      ${escapeHtml(item.result)}
+                                    </td>
 
-                    </table>
+                                  </tr>
+                                `).join('');
 
-                    <p class="total">
-                      Total Records: ${shiftRecords.length}
-                    </p>
+                                // Average row only when multiple records exist
+                                const averageRow = qualityRecords.length > 1
+                                  ? `
+                                    <tr style="
+                                      font-weight: bold;
+                                      background-color: #f2f2f2;
+                                      border-top: 2px solid #555;
+                                    ">
 
-                  </div>
-                `;
-              }).join('')}
+                                      <td
+                                        colspan="${3 + maxReadingCount}"
+                                        style="text-align: right;"
+                                      >
+                                        Average - ${escapeHtml(quality)}
+                                      </td>
+
+                                      ${
+                                        summaryMetricKeys.map(key => {
+
+                                          let averageValue = '';
+
+                                          // Average CV Percent
+                                          if (key === cvKey) {
+                                            averageValue = calculateAverage(
+                                              qualityRecords.map(item =>
+                                                item.summaryMetrics?.[key]
+                                              )
+                                            );
+                                          }
+
+                                          // Average Converted Lbs
+                                          if (key === convertedLbsKey) {
+                                            averageValue = calculateAverage(
+                                              qualityRecords.map(item =>
+                                                item.summaryMetrics?.[key]
+                                              )
+                                            );
+                                          }
+
+                                          return `
+                                            <td>
+                                              ${escapeHtml(averageValue)}
+                                            </td>
+                                          `;
+                                        }).join('')
+                                      }
+
+                                      <!-- Keep result column aligned -->
+                                      <td></td>
+
+                                    </tr>
+                                  `
+                                  : '';
+
+                                return dataRows + averageRow;
+
+                              }).join('')
+                          }
+                        </tbody>
+
+                      </table>
+
+                      <p class="total">
+                        Total Records: ${shiftRecords.length}
+                      </p>
+
+                    </div>
+                  `;
+                }).join('')
+            }
 
           </div>
         `;
       }
       if (formCode === 'FORM-05 A') {
+
+        // --------------------------------------------------
+        // FORM-05 A: Chemical / Emulsion Flow Rate Checking
+        // Add Inspection Date and Criteria
+        // A4 Portrait Print Layout
+        // --------------------------------------------------
 
         // Maximum reading count across all records
         const maxReadingCount = Math.max(
@@ -673,7 +1217,6 @@ const handlePrint = () => {
           key.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
 
         // Dynamic reading metric columns
-        // Exclude sampleNo, remarks, and unwanted columns
         const readingMetricKeys = Array.from(
           new Set(
             records.flatMap(item =>
@@ -723,7 +1266,26 @@ const handlePrint = () => {
               .replace(/^./, char => char.toUpperCase());
         };
 
-        // Group records by shiftId
+        // --------------------------------------------------
+        // DATE LIKE FORM-03
+        // --------------------------------------------------
+
+        const firstRecord = records[0];
+
+        const reportDate = firstRecord?.inspectionDate || '';
+
+        // --------------------------------------------------
+        // CRITERIA
+        // SQC Head makes Pass / Fail decision
+        // --------------------------------------------------
+
+        const criteriaText =
+          'Pass / Fail decision should be made by the SQC Head for each inspection.';
+
+        // --------------------------------------------------
+        // GROUP RECORDS BY SHIFT
+        // --------------------------------------------------
+
         const shiftGroups = records.reduce((acc, item) => {
           const shiftId = item.shiftId || 'Unassigned';
 
@@ -736,485 +1298,199 @@ const handlePrint = () => {
           return acc;
         }, {} as Record<string, typeof records>);
 
-        // Remove Selection and dynamic department prefixes from title
+        // Remove Selection and department prefixes from title
         const displayFormTitle = formTitle
           .replace(/^Selection\s*[–-]\s*/i, '')
           .replace(/^[^-–]+?\s*[–-]\s*/, '');
 
         return `
           <style>
-            .form-05a-table {
-              width: 100% !important;
-              max-width: 100% !important;
-              table-layout: fixed !important;
-              border-collapse: collapse !important;
-              border-spacing: 0 !important;
-              font-size: 10px !important;
+            /* -----------------------------------------------
+              FORM-05 A REPORT
+              A4 PORTRAIT PRINT MODE
+              ----------------------------------------------- */
+
+            .form-05a-report {
+              width: 100%;
+              box-sizing: border-box;
+              font-family: Arial, Helvetica, sans-serif;
+              color: #000;
             }
 
-            .form-05a-table th,
-            .form-05a-table td {
-              border: 1px solid #333 !important;
-              padding: 3px 2px !important;
-              text-align: center !important;
-              vertical-align: middle !important;
-              white-space: normal !important;
-              overflow-wrap: anywhere !important;
-              word-break: normal !important;
-              min-width: 0 !important;
-              font-weight: 700 !important;
+            .form-05a-report h2 {
+              text-align: center;
+              font-size: 14px;
+              font-weight: bold;
+              margin: 0 0 6px;
             }
 
-            .form-05a-table th {
-              font-size: 10px !important;
-              line-height: 1.3 !important;
+            .form-05a-report .form-05a-date {
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin: 0 0 8px;
             }
 
-            .form-05a-table td {
-              font-size: 10px !important;
-              line-height: 1.35 !important;
+            .form-05a-report .criteria-heading {
+              text-align: center;
+              font-size: 10px;
+              font-weight: bold;
+              margin: 4px 0 10px;
+              line-height: 1.5;
             }
 
-            .form-05a-table tr {
-              page-break-inside: avoid !important;
+            .form-05a-report .shift-section {
+              width: 100%;
+              margin-bottom: 10px;
+              page-break-inside: avoid;
+              break-inside: avoid;
             }
 
-            .form-05a-table thead {
+            .form-05a-report .shift-heading {
+              font-size: 11px;
+              font-weight: bold;
+              margin: 6px 0;
+            }
+
+            .form-05a-report table {
+              width: 100%;
+              max-width: 100%;
+              table-layout: fixed;
+              border-collapse: collapse;
+              border-spacing: 0;
+              font-size: 9px;
+            }
+
+            .form-05a-report thead {
               display: table-header-group;
             }
 
+            .form-05a-report tr {
+              page-break-inside: avoid;
+              break-inside: avoid;
+            }
+
+            .form-05a-report th,
+            .form-05a-report td {
+              border: 1px solid #000;
+              padding: 3px 2px;
+              text-align: center;
+              vertical-align: middle;
+              white-space: normal;
+              overflow-wrap: anywhere;
+              word-break: break-word;
+              box-sizing: border-box;
+              font-weight: bold;
+            }
+
+            .form-05a-report th {
+              font-size: 9px;
+              line-height: 1.3;
+            }
+
+            .form-05a-report td {
+              font-size: 9px;
+              line-height: 1.35;
+            }
+
+            .form-05a-report .total {
+              text-align: right;
+              font-size: 9px;
+              font-weight: bold;
+              margin: 4px 0 0;
+            }
+
+            /* -----------------------------------------------
+              PRINT SETTINGS
+              ----------------------------------------------- */
+
             @media print {
-              .form-05a-table {
+              @page {
+                size: A4 portrait;
+                margin: 7mm;
+              }
+
+              .form-05a-report {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                font-size: 8px !important;
+              }
+
+              .form-05a-report h2 {
+                font-size: 13px !important;
+                margin: 0 0 5px !important;
+              }
+
+              .form-05a-report .form-05a-date {
+                font-size: 9px !important;
+                margin: 0 0 6px !important;
+              }
+
+              .form-05a-report .criteria-heading {
+                font-size: 8px !important;
+                margin: 0 0 7px !important;
+              }
+
+              .form-05a-report .shift-heading {
+                font-size: 10px !important;
+                margin: 6px 0 4px !important;
+                page-break-after: avoid;
+                break-after: avoid;
+              }
+
+              .form-05a-report table {
                 width: 100% !important;
                 max-width: 100% !important;
                 table-layout: fixed !important;
+                border-collapse: collapse !important;
+                font-size: 7px !important;
               }
 
-              .form-05a-table th,
-              .form-05a-table td {
+              .form-05a-report th,
+              .form-05a-report td {
                 padding: 2px 1px !important;
+                border: 1px solid #000 !important;
                 white-space: normal !important;
                 overflow-wrap: anywhere !important;
+                word-break: break-word !important;
               }
 
-              .form-05a-table th {
-                font-size: 10px !important;
+              .form-05a-report th {
+                font-size: 7px !important;
               }
 
-              .form-05a-table td {
-                font-size: 9px !important;
+              .form-05a-report td {
+                font-size: 7px !important;
+              }
+
+              .form-05a-report .shift-section {
+                page-break-inside: avoid;
+                break-inside: avoid;
               }
             }
           </style>
 
-          <div class="form-section">
+          <div class="form-section form-05a-report">
 
-            <h2 style="text-align: center;">
-              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            <!-- FORM TITLE -->
+            <h2>
+              ${escapeHtml(formCode)} -
+              ${escapeHtml(displayFormTitle)}
             </h2>
 
-            ${Object.entries(shiftGroups)
-              .map(([shiftId, shiftRecords]) => `
-
-                <div class="shift-section">
-
-                  <h3 class="shift-heading">
-                    Shift: ${escapeHtml(shiftId)}
-                  </h3>
-
-                  <table class="form-05a-table">
-
-                    <thead>
-                      <tr>
-
-                        <th rowspan="2" class="basic-column">
-                          Machine No
-                        </th>
-
-                        <th rowspan="2" class="basic-column">
-                          Temperature
-                        </th>
-
-                        <th rowspan="2" class="basic-column">
-                          Room Humidity
-                        </th>
-
-                        <th rowspan="2" class="basic-column">
-                          Standard Emulsion %
-                        </th>
-
-                        ${maxReadingCount > 0 && readingMetricKeys.length > 0 ? `
-                          <th colspan="${maxReadingCount * readingMetricKeys.length}">
-                            Sample Readings
-                          </th>
-                        ` : ''}
-
-                        ${summaryMetricKeys.length > 0 ? `
-                          <th colspan="${summaryMetricKeys.length}">
-                            Summary
-                          </th>
-                        ` : ''}
-
-                        ${hasRemarksColumn ? `
-                          <th rowspan="2">
-                            Remarks
-                          </th>
-                        ` : ''}
-
-                      </tr>
-
-                      <tr>
-
-                        ${Array.from(
-                          { length: maxReadingCount },
-                          () => readingMetricKeys.map(key => `
-                            <th>
-                              ${escapeHtml(formatMetricName(key))}
-                            </th>
-                          `).join('')
-                        ).join('')}
-
-                        ${summaryMetricKeys.map(key => `
-                          <th>
-                            ${escapeHtml(formatMetricName(key))}
-                          </th>
-                        `).join('')}
-
-                      </tr>
-                    </thead>
-
-                    <tbody>
-
-                      ${shiftRecords.map(item => `
-
-                        <tr>
-
-                          <td class="basic-column">
-                            ${escapeHtml(item.formData?.machineNo ?? '')}
-                          </td>
-
-                          <td class="basic-column">
-                            ${escapeHtml(item.formData?.temperature ?? '')}
-                          </td>
-
-                          <td class="basic-column">
-                            ${escapeHtml(item.formData?.roomHumidity ?? '')}
-                          </td>
-
-                          <td class="basic-column">
-                            ${escapeHtml(item.formData?.standardEmulsionPct ?? '')}
-                          </td>
-
-                          ${Array.from(
-                            { length: maxReadingCount },
-                            (_, index) => {
-
-                              const reading = item.readingRows?.[index];
-
-                              return readingMetricKeys.map(key => `
-                                <td class="reading-cell">
-                                  ${escapeHtml(reading?.[key] ?? '')}
-                                </td>
-                              `).join('');
-
-                            }
-                          ).join('')}
-
-                          ${summaryMetricKeys.map(key => `
-                            <td class="summary-cell">
-                              ${escapeHtml(item.summaryMetrics?.[key] ?? '')}
-                            </td>
-                          `).join('')}
-
-                          ${hasRemarksColumn ? `
-                            <td class="remarks-cell">
-                              ${escapeHtml(
-                                (item.readingRows || [])
-                                  .map(reading => reading?.remarks ?? '')
-                                  .filter(Boolean)
-                                  .join(', ')
-                              )}
-                            </td>
-                          ` : ''}
-
-                        </tr>
-
-                      `).join('')}
-
-                    </tbody>
-
-                  </table>
-
-                  <p class="total">
-                    Total Records: ${shiftRecords.length}
-                  </p>
-
-                </div>
-
-              `).join('')}
-
-          </div>
-        `;
-      }
-      if (formCode === 'FORM-05 B') {
-
-        // ------------------------------------------
-        // SAFE DATA HANDLING
-        // ------------------------------------------
-
-        const safeRecords = Array.isArray(records) ? records : [];
-
-        const safeReadingRows = (item: any): any[] => {
-          return Array.isArray(item?.readingRows)
-            ? item.readingRows
-            : [];
-        };
-
-        const safeSummaryMetrics = (item: any): Record<string, any> => {
-          return (
-            item?.summaryMetrics &&
-            typeof item.summaryMetrics === 'object' &&
-            !Array.isArray(item.summaryMetrics)
-          )
-            ? item.summaryMetrics
-            : {};
-        };
-
-        // ------------------------------------------
-        // READING FIELD LABELS
-        // ------------------------------------------
-
-        const readingFieldLabels: Record<string, string> = {
-          sampleNo: 'Sample No',
-          quality: 'Quality',
-          stability: 'Stability',
-          observedOilinEmulsion: 'Observed Oil in Emulsion',
-          standardoilinEmulsion: 'Standard Oil in Emulsion',
-          remarks: 'Remarks'
-        };
-
-        // Fixed reading columns
-        const basicReadingKeys = [
-          'quality',
-          'stability',
-          'observedOilinEmulsion',
-          'standardoilinEmulsion'
-        ];
-
-        // ------------------------------------------
-        // MAXIMUM READING COUNT
-        // ------------------------------------------
-
-        const maxReadingCount = Math.max(
-          0,
-          ...safeRecords.map(item =>
-            safeReadingRows(item).length
-          )
-        );
-
-        // ------------------------------------------
-        // DYNAMIC READING METRIC COLUMNS
-        // ------------------------------------------
-
-        const readingMetricKeys = Array.from(
-          new Set(
-            safeRecords.flatMap(item =>
-              safeReadingRows(item).flatMap(reading =>
-                Object.keys(
-                  reading && typeof reading === 'object'
-                    ? reading
-                    : {}
-                )
-              )
-            )
-          )
-        ).filter(key =>
-          key !== 'sampleNo' &&
-          key !== 'remarks' &&
-          !basicReadingKeys.includes(key)
-        );
-
-        // Include standard fields when they exist in reading data
-        const allReadingKeys = [
-          ...basicReadingKeys.filter(key =>
-            safeRecords.some(item =>
-              safeReadingRows(item).some(reading =>
-                Object.prototype.hasOwnProperty.call(
-                  reading && typeof reading === 'object'
-                    ? reading
-                    : {},
-                  key
-                )
-              )
-            )
-          ),
-          ...readingMetricKeys
-        ];
-
-        // ------------------------------------------
-        // REMARKS COLUMN
-        // ------------------------------------------
-
-        const hasRemarksColumn = safeRecords.some(item =>
-          safeReadingRows(item).some(reading =>
-            Object.prototype.hasOwnProperty.call(
-              reading && typeof reading === 'object'
-                ? reading
-                : {},
-              'remarks'
-            )
-          )
-        );
-
-        // ------------------------------------------
-        // SUMMARY METRICS
-        // ------------------------------------------
-
-        const summaryMetricKeys = Array.from(
-          new Set(
-            safeRecords.flatMap(item =>
-              Object.keys(safeSummaryMetrics(item))
-            )
-          )
-        ).filter(key => key !== 'sampleCount');
-
-        // ------------------------------------------
-        // FORMAT METRIC NAMES
-        // ------------------------------------------
-
-        const formatMetricName = (key: string) => {
-          return readingFieldLabels[key] ||
-            key
-              .replace(/([A-Z])/g, ' $1')
-              .replace(/^./, char => char.toUpperCase());
-        };
-
-        // ------------------------------------------
-        // GROUP RECORDS BY SHIFT
-        // ------------------------------------------
-
-        const shiftGroups = safeRecords.reduce((acc, item) => {
-
-          const shiftId = item?.shiftId || 'Unassigned';
-
-          if (!acc[shiftId]) {
-            acc[shiftId] = [];
-          }
-
-          acc[shiftId].push(item);
-
-          return acc;
-
-        }, {} as Record<string, typeof safeRecords>);
-
-        // ------------------------------------------
-        // CLEAN FORM TITLE
-        // ------------------------------------------
-
-        const displayFormTitle = String(formTitle || '')
-          .replace(/^Selection\s*[–-]\s*/i, '')
-          .replace(/^[^-–]+?\s*[–-]\s*/, '');
-
-        // ------------------------------------------
-        // RETURN REPORT HTML
-        // ------------------------------------------
-
-        return `
-          <style>
-
-            .form-05b-table {
-              width: 100% !important;
-              max-width: 100% !important;
-              table-layout: fixed !important;
-              border-collapse: collapse !important;
-              border-spacing: 0 !important;
-              font-size: 10px !important;
-            }
-
-            .form-05b-table th,
-            .form-05b-table td {
-              border: 1px solid #333 !important;
-              padding: 3px 2px !important;
-              text-align: center !important;
-              vertical-align: middle !important;
-              white-space: normal !important;
-              overflow-wrap: anywhere !important;
-              word-break: normal !important;
-              min-width: 0 !important;
-              font-weight: 700 !important;
-            }
-
-            .form-05b-table th {
-              font-size: 10px !important;
-              line-height: 1.3 !important;
-            }
-
-            .form-05b-table td {
-              font-size: 10px !important;
-              line-height: 1.35 !important;
-            }
-
-            .form-05b-table tr {
-              page-break-inside: avoid !important;
-            }
-
-            .form-05b-table thead {
-              display: table-header-group !important;
-            }
-
-            .form-05b-table .remarks-cell {
-              min-width: 65px !important;
-            }
-
-            .shift-section {
-              margin-bottom: 18px;
-            }
-
-            .shift-heading {
-              margin: 12px 0 8px;
-            }
-
-            @media print {
-
-              .form-05b-table {
-                width: 100% !important;
-                max-width: 100% !important;
-                table-layout: fixed !important;
-              }
-
-              .form-05b-table th,
-              .form-05b-table td {
-                padding: 2px 1px !important;
-                white-space: normal !important;
-                overflow-wrap: anywhere !important;
-              }
-
-              .form-05b-table th {
-                font-size: 10px !important;
-              }
-
-              .form-05b-table td {
-                font-size: 9px !important;
-              }
-
-              .shift-section {
-                page-break-inside: auto !important;
-              }
-
-              .form-05b-table tr {
-                page-break-inside: avoid !important;
-              }
-
-            }
-
-          </style>
-
-          <div class="form-section">
-
-            <h2 style="text-align: center;">
-              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
-            </h2>
-
+            <!-- INSPECTION DATE -->
+            <p class="form-05a-date">
+              Date: ${escapeHtml(reportDate)}
+            </p>
+
+            <!-- CRITERIA -->
+            <p class="criteria-heading">
+              ${escapeHtml(criteriaText)}
+            </p>
+
+            <!-- SHIFT-WISE REPORT -->
             ${
               Object.entries(shiftGroups)
                 .map(([shiftId, shiftRecords]) => `
@@ -1225,17 +1501,36 @@ const handlePrint = () => {
                       Shift: ${escapeHtml(shiftId)}
                     </h3>
 
-                    <table class="form-05b-table">
+                    <table class="form-05a-table">
 
                       <thead>
-
                         <tr>
+
+                          <th rowspan="2">
+                            Machine No
+                          </th>
+
+                          <th rowspan="2">
+                            Temperature
+                          </th>
+
+                          <th rowspan="2">
+                            Room Humidity
+                          </th>
+
+                          <th rowspan="2">
+                            Standard Emulsion %
+                          </th>
+
                           ${
                             maxReadingCount > 0 &&
-                            allReadingKeys.length > 0
+                            readingMetricKeys.length > 0
                               ? `
-                                <th colspan="${maxReadingCount * allReadingKeys.length}">
-                                  Readings
+                                <th colspan="${
+                                  maxReadingCount *
+                                  readingMetricKeys.length
+                                }">
+                                  Sample Readings
                                 </th>
                               `
                               : ''
@@ -1244,7 +1539,7 @@ const handlePrint = () => {
                           ${
                             summaryMetricKeys.length > 0
                               ? `
-                                <th rowspan="2" colspan="${summaryMetricKeys.length}">
+                                <th colspan="${summaryMetricKeys.length}">
                                   Summary
                                 </th>
                               `
@@ -1268,21 +1563,12 @@ const handlePrint = () => {
                           ${
                             Array.from(
                               { length: maxReadingCount },
-                              (_, index) => `
-                              `
-                            ).join('')
-                          }
-
-                        </tr>
-                        <tr>
-                          ${
-                            Array.from(
-                              { length: maxReadingCount },
-                              () => allReadingKeys.map(key => `
-                                <th>
-                                  ${escapeHtml(formatMetricName(key))}
-                                </th>
-                              `).join('')
+                              () =>
+                                readingMetricKeys.map(key => `
+                                  <th>
+                                    ${escapeHtml(formatMetricName(key))}
+                                  </th>
+                                `).join('')
                             ).join('')
                           }
 
@@ -1294,10 +1580,556 @@ const handlePrint = () => {
                             `).join('')
                           }
 
+                        </tr>
+                      </thead>
+
+                      <tbody>
+
+                        ${
+                          shiftRecords.map(item => `
+
+                            <tr>
+
+                              <td>
+                                ${escapeHtml(
+                                  item.formData?.machineNo ?? ''
+                                )}
+                              </td>
+
+                              <td>
+                                ${escapeHtml(
+                                  item.formData?.temperature ?? ''
+                                )}
+                              </td>
+
+                              <td>
+                                ${escapeHtml(
+                                  item.formData?.roomHumidity ?? ''
+                                )}
+                              </td>
+
+                              <td>
+                                ${escapeHtml(
+                                  item.formData?.standardEmulsionPct ?? ''
+                                )}
+                              </td>
+
+                              ${
+                                Array.from(
+                                  { length: maxReadingCount },
+                                  (_, index) => {
+
+                                    const reading =
+                                      item.readingRows?.[index];
+
+                                    return readingMetricKeys.map(key => `
+                                      <td>
+                                        ${escapeHtml(
+                                          reading?.[key] ?? ''
+                                        )}
+                                      </td>
+                                    `).join('');
+
+                                  }
+                                ).join('')
+                              }
+
+                              ${
+                                summaryMetricKeys.map(key => `
+                                  <td>
+                                    ${escapeHtml(
+                                      item.summaryMetrics?.[key] ?? ''
+                                    )}
+                                  </td>
+                                `).join('')
+                              }
+
+                              ${
+                                hasRemarksColumn
+                                  ? `
+                                    <td>
+                                      ${escapeHtml(
+                                        (item.readingRows || [])
+                                          .map(reading =>
+                                            reading?.remarks ?? ''
+                                          )
+                                          .filter(Boolean)
+                                          .join(', ')
+                                      )}
+                                    </td>
+                                  `
+                                  : ''
+                              }
+
+                            </tr>
+
+                          `).join('')
+                        }
+
+                      </tbody>
+
+                    </table>
+
+                    <p class="total">
+                      Total Records: ${shiftRecords.length}
+                    </p>
+
+                  </div>
+
+                `).join('')
+            }
+
+          </div>
+        `;
+      }
+      if (formCode === 'FORM-05 B') {
+
+        // --------------------------------------------------
+        // FORM-05 B
+        // Date + Criteria like FORM-05 A
+        // A4 Portrait Print Layout
+        // --------------------------------------------------
+
+        // Safe data handling
+        const safeRecords = Array.isArray(records) ? records : [];
+
+        const safeReadingRows = (item: any): any[] => {
+          return Array.isArray(item?.readingRows)
+            ? item.readingRows
+            : [];
+        };
+
+        const safeSummaryMetrics = (item: any): Record<string, any> => {
+          return (
+            item?.summaryMetrics &&
+            typeof item.summaryMetrics === 'object' &&
+            !Array.isArray(item.summaryMetrics)
+          )
+            ? item.summaryMetrics
+            : {};
+        };
+
+        // --------------------------------------------------
+        // READING FIELD LABELS
+        // --------------------------------------------------
+
+        const readingFieldLabels: Record<string, string> = {
+          sampleNo: 'Sample No',
+          quality: 'Quality',
+          stability: 'Stability',
+          observedOilinEmulsion: 'Observed Oil % in Emulsion',
+          standardoilinEmulsion: 'Standard Oil % in Emulsion',
+          remarks: 'Remarks'
+        };
+
+        // Fixed reading columns
+        const basicReadingKeys = [
+          'quality',
+          'stability',
+          'observedOilinEmulsion',
+          'standardoilinEmulsion'
+        ];
+
+        // --------------------------------------------------
+        // MAXIMUM READING COUNT
+        // --------------------------------------------------
+
+        const maxReadingCount = Math.max(
+          0,
+          ...safeRecords.map(item =>
+            safeReadingRows(item).length
+          )
+        );
+
+        // --------------------------------------------------
+        // DYNAMIC READING METRIC COLUMNS
+        // --------------------------------------------------
+
+        const readingMetricKeys = Array.from(
+          new Set(
+            safeRecords.flatMap(item =>
+              safeReadingRows(item).flatMap(reading =>
+                Object.keys(
+                  reading && typeof reading === 'object'
+                    ? reading
+                    : {}
+                )
+              )
+            )
+          )
+        ).filter(key =>
+          key !== 'sampleNo' &&
+          key !== 'remarks' &&
+          !basicReadingKeys.includes(key)
+        );
+
+        // Include standard fields when present
+        const allReadingKeys = [
+          ...basicReadingKeys.filter(key =>
+            safeRecords.some(item =>
+              safeReadingRows(item).some(reading =>
+                Object.prototype.hasOwnProperty.call(
+                  reading && typeof reading === 'object'
+                    ? reading
+                    : {},
+                  key
+                )
+              )
+            )
+          ),
+          ...readingMetricKeys
+        ];
+
+        // --------------------------------------------------
+        // REMARKS COLUMN
+        // --------------------------------------------------
+
+        const hasRemarksColumn = safeRecords.some(item =>
+          safeReadingRows(item).some(reading =>
+            Object.prototype.hasOwnProperty.call(
+              reading && typeof reading === 'object'
+                ? reading
+                : {},
+              'remarks'
+            )
+          )
+        );
+
+        // --------------------------------------------------
+        // SUMMARY METRICS
+        // --------------------------------------------------
+
+        const summaryMetricKeys = Array.from(
+          new Set(
+            safeRecords.flatMap(item =>
+              Object.keys(safeSummaryMetrics(item))
+            )
+          )
+        ).filter(key => key !== 'sampleCount');
+
+        // --------------------------------------------------
+        // FORMAT METRIC NAMES
+        // --------------------------------------------------
+
+        const formatMetricName = (key: string) => {
+          return readingFieldLabels[key] ||
+            key
+              .replace(/([A-Z])/g, ' $1')
+              .replace(/^./, char => char.toUpperCase());
+        };
+
+        // --------------------------------------------------
+        // INSPECTION DATE LIKE FORM-05 A
+        // --------------------------------------------------
+
+        const firstRecord = safeRecords[0];
+
+        const reportDate = firstRecord?.inspectionDate || '';
+
+        // --------------------------------------------------
+        // CRITERIA LIKE FORM-05 A
+        // --------------------------------------------------
+
+        const criteriaText =
+          'Pass / Fail decision should be made by the SQC Head for each inspection.';
+
+        // --------------------------------------------------
+        // GROUP RECORDS BY SHIFT
+        // --------------------------------------------------
+
+        const shiftGroups = safeRecords.reduce((acc, item) => {
+
+          const shiftId = item?.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+
+          return acc;
+
+        }, {} as Record<string, typeof safeRecords>);
+
+        // --------------------------------------------------
+        // CLEAN FORM TITLE
+        // --------------------------------------------------
+
+        const displayFormTitle = String(formTitle || '')
+          .replace(/^Selection\s*[–-]\s*/i, '')
+          .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+        // --------------------------------------------------
+        // REPORT HTML
+        // --------------------------------------------------
+
+        return `
+          <style>
+
+            /* -----------------------------------------------
+              FORM-05 B REPORT
+              A4 PORTRAIT PRINT MODE
+              ----------------------------------------------- */
+
+            .form-05b-report {
+              width: 100%;
+              max-width: 100%;
+              box-sizing: border-box;
+              font-family: Arial, Helvetica, sans-serif;
+              color: #000;
+            }
+
+            .form-05b-report h2 {
+              text-align: center;
+              font-size: 14px;
+              font-weight: bold;
+              margin: 0 0 6px;
+            }
+
+            .form-05b-report .form-05b-date {
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin: 0 0 8px;
+            }
+
+            .form-05b-report .criteria-heading {
+              text-align: center;
+              font-size: 10px;
+              font-weight: bold;
+              margin: 4px 0 10px;
+              line-height: 1.5;
+            }
+
+            .form-05b-report .shift-section {
+              width: 100%;
+              margin-bottom: 10px;
+            }
+
+            .form-05b-report .shift-heading {
+              font-size: 11px;
+              font-weight: bold;
+              margin: 6px 0;
+            }
+
+            .form-05b-report table {
+              width: 100%;
+              max-width: 100%;
+              table-layout: fixed;
+              border-collapse: collapse;
+              border-spacing: 0;
+              font-size: 9px;
+            }
+
+            .form-05b-report thead {
+              display: table-header-group;
+            }
+
+            .form-05b-report tr {
+              page-break-inside: avoid;
+              break-inside: avoid;
+            }
+
+            .form-05b-report th,
+            .form-05b-report td {
+              border: 1px solid #000;
+              padding: 3px 2px;
+              text-align: center;
+              vertical-align: middle;
+              white-space: normal;
+              overflow-wrap: anywhere;
+              word-break: break-word;
+              box-sizing: border-box;
+              font-weight: bold;
+            }
+
+            .form-05b-report th {
+              font-size: 9px;
+              line-height: 1.3;
+            }
+
+            .form-05b-report td {
+              font-size: 9px;
+              line-height: 1.35;
+            }
+
+            .form-05b-report .remarks-cell {
+              min-width: 55px;
+            }
+
+            .form-05b-report .total {
+              text-align: right;
+              font-size: 9px;
+              font-weight: bold;
+              margin: 4px 0 0;
+            }
+
+            /* -----------------------------------------------
+              PRINT SETTINGS
+              ----------------------------------------------- */
+
+            @media print {
+
+              @page {
+                size: A4 portrait;
+                margin: 7mm;
+              }
+
+              .form-05b-report {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                font-size: 8px !important;
+              }
+
+              .form-05b-report h2 {
+                font-size: 13px !important;
+                margin: 0 0 5px !important;
+              }
+
+              .form-05b-report .form-05b-date {
+                font-size: 9px !important;
+                margin: 0 0 6px !important;
+              }
+
+              .form-05b-report .criteria-heading {
+                font-size: 8px !important;
+                margin: 0 0 7px !important;
+              }
+
+              .form-05b-report .shift-heading {
+                font-size: 10px !important;
+                margin: 6px 0 4px !important;
+                page-break-after: avoid;
+                break-after: avoid;
+              }
+
+              .form-05b-report table {
+                width: 100% !important;
+                max-width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+                font-size: 7px !important;
+              }
+
+              .form-05b-report th,
+              .form-05b-report td {
+                padding: 2px 1px !important;
+                border: 1px solid #000 !important;
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+                word-break: break-word !important;
+              }
+
+              .form-05b-report th {
+                font-size: 7px !important;
+              }
+
+              .form-05b-report td {
+                font-size: 7px !important;
+              }
+
+              .form-05b-report .shift-section {
+                page-break-inside: auto;
+                break-inside: auto;
+              }
+
+              .form-05b-report table tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+              }
+
+            }
+
+          </style>
+
+          <div class="form-section form-05b-report">
+
+            <!-- FORM TITLE -->
+            <h2>
+              ${escapeHtml(formCode)} -
+              ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            <!-- INSPECTION DATE -->
+            <p class="form-05b-date">
+              Date: ${escapeHtml(reportDate)}
+            </p>
+
+            <!-- CRITERIA -->
+            <p class="criteria-heading">
+              ${escapeHtml(criteriaText)}
+            </p>
+
+            <!-- SHIFT-WISE REPORT -->
+            ${
+              Object.entries(shiftGroups)
+                .map(([shiftId, shiftRecords]) => `
+
+                  <div class="shift-section">
+
+                    <h3 class="shift-heading">
+                      Shift: ${escapeHtml(shiftId)}
+                    </h3>
+
+                    <table class="form-05b-table">
+
+                      <thead>
+
+                        <!-- FIRST HEADER ROW -->
+                        <tr>
+
+                          ${
+                            maxReadingCount > 0 &&
+                            allReadingKeys.length > 0
+                              ? `
+                                <th colspan="${
+                                  maxReadingCount *
+                                  allReadingKeys.length
+                                }">
+                                  Readings
+                                </th>
+                              `
+                              : ''
+                          }
+
+                          ${
+                            summaryMetricKeys.length > 0
+                              ? `
+                                <th rowspan="2"
+                                    colspan="${summaryMetricKeys.length}">
+                                  Summary
+                                </th>
+                              `
+                              : ''
+                          }
+
                           ${
                             hasRemarksColumn
-                              ? `<th></th>`
+                              ? `
+                                <th rowspan="2">
+                                  Remarks
+                                </th>
+                              `
                               : ''
+                          }
+
+                        </tr>
+
+                        <!-- SECOND HEADER ROW -->
+                        <tr>
+
+                          ${
+                            Array.from(
+                              { length: maxReadingCount },
+                              (_, index) =>
+                                allReadingKeys.map(key => `
+                                  <th>
+                                    ${escapeHtml(formatMetricName(key))}
+                                  </th>
+                                `).join('')
+                            ).join('')
                           }
 
                         </tr>
@@ -1310,8 +2142,6 @@ const handlePrint = () => {
                           shiftRecords.map(item => `
 
                             <tr>
-
-                              
 
                               ${
                                 Array.from(
@@ -1329,7 +2159,9 @@ const handlePrint = () => {
 
                                     return allReadingKeys.map(key => `
                                       <td class="reading-cell">
-                                        ${escapeHtml(safeReading[key] ?? '')}
+                                        ${escapeHtml(
+                                          safeReading[key] ?? ''
+                                        )}
                                       </td>
                                     `).join('');
 
@@ -1440,7 +2272,6 @@ const handlePrint = () => {
             )
             .filter((key): key is string => Boolean(key)),
 
-          // Keep additional summary columns after specified columns
           ...allSummaryMetricKeys.filter(key =>
             !summaryColumnOrder.some(column =>
               column.pattern.test(key)
@@ -1505,6 +2336,13 @@ const handlePrint = () => {
           /avg.*converted.*lbs|converted.*lbs.*avg|converted.*lbs/i.test(key)
         );
 
+        // --------------------------------------------------
+        // DATE LIKE FORM-03
+        // --------------------------------------------------
+
+        const firstRecord = records[0];
+        const reportDate = firstRecord?.inspectionDate || '';
+
         // Group records by shift
         const shiftGroups = records.reduce((acc, item) => {
           const shiftId = item.shiftId || 'Unassigned';
@@ -1526,191 +2364,378 @@ const handlePrint = () => {
         const criteria = formCriteria[formCode];
 
         return `
-          <div class="form-section">
+          <style>
+            /* -----------------------------------------------
+              FORM-06 REPORT
+              A4 PORTRAIT PRINT MODE
+              ----------------------------------------------- */
 
-            <h2 style="text-align: center;">
-              ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
+            .form06-report {
+              width: 100%;
+              max-width: 100%;
+              box-sizing: border-box;
+              font-family: Arial, Helvetica, sans-serif;
+              color: #000;
+            }
+
+            .form06-report h2 {
+              text-align: center;
+              font-size: 14px;
+              font-weight: bold;
+              margin: 0 0 6px;
+            }
+
+            .form06-report .form06-date {
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin: 0 0 8px;
+            }
+
+            .form06-report .criteria-heading {
+              text-align: center;
+              font-size: 10px;
+              font-weight: bold;
+              margin: 4px 0 10px;
+              line-height: 1.5;
+            }
+
+            .form06-report .shift-section {
+              width: 100%;
+              margin-bottom: 10px;
+              page-break-inside: avoid;
+              break-inside: avoid;
+            }
+
+            .form06-report .shift-heading {
+              font-size: 11px;
+              font-weight: bold;
+              margin: 6px 0;
+            }
+
+            .form06-report table {
+              width: 100%;
+              max-width: 100%;
+              border-collapse: collapse;
+              table-layout: auto;
+              font-size: 8px;
+            }
+
+            .form06-report thead {
+              display: table-header-group;
+            }
+
+            .form06-report tr {
+              page-break-inside: avoid;
+              break-inside: avoid;
+            }
+
+            .form06-report th,
+            .form06-report td {
+              border: 1px solid #000;
+              padding: 3px 2px;
+              text-align: center;
+              vertical-align: middle;
+              white-space: normal;
+              overflow-wrap: anywhere;
+              word-break: break-word;
+              box-sizing: border-box;
+            }
+
+            .form06-report th {
+              font-weight: bold;
+            }
+
+            .form06-report .total {
+              text-align: right;
+              font-size: 9px;
+              font-weight: bold;
+              margin: 4px 0 0;
+            }
+
+            /* -----------------------------------------------
+              PRINT SETTINGS
+              ----------------------------------------------- */
+
+            @media print {
+              @page {
+                size: A4 portrait;
+                margin: 7mm;
+              }
+
+              .form06-report {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                font-size: 8px !important;
+              }
+
+              .form06-report h2 {
+                font-size: 13px !important;
+                margin: 0 0 5px !important;
+              }
+
+              .form06-report .form06-date {
+                font-size: 9px !important;
+                margin: 0 0 6px !important;
+              }
+
+              .form06-report .criteria-heading {
+                font-size: 8px !important;
+                margin: 0 0 7px !important;
+              }
+
+              .form06-report .shift-heading {
+                font-size: 10px !important;
+                margin: 6px 0 4px !important;
+                page-break-after: avoid;
+                break-after: avoid;
+              }
+
+              .form06-report table {
+                width: 100% !important;
+                max-width: 100% !important;
+                table-layout: auto !important;
+                border-collapse: collapse !important;
+                font-size: 7px !important;
+              }
+
+              .form06-report th,
+              .form06-report td {
+                padding: 2px 1px !important;
+                border: 1px solid #000 !important;
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+                word-break: break-word !important;
+              }
+
+              .form06-report .shift-section {
+                page-break-inside: avoid;
+                break-inside: avoid;
+              }
+            }
+          </style>
+
+          <div class="form-section form06-report">
+
+            <!-- FORM TITLE -->
+            <h2>
+              ${escapeHtml(formCode)} -
+              ${escapeHtml(displayFormTitle)}
             </h2>
 
-            ${criteria ? `
-              <p style="text-align: center; font-size: 12px; font-weight: bold;">
-                ${escapeHtml(criteria.averageLabel)}:
-                ${criteria.minAverage} - ${criteria.maxAverage}
-                &nbsp; | &nbsp;
-                Standard CV %: ${criteria.maxCv}
-              </p>
-            ` : ''}
+            <!-- INSPECTION DATE LIKE FORM-03 -->
+            <p class="form06-date">
+              Date: ${escapeHtml(reportDate)}
+            </p>
 
-            ${Object.entries(shiftGroups)
-              .map(([shiftId, shiftRecords]) => {
+            <!-- EXISTING CRITERIA -->
+            ${
+              criteria ? `
+                <p class="criteria-heading">
+                  ${escapeHtml(criteria.averageLabel)}:
+                  ${escapeHtml(criteria.minAverage)} -
+                  ${escapeHtml(criteria.maxAverage)}
+                  &nbsp; | &nbsp;
+                  Standard CV %:
+                  ${escapeHtml(criteria.maxCv)}
+                </p>
+              ` : ''
+            }
 
-                // Group records by quality inside each shift
-                const qualityGroups = shiftRecords.reduce((acc, item) => {
-                  const quality = item.formData?.quality || 'Unassigned';
+            <!-- SHIFT-WISE REPORT -->
+            ${
+              Object.entries(shiftGroups)
+                .map(([shiftId, shiftRecords]) => {
 
-                  if (!acc[quality]) {
-                    acc[quality] = [];
-                  }
+                  // Group records by quality inside each shift
+                  const qualityGroups = shiftRecords.reduce((acc, item) => {
+                    const quality = item.formData?.quality || 'Unassigned';
 
-                  acc[quality].push(item);
+                    if (!acc[quality]) {
+                      acc[quality] = [];
+                    }
 
-                  return acc;
-                }, {} as Record<string, typeof records>);
+                    acc[quality].push(item);
 
-                return `
-                  <div class="shift-section">
+                    return acc;
+                  }, {} as Record<string, typeof records>);
 
-                    <h3 class="shift-heading">
-                      Shift: ${escapeHtml(shiftId)}
-                    </h3>
+                  return `
+                    <div class="shift-section">
 
-                    <table style="table-layout: auto;">
+                      <h3 class="shift-heading">
+                        Shift: ${escapeHtml(shiftId)}
+                      </h3>
 
-                      <thead>
-                        <tr>
-                          <th rowspan="2">Machine No</th>
-                          <th rowspan="2">Quality</th>
-                          <th rowspan="2">MR %</th>
+                      <table>
 
-                          ${maxReadingCount > 0 ? `
-                            <th colspan="${maxReadingCount}"
-                                style="white-space: nowrap;">
-                              Observed Wt
-                            </th>
-                          ` : ''}
+                        <thead>
+                          <tr>
+                            <th rowspan="2">Machine No</th>
+                            <th rowspan="2">Quality</th>
+                            <th rowspan="2">MR %</th>
 
-                          ${summaryMetricKeys.length > 0 ? `
-                            <th colspan="${summaryMetricKeys.length}">
-                              Summary
-                            </th>
-                          ` : ''}
+                            ${
+                              maxReadingCount > 0 ? `
+                                <th colspan="${maxReadingCount}">
+                                  Observed Wt
+                                </th>
+                              ` : ''
+                            }
 
-                          <th rowspan="2">Result</th>
-                        </tr>
+                            ${
+                              summaryMetricKeys.length > 0 ? `
+                                <th colspan="${summaryMetricKeys.length}">
+                                  Summary
+                                </th>
+                              ` : ''
+                            }
 
-                        <tr>
-                          ${Array.from(
-                            { length: maxReadingCount },
-                            (_, index) => `
-                              <th>(${index + 1})</th>
-                            `
-                          ).join('')}
+                            <th rowspan="2">Result</th>
+                          </tr>
 
-                          ${summaryMetricKeys.map(key => `
-                            <th>
-                              ${escapeHtml(formatMetricName(key))}
-                            </th>
-                          `).join('')}
-                        </tr>
-                      </thead>
+                          <tr>
+                            ${
+                              Array.from(
+                                { length: maxReadingCount },
+                                (_, index) => `
+                                  <th>(${index + 1})</th>
+                                `
+                              ).join('')
+                            }
 
-                      <tbody>
+                            ${
+                              summaryMetricKeys.map(key => `
+                                <th>
+                                  ${escapeHtml(formatMetricName(key))}
+                                </th>
+                              `).join('')
+                            }
+                          </tr>
+                        </thead>
 
-                        ${Object.entries(qualityGroups)
-                          .map(([quality, qualityRecords]) => {
+                        <tbody>
 
-                            // Normal data rows
-                            const dataRows = qualityRecords.map(item => `
-                              <tr>
+                          ${
+                            Object.entries(qualityGroups)
+                              .map(([quality, qualityRecords]) => {
 
-                                <td>
-                                  ${escapeHtml(item.formData?.machineNo)}
-                                </td>
+                                // Normal data rows
+                                const dataRows = qualityRecords.map(item => `
+                                  <tr>
 
-                                <td>
-                                  ${escapeHtml(item.formData?.quality)}
-                                </td>
-
-                                <td>
-                                  ${escapeHtml(item.formData?.observedMR)}
-                                </td>
-
-                                ${Array.from(
-                                  { length: maxReadingCount },
-                                  (_, index) => `
-                                    <td style="white-space: nowrap;">
-                                      ${escapeHtml(
-                                        item.readingRows?.[index]?.observedWeightLbs
-                                      )}
-                                    </td>
-                                  `
-                                ).join('')}
-
-                                ${summaryMetricKeys.map(key => `
-                                  <td>
-                                    ${escapeHtml(item.summaryMetrics?.[key])}
-                                  </td>
-                                `).join('')}
-
-                                <td>
-                                  ${escapeHtml(item.result)}
-                                </td>
-
-                              </tr>
-                            `).join('');
-
-                            // Add average row only when multiple records exist
-                            const averageRow = qualityRecords.length > 1 ? `
-                              <tr style="
-                                font-weight: bold;
-                                background-color: #f2f2f2;
-                                border-top: 2px solid #555;
-                              ">
-
-                                <td colspan="${3 + maxReadingCount}"
-                                    style="text-align: right;">
-                                  Average - ${escapeHtml(quality)}
-                                </td>
-
-                                ${summaryMetricKeys.map(key => {
-
-                                  let averageValue = '';
-
-                                  // Average CV Percent
-                                  if (key === cvKey) {
-                                    averageValue = calculateAverage(
-                                      qualityRecords.map(item =>
-                                        item.summaryMetrics?.[key]
-                                      )
-                                    );
-                                  }
-
-                                  // Average Converted Lbs
-                                  if (key === convertedLbsKey) {
-                                    averageValue = calculateAverage(
-                                      qualityRecords.map(item =>
-                                        item.summaryMetrics?.[key]
-                                      )
-                                    );
-                                  }
-
-                                  return `
                                     <td>
-                                      ${escapeHtml(averageValue)}
+                                      ${escapeHtml(item.formData?.machineNo)}
                                     </td>
-                                  `;
-                                }).join('')}
 
-                                <td></td>
+                                    <td>
+                                      ${escapeHtml(item.formData?.quality)}
+                                    </td>
 
-                              </tr>
-                            ` : '';
+                                    <td>
+                                      ${escapeHtml(item.formData?.observedMR)}
+                                    </td>
 
-                            return dataRows + averageRow;
+                                    ${
+                                      Array.from(
+                                        { length: maxReadingCount },
+                                        (_, index) => `
+                                          <td>
+                                            ${escapeHtml(
+                                              item.readingRows?.[index]?.observedWeightLbs
+                                            )}
+                                          </td>
+                                        `
+                                      ).join('')
+                                    }
 
-                          }).join('')}
+                                    ${
+                                      summaryMetricKeys.map(key => `
+                                        <td>
+                                          ${escapeHtml(
+                                            item.summaryMetrics?.[key]
+                                          )}
+                                        </td>
+                                      `).join('')
+                                    }
 
-                      </tbody>
+                                    <td>
+                                      ${escapeHtml(item.result)}
+                                    </td>
 
-                    </table>
+                                  </tr>
+                                `).join('');
 
-                    <p class="total">
-                      Total Records: ${shiftRecords.length}
-                    </p>
+                                // Average row only when multiple records exist
+                                const averageRow = qualityRecords.length > 1 ? `
+                                  <tr style="
+                                    font-weight: bold;
+                                    background-color: #f2f2f2;
+                                    border-top: 2px solid #555;
+                                  ">
 
-                  </div>
-                `;
-              }).join('')}
+                                    <td
+                                      colspan="${3 + maxReadingCount}"
+                                      style="text-align: right;"
+                                    >
+                                      Average - ${escapeHtml(quality)}
+                                    </td>
+
+                                    ${
+                                      summaryMetricKeys.map(key => {
+
+                                        let averageValue = '';
+
+                                        // Average CV Percent
+                                        if (key === cvKey) {
+                                          averageValue = calculateAverage(
+                                            qualityRecords.map(item =>
+                                              item.summaryMetrics?.[key]
+                                            )
+                                          );
+                                        }
+
+                                        // Average Converted Lbs
+                                        if (key === convertedLbsKey) {
+                                          averageValue = calculateAverage(
+                                            qualityRecords.map(item =>
+                                              item.summaryMetrics?.[key]
+                                            )
+                                          );
+                                        }
+
+                                        return `
+                                          <td>
+                                            ${escapeHtml(averageValue)}
+                                          </td>
+                                        `;
+                                      }).join('')
+                                    }
+
+                                    <td></td>
+
+                                  </tr>
+                                ` : '';
+
+                                return dataRows + averageRow;
+
+                              }).join('')
+                          }
+
+                        </tbody>
+
+                      </table>
+
+                      <p class="total">
+                        Total Records: ${shiftRecords.length}
+                      </p>
+
+                    </div>
+                  `;
+                }).join('')
+            }
 
           </div>
         `;
@@ -2043,6 +3068,10 @@ const handlePrint = () => {
       }
       if (formCode === 'FORM-08') {
 
+        // Inspection date like FORM-03
+        const firstRecord = records[0];
+        const reportDate = firstRecord?.inspectionDate || '';
+
         // Maximum reading count across all records
         const maxReadingCount = Math.max(
           0,
@@ -2178,14 +3207,18 @@ const handlePrint = () => {
         const criteria = formCriteria[formCode];
 
         return `
-          <div class="form-section">
+          <div class="form-section form08-report">
 
-            <h2 style="text-align: center;">
+            <h2 class="form08-title">
               ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
             </h2>
 
+            <p class="form08-date">
+              Date: ${escapeHtml(reportDate)}
+            </p>
+
             ${criteria ? `
-              <p style="text-align: center; font-size: 12px; font-weight: bold;">
+              <p class="form08-criteria">
                 ${escapeHtml(criteria.averageLabel)}:
                 ${criteria.minAverage} - ${criteria.maxAverage}
                 &nbsp; | &nbsp;
@@ -2365,6 +3398,93 @@ const handlePrint = () => {
               }).join('')}
 
           </div>
+
+          <style>
+            .form08-report {
+              width: 100%;
+              box-sizing: border-box;
+              font-size: 11px;
+            }
+
+            .form08-title {
+              text-align: center;
+              margin: 0 0 4px;
+              font-size: 16px;
+            }
+
+            .form08-date {
+              text-align: center;
+              font-size: 12px;
+              margin: 4px 0 8px;
+            }
+
+            .form08-criteria {
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin: 6px 0 12px;
+            }
+
+            .form08-report table {
+              width: 100%;
+              border-collapse: collapse;
+            }
+
+            .form08-report th,
+            .form08-report td {
+              border: 1px solid #000;
+              padding: 4px;
+              text-align: center;
+              vertical-align: middle;
+            }
+
+            .form08-report th {
+              font-weight: bold;
+            }
+
+            .form08-report .shift-heading {
+              margin: 12px 0 6px;
+              font-size: 13px;
+            }
+
+            .form08-report .total {
+              text-align: right;
+              font-weight: bold;
+              margin: 5px 0 10px;
+            }
+
+            @media print {
+              @page {
+                size: A4 portrait;
+                margin: 7mm;
+              }
+
+              .form08-report {
+                width: 100%;
+                font-size: 9px;
+              }
+
+              .form08-report table {
+                width: 100%;
+                table-layout: auto;
+              }
+
+              .form08-report th,
+              .form08-report td {
+                padding: 3px;
+                font-size: 9px;
+                overflow-wrap: anywhere;
+              }
+
+              .form08-report .shift-section {
+                page-break-inside: avoid;
+              }
+
+              .form08-report .shift-heading {
+                page-break-after: avoid;
+              }
+            }
+          </style>
         `;
       }
       if (formCode === 'FORM-9A') {
@@ -2699,6 +3819,10 @@ const handlePrint = () => {
         formCode === 'FORM-09B'
       ) {
 
+        // Inspection date like FORM-03
+        const firstRecord = records[0];
+        const reportDate = firstRecord?.inspectionDate || '';
+
         // Maximum reading count across all records
         const maxReadingCount = Math.max(
           0,
@@ -2838,20 +3962,22 @@ const handlePrint = () => {
           .replace(/^[^-–]+?\s*[–-]\s*/, '');
 
         const criteria = formCriteria[formCode];
+        const passFailCriteria = `Avg Converted Lbs Per 100 Yds must be 158–162 for V/L and T BAG, 160–170 for 12/16/10 LBS, and 165–175 for CUTTING, SKG WEFT, TOW and S-TWINE; CV Percent must be ≤ 5.`;
 
         return `
-          <div class="form-section">
+          <div class="form-section form09b-report">
 
-            <h2 style="text-align: center;">
+            <h2 class="form09b-title">
               ${escapeHtml(formCode)} - ${escapeHtml(displayFormTitle)}
             </h2>
 
-            ${criteria ? `
-              <p style="text-align: center; font-size: 12px; font-weight: bold;">
-                ${escapeHtml(criteria.averageLabel)}:
-                ${criteria.minAverage} - ${criteria.maxAverage}
-                &nbsp; | &nbsp;
-                Standard CV %: ${criteria.maxCv}
+            <p class="form09b-date">
+              Date: ${escapeHtml(reportDate)}
+            </p>
+
+            ${passFailCriteria ? `
+              <p class="form09b-criteria">
+                ${escapeHtml(passFailCriteria)}
               </p>
             ` : ''}
 
@@ -2880,7 +4006,7 @@ const handlePrint = () => {
                       Shift: ${escapeHtml(shiftId)}
                     </h3>
 
-                    <table style="table-layout: auto;">
+                    <table class="form09b-table">
 
                       <thead>
                         <tr>
@@ -2890,13 +4016,14 @@ const handlePrint = () => {
 
                           ${maxReadingCount > 0 ? `
                             <th colspan="${maxReadingCount}"
-                                style="white-space: nowrap;">
+                                class="observed-weight-heading">
                               Observed Wt
                             </th>
                           ` : ''}
 
                           ${summaryMetricKeys.length > 0 ? `
-                            <th colspan="${summaryMetricKeys.length}">
+                            <th colspan="${summaryMetricKeys.length}"
+                                class="summary-heading">
                               Summary
                             </th>
                           ` : ''}
@@ -2908,12 +4035,14 @@ const handlePrint = () => {
                           ${Array.from(
                             { length: maxReadingCount },
                             (_, index) => `
-                              <th>(${index + 1})</th>
+                              <th class="observed-weight-column">
+                                (${index + 1})
+                              </th>
                             `
                           ).join('')}
 
                           ${summaryMetricKeys.map(key => `
-                            <th>
+                            <th class="summary-column">
                               ${escapeHtml(formatMetricName(key))}
                             </th>
                           `).join('')}
@@ -2944,7 +4073,7 @@ const handlePrint = () => {
                                 ${Array.from(
                                   { length: maxReadingCount },
                                   (_, index) => `
-                                    <td style="white-space: nowrap;">
+                                    <td class="observed-weight-column">
                                       ${escapeHtml(
                                         item.readingRows?.[index]?.observedWeightLbs
                                       )}
@@ -2953,7 +4082,7 @@ const handlePrint = () => {
                                 ).join('')}
 
                                 ${summaryMetricKeys.map(key => `
-                                  <td>
+                                  <td class="summary-column">
                                     ${escapeHtml(item.summaryMetrics?.[key])}
                                   </td>
                                 `).join('')}
@@ -3001,7 +4130,7 @@ const handlePrint = () => {
                                   }
 
                                   return `
-                                    <td>
+                                    <td class="summary-column">
                                       ${escapeHtml(averageValue)}
                                     </td>
                                   `;
@@ -3024,6 +4153,1727 @@ const handlePrint = () => {
                     <p class="total">
                       Total Records: ${shiftRecords.length}
                     </p>
+
+                  </div>
+                `;
+              }).join('')}
+
+          </div>
+
+          <style>
+            .form09b-report {
+              width: 100%;
+              box-sizing: border-box;
+              font-size: 10px;
+            }
+
+            .form09b-title {
+              text-align: center;
+              margin: 0 0 4px;
+              font-size: 16px;
+            }
+
+            .form09b-date {
+              text-align: center;
+              font-size: 12px;
+              margin: 4px 0 8px;
+            }
+
+            .form09b-criteria {
+              text-align: center;
+              font-size: 10px;
+              font-weight: bold;
+              margin: 6px 0 12px;
+              line-height: 1.5;
+              white-space: pre-line;
+            }
+
+            .form09b-table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: fixed;
+            }
+
+            .form09b-table th,
+            .form09b-table td {
+              border: 1px solid #000;
+              padding: 4px 3px;
+              text-align: center;
+              vertical-align: middle;
+              white-space: normal;
+              overflow-wrap: break-word;
+              word-break: normal;
+              line-height: 1.25;
+            }
+
+            .form09b-table th {
+              font-weight: bold;
+            }
+
+            /* Observed weight columns remain wider */
+            .form09b-table .observed-weight-column {
+              width: 48px;
+              min-width: 48px;
+              white-space: nowrap;
+              overflow-wrap: normal;
+            }
+
+            /* Increased summary column width */
+            .form09b-table .summary-column {
+              width: 55px;
+              min-width: 55px;
+              max-width: 55px;
+              font-size: 9px;
+              padding: 4px 3px;
+              white-space: normal;
+              overflow-wrap: break-word;
+              word-break: normal;
+              line-height: 1.3;
+            }
+
+            /* Summary heading */
+            .form09b-table .summary-heading {
+              font-size: 10px;
+              white-space: normal;
+            }
+
+            .form09b-report .shift-heading {
+              margin: 12px 0 6px;
+              font-size: 13px;
+            }
+
+            .form09b-report .total {
+              text-align: right;
+              font-weight: bold;
+              margin: 5px 0 10px;
+            }
+
+            @media print {
+
+              @page {
+                size: A4 portrait;
+                margin: 7mm;
+              }
+
+              .form09b-report {
+                width: 100%;
+                font-size: 8px;
+              }
+
+              .form09b-table {
+                width: 100%;
+                table-layout: fixed;
+              }
+
+              .form09b-table th,
+              .form09b-table td {
+                padding: 2px;
+                font-size: 8px;
+                white-space: normal;
+                overflow-wrap: break-word;
+                word-break: normal;
+                line-height: 1.2;
+              }
+
+              /* Observed weight columns */
+              .form09b-table .observed-weight-column {
+                width: 48px;
+                min-width: 48px;
+                white-space: nowrap;
+              }
+
+              /* Summary columns slightly wider in print */
+              .form09b-table .summary-column {
+                width: 50px;
+                min-width: 50px;
+                max-width: 50px;
+                font-size: 7px;
+                padding: 3px 2px;
+                white-space: normal;
+                overflow-wrap: break-word;
+                word-break: normal;
+                line-height: 1.25;
+              }
+
+              .form09b-table .summary-heading {
+                font-size: 8px;
+                white-space: normal;
+              }
+
+              .form09b-report .shift-section {
+                page-break-inside: avoid;
+              }
+
+              .form09b-report .shift-heading {
+                page-break-after: avoid;
+              }
+            }
+          </style>
+        `;
+      }
+
+      if (formCode === 'FORM-10') {
+
+        // --------------------------------------------------
+        // FORM-10: Spinning – Yarn Count Checking
+        // A4 Portrait Print Layout
+        // --------------------------------------------------
+
+        // Fixed reading columns in the required sequence
+        const readingColumns = [
+          { key: 'frameNo', label: 'Frame No.' },
+          { key: 'frameType', label: 'Frame Type' },
+          { key: 'DP', label: 'DP' },
+          { key: 'TP', label: 'TP' },
+          {
+            key: 'nominalCountLbs',
+            label: 'Nominal Yarn Count (lbs/spyndle)',
+          },
+          { key: 'quality', label: 'Quality' },
+          {
+            key: 'observedMR',
+            label: 'Observed MR at Delivery (%)',
+          },
+          { key: 'observedWt', label: 'Observed WT (gm)' },
+          { key: 'observedCountLbs', label: 'Observed Count' },
+          {
+            key: 'convertedWt',
+            label: 'Converted Weight in 14400 YDS (LBS)',
+          },
+          { key: 'result', label: 'Result' },
+        ];
+
+        // Safely format values for HTML
+        const formatValue = (value: any) => {
+          if (
+            value === null ||
+            value === undefined ||
+            value === ''
+          ) {
+            return '';
+          }
+
+          return escapeHtml(value);
+        };
+
+        // Calculate average from readingRows
+        const calculateAverage = (
+          readingRows: any[],
+          field: string
+        ) => {
+          const values = readingRows
+            .map(row => Number(row?.[field]))
+            .filter(value => Number.isFinite(value));
+
+          if (values.length === 0) {
+            return '';
+          }
+
+          const average =
+            values.reduce((total, value) => total + value, 0) /
+            values.length;
+
+          return average.toFixed(2);
+        };
+
+        // Standard Converted Weight Range:
+        // Nominal Yarn Count ± 5%
+        const getNominalRange = (nominalCount: any) => {
+          const nominal = Number(nominalCount);
+
+          if (!Number.isFinite(nominal)) {
+            return '';
+          }
+
+          const min = nominal * 0.95;
+          const max = nominal * 1.05;
+
+          return `${min.toFixed(2)} - ${max.toFixed(2)}`;
+        };
+
+        // Group records by shift
+        const shiftGroups = records.reduce((acc, item) => {
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+
+          return acc;
+        }, {} as Record<string, typeof records>);
+
+        // Remove Selection prefix from form title
+        const displayFormTitle = formTitle
+          .replace(/^Selection\s*[–-]\s*/i, '')
+          .replace(/^Spinning\s*[–-]\s*/i, '')
+          .trim();
+
+        // Top-level information
+        const firstRecord = records[0];
+
+        const reportDate =
+          firstRecord?.inspectionDate || '';
+
+        const temperature =
+          firstRecord?.formData?.temperature ?? '';
+
+        const roomHumidity =
+          firstRecord?.formData?.roomHumidity ?? '';
+
+        return `
+          <style>
+            /* FORM-10 report layout */
+            .form10-report {
+              width: 100%;
+            }
+
+            .form10-report table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: fixed;
+            }
+
+            .form10-report th,
+            .form10-report td {
+              border: 1px solid #000;
+              padding: 4px 3px;
+              font-size: 9px;
+              text-align: center;
+              vertical-align: middle;
+              overflow-wrap: anywhere;
+            }
+
+            .form10-report th {
+              font-weight: bold;
+            }
+
+            .form10-report .shift-heading {
+              margin: 10px 0 6px;
+              font-size: 12px;
+            }
+
+            .form10-report .inspection-block {
+              margin-bottom: 12px !important;
+            }
+
+            .form10-report .total {
+              font-size: 10px;
+              font-weight: bold;
+              margin: 5px 0 10px;
+            }
+
+            /* A4 PORTRAIT PRINT SETTINGS */
+            @media print {
+              @page {
+                size: A4 portrait;
+                margin: 8mm;
+              }
+
+              .form10-report {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+              }
+
+              .form10-report h2 {
+                font-size: 13px !important;
+                margin: 0 0 5px 0 !important;
+              }
+
+              .form10-report p {
+                font-size: 8px !important;
+                line-height: 1.3 !important;
+                margin-top: 3px !important;
+                margin-bottom: 5px !important;
+              }
+
+              .form10-report .shift-heading {
+                font-size: 10px !important;
+                margin: 6px 0 4px !important;
+              }
+
+              .form10-report .inspection-block {
+                margin-bottom: 7px !important;
+              }
+
+              .form10-report table {
+                width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+              }
+
+              .form10-report th,
+              .form10-report td {
+                font-size: 6.5px !important;
+                padding: 2px 1px !important;
+                border: 1px solid #000 !important;
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+                word-break: break-word !important;
+              }
+
+              .form10-report thead {
+                display: table-header-group;
+              }
+
+              .form10-report tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+              }
+
+              .form10-report .shift-section {
+                page-break-inside: auto;
+                break-inside: auto;
+              }
+
+              .form10-report .total {
+                font-size: 7px !important;
+                margin: 3px 0 5px !important;
+              }
+            }
+          </style>
+
+          <div class="form-section form10-report">
+
+            <!-- FORM TITLE -->
+            <h2 style="text-align: center;">
+              ${escapeHtml(formCode)} -
+              ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            <!-- DATE, TEMPERATURE AND HUMIDITY ONLY AT TOP -->
+            <p style="
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin-bottom: 8px;
+            ">
+              Date: ${formatValue(reportDate)}
+              &nbsp; | &nbsp;
+              Temperature (°C): ${formatValue(temperature)}
+              &nbsp; | &nbsp;
+              Room Humidity (%): ${formatValue(roomHumidity)}
+            </p>
+
+            <!-- STANDARD CONVERTED WEIGHT RANGE -->
+            <p style="
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin-bottom: 12px;
+            ">
+              Standard Converted Weight Range:
+              Nominal Yarn Count ± 5%
+            </p>
+
+            <!-- SHIFT GROUPS -->
+            ${Object.entries(shiftGroups)
+              .map(([shiftId, shiftRecords]) => `
+
+                <div class="shift-section">
+
+                  <h3 class="shift-heading">
+                    Shift: ${formatValue(shiftId)}
+                  </h3>
+
+                  <!-- EACH INSPECTION ENTRY -->
+                  ${shiftRecords.map(item => {
+
+                    const readingRows = Array.isArray(item.readingRows)
+                      ? item.readingRows
+                      : [];
+
+                    return `
+
+                      <div class="inspection-block">
+
+                        <table>
+
+                          <thead>
+                            <tr>
+                              ${readingColumns.map(column => `
+                                <th>
+                                  ${escapeHtml(column.label)}
+                                </th>
+                              `).join('')}
+                            </tr>
+                          </thead>
+
+                          <tbody>
+
+                            <!-- ALL READING ROWS -->
+                            ${readingRows.map((row: any) => `
+                              <tr>
+                                ${readingColumns.map(column => `
+                                  <td>
+                                    ${formatValue(row[column.key])}
+                                  </td>
+                                `).join('')}
+                              </tr>
+                            `).join('')}
+
+                            <!-- AVERAGE ROW: SHOW ONLY WHEN MORE THAN 1 READING ROW -->
+                            ${readingRows.length > 1 ? `
+                              <tr style="
+                                font-weight: bold;
+                                border-top: 2px solid #000;
+                              ">
+
+                                ${readingColumns.map(column => {
+
+                                  let averageValue = '';
+
+                                  if (column.key === 'observedMR') {
+                                    averageValue = calculateAverage(
+                                      readingRows,
+                                      'observedMR'
+                                    );
+
+                                  } else if (
+                                    column.key === 'observedCountLbs'
+                                  ) {
+                                    averageValue = calculateAverage(
+                                      readingRows,
+                                      'observedCountLbs'
+                                    );
+
+                                  } else if (
+                                    column.key === 'convertedWt'
+                                  ) {
+                                    averageValue = calculateAverage(
+                                      readingRows,
+                                      'convertedWt'
+                                    );
+
+                                  } else if (column.key === 'frameNo') {
+                                    averageValue = 'AVERAGE';
+                                  }
+
+                                  return `
+                                    <td style="font-weight: bold;">
+                                      ${formatValue(averageValue)}
+                                    </td>
+                                  `;
+
+                                }).join('')}
+
+                              </tr>
+                            ` : ''}
+
+                          </tbody>
+                        </table>
+
+                        <p class="total">
+                          Total Reading Rows: ${readingRows.length}
+                        </p>
+
+                      </div>
+
+                    `;
+                  }).join('')}
+
+                  <p class="total">
+                    Total Inspection Entries: ${shiftRecords.length}
+                  </p>
+
+                </div>
+
+              `).join('')}
+
+          </div>
+        `;
+      }
+      if (formCode === 'FORM-11') {
+
+        // --------------------------------------------------
+        // FORM-11: Spinning – Yarn Parameter Checking
+        // Group by Shift
+        // Separate table for every inspection
+        // One reading per row
+        // Five Breaking Strength readings across each row
+        // Summary after every inspection
+        // A4 Portrait Print Layout
+        // --------------------------------------------------
+
+        const formatValue = (value: any) => {
+          if (value === null || value === undefined || value === '') {
+            return '';
+          }
+          return escapeHtml(value);
+        };
+
+        const firstRecord = records[0];
+        const reportDate = firstRecord?.inspectionDate || '';
+
+        const displayFormTitle = formTitle
+          .replace(/^Spinning\s*[–-]\s*/i, '')
+          .trim();
+
+        // --------------------------------------------------
+        // GROUP RECORDS BY SHIFT
+        // --------------------------------------------------
+
+        const shiftGroups = records.reduce((acc, item) => {
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+          return acc;
+        }, {} as Record<string, typeof records>);
+
+        // --------------------------------------------------
+        // GET SUMMARY METRICS
+        // --------------------------------------------------
+
+        const getMetric = (
+          metrics: any,
+          keys: string[]
+        ) => {
+          for (const key of keys) {
+            const value = metrics?.[key];
+
+            if (value !== undefined && value !== null && value !== '') {
+              return value;
+            }
+          }
+
+          return '';
+        };
+
+        // --------------------------------------------------
+        // SUMMARY ROW GENERATOR
+        // Only summaryMetrics data
+        // Exactly two rows
+        // Five parameter/value pairs per row
+        // --------------------------------------------------
+
+        const getSummaryRows = (item: any) => {
+          const sm = item.summaryMetrics || {};
+
+          return [
+            [
+              {
+                label: 'Average MR (%)',
+                value: getMetric(sm, ['avgMR']),
+              },
+              {
+                label: 'Average TPI',
+                value: getMetric(sm, ['avgTpi']),
+              },
+              {
+                label: 'TPI Range',
+                value: getMetric(sm, ['tpiRange']),
+              },
+              {
+                label: 'TPI CV (%)',
+                value: getMetric(sm, ['tpiCvPercent']),
+              },
+              {
+                label: 'Average Observed Weight',
+                value: getMetric(sm, ['avgObsWt']),
+              },
+            ],
+            [
+              {
+                label: 'Average Converted Weight (yds)',
+                value: getMetric(sm, ['avgConvertedWt']),
+              },
+              {
+                label: 'Converted Weight Range',
+                value: getMetric(sm, ['convertedWtRange']),
+              },
+              {
+                label: 'Converted Weight CV (%)',
+                value: getMetric(sm, ['convertedWtCvPercent']),
+              },
+              {
+                label: 'Breaking Strength Range (lbs)',
+                value: getMetric(sm, ['breakingStrengthRange']),
+              },
+              {
+                label: 'Average Breaking Strength (lbs)',
+                value: getMetric(sm, ['avgBreakingStrengthLbs']),
+              },
+            ],
+          ];
+        };
+
+        // --------------------------------------------------
+        // READING COLUMNS
+        // --------------------------------------------------
+
+        const readingColumns = [
+          { key: 'sampleNo', label: 'Sample No.' },
+          { key: 'observedWt', label: 'Observed WT (gm)' },
+          { key: 'observedCountLbs', label: 'Observed Count' },
+          { key: 'observedMoisture', label: 'Observed Moisture (%)' },
+          { key: 'convertedWeightYds', label: 'Converted Weight in 14400 YDS (LBS)' },
+          { key: 'tpi', label: 'TPI' },
+        ];
+
+        // --------------------------------------------------
+        // REPORT HTML
+        // --------------------------------------------------
+
+        return `
+          <style>
+
+            .form11-report {
+              width: 100%;
+            }
+
+            .form11-report table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: fixed;
+            }
+
+            .form11-report th,
+            .form11-report td {
+              border: 1px solid #000;
+              padding: 4px 3px;
+              font-size: 9px;
+              text-align: center;
+              vertical-align: middle;
+              overflow-wrap: anywhere;
+            }
+
+            .form11-report th {
+              font-weight: bold;
+            }
+
+            .form11-report .shift-heading {
+              font-size: 12px;
+              margin: 12px 0 6px;
+            }
+
+            .form11-report .inspection-heading {
+              font-size: 10px;
+              margin: 8px 0 5px;
+              font-weight: bold;
+            }
+
+            .form11-report .inspection-info {
+              width: 100%;
+              margin-bottom: 5px;
+            }
+
+            .form11-report .inspection-info td {
+              text-align: left;
+              padding: 4px;
+              white-space: nowrap;
+            }
+
+            .form11-report .reading-table th,
+            .form11-report .reading-table td {
+              font-size: 8px;
+            }
+
+            .form11-report .reading-table .sample-column {
+              width: 6%;
+            }
+
+            .form11-report .reading-table .reading-column {
+              width: 11%;
+            }
+
+            .form11-report .reading-table .bs-column {
+              width: 5%;
+            }
+
+            .form11-report .summary-table {
+              margin-bottom: 14px;
+              table-layout: fixed;
+            }
+
+            .form11-report .summary-table th {
+              text-align: center;
+              font-weight: bold;
+            }
+
+            .form11-report .summary-table td {
+              text-align: center;
+            }
+
+            .form11-report .summary-table th,
+            .form11-report .summary-table td {
+              width: 10%;
+            }
+
+            /* ----------------------------------------------
+              OUTER BORDER FOR EACH INSPECTION ENTRY
+            ---------------------------------------------- */
+
+            .form11-report .inspection-section {
+              border: 1px solid #000;
+              padding: 6px;
+              margin-bottom: 12px;
+              box-sizing: border-box;
+              page-break-inside: auto;
+            }
+
+            .form11-report .result-pass,
+            .form11-report .result-fail {
+              font-weight: bold;
+            }
+
+            /* ----------------------------------------------
+              A4 PORTRAIT PRINT
+            ---------------------------------------------- */
+
+            @media print {
+
+              @page {
+                size: A4 portrait;
+                margin: 8mm;
+              }
+
+              .form11-report {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+              }
+
+              .form11-report h2 {
+                font-size: 13px !important;
+                margin: 0 0 5px 0 !important;
+              }
+
+              .form11-report .form11-date {
+                font-size: 9px !important;
+                margin: 0 0 7px 0 !important;
+              }
+
+              .form11-report .shift-heading {
+                font-size: 10px !important;
+                margin: 6px 0 4px !important;
+              }
+
+              .form11-report .inspection-heading {
+                font-size: 8px !important;
+                margin: 5px 0 3px !important;
+              }
+
+              .form11-report table {
+                width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+              }
+
+              .form11-report th,
+              .form11-report td {
+                font-size: 6px !important;
+                padding: 2px 1px !important;
+                border: 1px solid #000 !important;
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+                word-break: break-word !important;
+              }
+
+              .form11-report .inspection-info td {
+                white-space: nowrap !important;
+                font-size: 7px !important;
+              }
+
+              .form11-report .reading-table th,
+              .form11-report .reading-table td {
+                font-size: 6px !important;
+                padding: 2px 1px !important;
+              }
+
+              .form11-report thead {
+                display: table-header-group;
+              }
+
+              .form11-report tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+              }
+
+              .form11-report .inspection-section {
+                border: 1px solid #000 !important;
+                padding: 4px !important;
+                margin-bottom: 8px !important;
+                box-sizing: border-box !important;
+                page-break-inside: auto !important;
+              }
+
+              .form11-report .summary-table {
+                margin-bottom: 8px;
+              }
+            }
+
+          </style>
+
+          <div class="form-section form11-report">
+
+            <!-- FORM TITLE -->
+
+            <h2 style="
+              text-align: center;
+              margin-bottom: 8px;
+            ">
+              ${escapeHtml(formCode)} -
+              ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            <!-- DATE -->
+
+            <p class="form11-date" style="
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin-bottom: 12px;
+            ">
+              Date: ${formatValue(reportDate)}
+            </p>
+            <p class="form11-date" style="
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin-bottom: 12px;
+            ">
+              Pass / Fail decision should be made by the SQC Head for each inspection
+            </p>
+
+            <!-- SHIFT GROUPS -->
+
+            ${Object.entries(shiftGroups)
+              .map(([shiftId, shiftRecords]) => {
+
+                return `
+                  <div class="shift-section">
+
+                    <h3 class="shift-heading">
+                      Shift: ${formatValue(
+                        shiftRecords[0]?.shiftId || shiftId
+                      )}
+                    </h3>
+
+                    ${shiftRecords.map((item: any) => {
+
+                      const formData = item.formData || {};
+
+                      const readingRows = Array.isArray(item.readingRows)
+                        ? item.readingRows
+                        : [];
+
+                      const summaryRows = getSummaryRows(item);
+
+                      // --------------------------------------------------
+                      // FILTER VALID BREAKING STRENGTH READINGS
+                      // --------------------------------------------------
+
+                      const validReadingRows = readingRows.filter(
+                        (reading: any) =>
+                          reading?.breakingStrengthLbs !== null &&
+                          reading?.breakingStrengthLbs !== undefined &&
+                          reading?.breakingStrengthLbs !== ''
+                      );
+
+                      // --------------------------------------------------
+                      // ONE READING PER TABLE ROW
+                      // FIVE BS VALUES PER ROW
+                      // --------------------------------------------------
+
+                      const totalTableRows = Math.ceil(
+                        validReadingRows.length / 5
+                      );
+
+                      return `
+                        <div class="inspection-section">
+
+                          <!-- INSPECTION INFORMATION -->
+
+                          <table class="inspection-info">
+                            <tbody>
+
+                              <tr>
+                                <td>
+                                  <strong>Frame No.:</strong>
+                                  ${formatValue(formData.frameNo)}
+                                </td>
+
+                                <td>
+                                  <strong>Frame Type:</strong>
+                                  ${formatValue(formData.frameType)}
+                                </td>
+
+                                <td>
+                                  <strong>Quality:</strong>
+                                  ${formatValue(formData.quality || item.qualityName)}
+                                </td>
+
+                                <td>
+                                  <strong>Nominal Count:</strong>
+                                  ${formatValue(formData.nominalCountLbs)}
+                                </td>
+
+                                <td>
+                                  <strong>DP:</strong>
+                                  ${formatValue(formData.DP)}
+                                </td>
+
+                                <td>
+                                  <strong>TP:</strong>
+                                  ${formatValue(formData.TP)}
+                                </td>
+
+                                <td>
+                                  <strong>Temperature:</strong>
+                                  ${formatValue(formData.temperature)} °C
+                                </td>
+
+                                <td>
+                                  <strong>Room Humidity:</strong>
+                                  ${formatValue(formData.roomHumidity)} %
+                                </td>
+
+                                <td>
+                                  <strong>Standard Test Length:</strong>
+                                  ${formatValue(formData.standardTestLength)}
+                                </td>
+                              </tr>
+
+                            </tbody>
+                          </table>
+
+                          <!-- READING TABLE -->
+
+                          <table class="reading-table">
+
+                            <thead>
+
+                              <tr>
+
+                                ${readingColumns.map((column, index) => `
+                                  <th
+                                    rowspan="2"
+                                    class="${index === 0 ? 'sample-column' : 'reading-column'}"
+                                  >
+                                    ${escapeHtml(column.label)}
+                                  </th>
+                                `).join('')}
+
+                                <th colspan="5">
+                                  Breaking Strength (lbs)
+                                </th>
+
+                              </tr>
+
+                              <tr>
+                                <th class="bs-column">1</th>
+                                <th class="bs-column">2</th>
+                                <th class="bs-column">3</th>
+                                <th class="bs-column">4</th>
+                                <th class="bs-column">5</th>
+                              </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                              ${totalTableRows > 0
+                                ? Array.from(
+                                    { length: totalTableRows },
+                                    (_, rowIndex) => {
+
+                                      const reading = validReadingRows[rowIndex];
+
+                                      const firstBsIndex = rowIndex * 5;
+
+                                      return `
+                                        <tr>
+
+                                          <!-- SAMPLE NUMBER -->
+
+                                          <td>
+                                            ${rowIndex + 1}
+                                          </td>
+
+                                          <!-- OBSERVED WEIGHT -->
+
+                                          <td>
+                                            ${formatValue(reading?.observedWt)}
+                                          </td>
+
+                                          <!-- OBSERVED COUNT -->
+
+                                          <td>
+                                            ${formatValue(reading?.observedCountLbs)}
+                                          </td>
+
+                                          <!-- OBSERVED MOISTURE -->
+
+                                          <td>
+                                            ${formatValue(reading?.observedMoisture)}
+                                          </td>
+
+                                          <!-- CONVERTED WEIGHT -->
+
+                                          <td>
+                                            ${formatValue(reading?.convertedWeightYds)}
+                                          </td>
+
+                                          <!-- TPI -->
+
+                                          <td>
+                                            ${formatValue(reading?.tpi)}
+                                          </td>
+
+                                          <!-- BREAKING STRENGTH 1-5 -->
+
+                                          ${Array.from(
+                                            { length: 5 },
+                                            (_, index) => `
+                                              <td>
+                                                ${formatValue(
+                                                  validReadingRows[
+                                                    firstBsIndex + index
+                                                  ]?.breakingStrengthLbs ?? ''
+                                                )}
+                                              </td>
+                                            `
+                                          ).join('')}
+
+                                        </tr>
+                                      `;
+                                    }
+                                  ).join('')
+                                : `
+                                  <tr>
+                                    <td colspan="${readingColumns.length + 5}">
+                                      No reading data available
+                                    </td>
+                                  </tr>
+                                `
+                              }
+
+                            </tbody>
+
+                          </table>
+
+                          <!-- SUMMARY DATA TABLE (HEADING REMOVED) -->
+
+                          <table class="summary-table">
+                            <tbody>
+
+                              ${summaryRows.map((summaryRow: any[]) => `
+                                <tr>
+                                  ${summaryRow.map(summary => `
+                                    <th>
+                                      ${escapeHtml(summary.label)}
+                                    </th>
+
+                                    <td>
+                                      ${formatValue(summary.value)}
+                                    </td>
+                                  `).join('')}
+                                </tr>
+                              `).join('')}
+
+                            </tbody>
+                          </table>
+
+                        </div>
+                      `;
+
+                    }).join('')}
+
+                  </div>
+                `;
+
+              }).join('')}
+
+          </div>
+        `;
+      }     
+      if (formCode === 'FORM-13') {
+
+        // --------------------------------------------------
+        // FORM-13: Beaming – No. of Ends Checking at Beaming
+        // Group records by Shift
+        // A4 Portrait Print Layout
+        // --------------------------------------------------
+
+        const readingColumns = [
+          { key: 'sampleNo', label: 'Sample No.' },
+          { key: 'quality', label: 'Quality' },
+          { key: 'zone', label: 'Zone' },
+          { key: 'beamNo', label: 'Beam No.' },
+          { key: 'laidLength', label: 'Laid Length (M)' },
+          { key: 'spoolMark', label: 'Spool Mark' },
+          { key: 'standard', label: 'Standard No. of Ends' },
+          { key: 'observed', label: 'Observed No. of Ends' },
+          { key: 'diffends', label: 'Difference in Ends' },
+          { key: 'actiontaken', label: 'Action Taken' },
+        ];
+
+        const formatValue = (value: any) => {
+          if (
+            value === null ||
+            value === undefined ||
+            value === ''
+          ) {
+            return '';
+          }
+
+          return escapeHtml(value);
+        };
+
+        // Calculate average from reading rows
+        const calculateAverage = (
+          readingRows: any[],
+          field: string
+        ) => {
+          const values = readingRows
+            .filter(row =>
+              row?.[field] !== null &&
+              row?.[field] !== undefined &&
+              row?.[field] !== ''
+            )
+            .map(row => Number(row[field]))
+            .filter(value => Number.isFinite(value));
+
+          if (values.length === 0) {
+            return '';
+          }
+
+          const average =
+            values.reduce((total, value) => total + value, 0) /
+            values.length;
+
+          return average.toFixed(2);
+        };
+
+        const firstRecord = records[0];
+        const reportDate = firstRecord?.inspectionDate || '';
+
+        const displayFormTitle = formTitle
+          .replace(/^Selection\s*[–-]\s*/i, '')
+          .replace(/^Beaming\s*[–-]\s*/i, '')
+          .trim();
+
+        // Group records by Shift
+        const shiftGroups = records.reduce((acc, item) => {
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+
+          return acc;
+        }, {} as Record<string, typeof records>);
+
+        return `
+          <style>
+            /* FORM-13 screen layout */
+            .form13-report {
+              width: 100%;
+            }
+
+            .form13-report table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: fixed;
+            }
+
+            .form13-report th,
+            .form13-report td {
+              border: 1px solid #000;
+              padding: 4px 3px;
+              font-size: 9px;
+              text-align: center;
+              vertical-align: middle;
+              overflow-wrap: anywhere;
+            }
+
+            .form13-report th {
+              font-weight: bold;
+            }
+
+            /* Shift heading - same as FORM-14 */
+            .form13-report .shift-heading {
+              font-size: 12px;
+              margin: 10px 0 6px;
+            }
+
+            /* A4 Portrait print layout */
+            @media print {
+              @page {
+                size: A4 portrait;
+                margin: 8mm;
+              }
+
+              .form13-report {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+              }
+
+              .form13-report h2 {
+                font-size: 13px !important;
+                margin: 0 0 5px 0 !important;
+              }
+
+              .form13-report .form13-date {
+                font-size: 9px !important;
+                margin: 0 0 7px 0 !important;
+              }
+
+              /* Shift heading print style */
+              .form13-report .shift-heading {
+                font-size: 10px !important;
+                margin: 6px 0 4px !important;
+              }
+
+              .form13-report table {
+                width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+                page-break-inside: auto;
+              }
+
+              .form13-report th,
+              .form13-report td {
+                font-size: 6.5px !important;
+                padding: 2px 1px !important;
+                border: 1px solid #000 !important;
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+                word-break: break-word !important;
+              }
+
+              .form13-report tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+              }
+            }
+          </style>
+
+          <div class="form-section form13-report">
+
+            <!-- FORM TITLE -->
+            <h2 style="
+              text-align: center;
+              margin-bottom: 8px;
+            ">
+              ${escapeHtml(formCode)} -
+              ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            <!-- DATE -->
+            <p class="form13-date" style="
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin-bottom: 12px;
+            ">
+              Date: ${formatValue(reportDate)}
+            </p>
+
+            <!-- STANDARD RANGE -->
+            <p style="
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin-bottom: 12px;
+            ">
+              -4 <= Difference No. of Ends <= +4
+            </p>
+
+            <!-- SHIFT GROUPS -->
+            ${Object.entries(shiftGroups)
+              .map(([shiftId, shiftRecords]) => {
+
+                return `
+                  <div class="shift-section">
+
+                    <!-- SHIFT HEADING -->
+                    <h3 class="shift-heading">
+                      Shift: ${formatValue(shiftId)}
+                    </h3>
+
+                    <!-- TABLE FOR THIS SHIFT -->
+                    <table>
+
+                      <!-- COLUMN HEADER -->
+                      <thead>
+                        <tr>
+                          ${readingColumns.map(column => `
+                            <th>
+                              ${escapeHtml(column.label)}
+                            </th>
+                          `).join('')}
+                        </tr>
+                      </thead>
+
+                      <tbody>
+
+                        <!-- INSPECTION READING ROWS -->
+                        ${shiftRecords.map(item => {
+
+                          const readingRows = Array.isArray(item.readingRows)
+                            ? item.readingRows
+                            : [];
+
+                          const formData = item.formData || {};
+
+                          return readingRows.map((row: any) => `
+                            <tr>
+                              ${readingColumns.map(column => {
+
+                                let value = '';
+
+                                switch (column.key) {
+
+                                  case 'sampleNo':
+                                    value = row?.sampleNo ?? '';
+                                    break;
+
+                                  case 'quality':
+                                    value = item.qualityName ?? '';
+                                    break;
+
+                                  case 'zone':
+                                    value = formData.zone ?? '';
+                                    break;
+
+                                  case 'beamNo':
+                                    value = formData.beamNo ?? '';
+                                    break;
+
+                                  case 'laidLength':
+                                    value = formData.laidLength ?? '';
+                                    break;
+
+                                  case 'spoolMark':
+                                    value = formData.spoolMark ?? '';
+                                    break;
+
+                                  case 'standard':
+                                    value = row?.standard ?? '';
+                                    break;
+
+                                  case 'observed':
+                                    value = row?.observed ?? '';
+                                    break;
+
+                                  case 'diffends':
+                                    value = row?.diffends ?? '';
+                                    break;
+
+                                  case 'actiontaken':
+                                    value = row?.actiontaken ?? '';
+                                    break;
+
+                                  default:
+                                    value = row?.[column.key] ?? '';
+                                    break;
+                                }
+
+                                return `
+                                  <td>
+                                    ${formatValue(value)}
+                                  </td>
+                                `;
+                              }).join('')}
+                            </tr>
+                          `).join('');
+
+                        }).join('')}
+
+                      </tbody>
+                    </table>
+
+                  </div>
+                `;
+              }).join('')}
+
+          </div>
+        `;
+      }
+      if (formCode === 'FORM-14') {
+
+        // --------------------------------------------------
+        // FORM-14: Beaming – %MR Checking at Beam
+        // Group records by Shift
+        // A4 Portrait Print Layout
+        // --------------------------------------------------
+
+        const readingColumns = [
+          { key: 'sampleNo', label: 'Sample No.' },
+          { key: 'machineNo', label: 'Machine No.' },
+          { key: 'qualityName', label: 'Quality' },
+          { key: 'minMR', label: 'Min Standard MR (%)' },
+          { key: 'maxMR', label: 'Max Standard MR (%)' },
+          { key: 'fabricType', label: 'Fabric Type' },
+          { key: 'beamVolume', label: 'Beam Volume' },
+          { key: 'middle1', label: 'Middle 1' },
+          { key: 'middle2', label: 'Middle 2' },
+          { key: 'leftSideMoisture', label: 'Left Side Moisture (%)' },
+          { key: 'rightSideMoisture', label: 'Right Side Moisture (%)' },
+          { key: 'averageMR', label: 'Average MR (%)' },
+          { key: 'result', label: 'Result' },
+        ];
+
+        const formatValue = (value: any) => {
+          if (
+            value === null ||
+            value === undefined ||
+            value === ''
+          ) {
+            return '';
+          }
+
+          return escapeHtml(value);
+        };
+
+        const firstRecord = records[0];
+        const reportDate = firstRecord?.inspectionDate || '';
+
+        const displayFormTitle = formTitle
+          .replace(/^Beaming\s*[–-]\s*/i, '')
+          .trim();
+
+        // ADDED: Group records by Shift
+        const shiftGroups = records.reduce((acc, item) => {
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+
+          return acc;
+        }, {} as Record<string, typeof records>);
+
+        return `
+          <style>
+            /* FORM-14 screen layout */
+            .form14-report {
+              width: 100%;
+            }
+
+            .form14-report table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: fixed;
+            }
+
+            .form14-report th,
+            .form14-report td {
+              border: 1px solid #000;
+              padding: 4px 3px;
+              font-size: 9px;
+              text-align: center;
+              vertical-align: middle;
+              overflow-wrap: anywhere;
+            }
+
+            .form14-report th {
+              font-weight: bold;
+            }
+
+            /* ADDED: Shift heading */
+            .form14-report .shift-heading {
+              font-size: 12px;
+              margin: 10px 0 6px;
+            }
+
+            /* A4 Portrait print layout */
+            @media print {
+              @page {
+                size: A4 portrait;
+                margin: 8mm;
+              }
+
+              .form14-report {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+              }
+
+              .form14-report h2 {
+                font-size: 13px !important;
+                margin: 0 0 5px 0 !important;
+              }
+
+              .form14-report .form14-date {
+                font-size: 9px !important;
+                margin: 0 0 7px 0 !important;
+              }
+
+              /* ADDED: Shift heading print style */
+              .form14-report .shift-heading {
+                font-size: 10px !important;
+                margin: 6px 0 4px !important;
+              }
+
+              .form14-report table {
+                width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+              }
+
+              .form14-report th,
+              .form14-report td {
+                font-size: 7px !important;
+                padding: 2px 1px !important;
+                border: 1px solid #000 !important;
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+                word-break: break-word !important;
+              }
+
+              .form14-report thead {
+                display: table-header-group;
+              }
+
+              .form14-report tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+              }
+
+              .form14-report table {
+                page-break-inside: auto;
+              }
+            }
+          </style>
+
+          <div class="form-section form14-report">
+
+            <!-- FORM TITLE -->
+            <h2 style="
+              text-align: center;
+              margin-bottom: 8px;
+            ">
+              ${escapeHtml(formCode)} -
+              ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            <!-- DATE -->
+            <p class="form14-date" style="
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin-bottom: 12px;
+            ">
+              Date: ${formatValue(reportDate)}
+            </p>
+
+            <!-- STANDARD RANGE -->
+            <p style="
+              text-align: center;
+              font-size: 12px;
+              font-weight: bold;
+              margin-bottom: 12px;
+            ">
+              Min Standard %MR ≤ Avg Beam MR ≤ Max Standard %MR
+            </p>
+
+            <!-- ADDED: SHIFT GROUPS -->
+            ${Object.entries(shiftGroups)
+              .map(([shiftId, shiftRecords]) => {
+
+                return `
+                  <div class="shift-section">
+
+                    <!-- SHIFT HEADING -->
+                    <h3 class="shift-heading">
+                      Shift: ${formatValue(shiftId)}
+                    </h3>
+
+                    <!-- ORIGINAL TABLE FOR THIS SHIFT -->
+                    <table>
+
+                      <!-- HEADER -->
+                      <thead>
+                        <tr>
+                          ${readingColumns.map(column => `
+                            <th>
+                              ${escapeHtml(column.label)}
+                            </th>
+                          `).join('')}
+                        </tr>
+                      </thead>
+
+                      <tbody>
+
+                        <!-- INSPECTION READING ROWS -->
+                        ${shiftRecords.map(item => {
+
+                          const readingRows = Array.isArray(item.readingRows)
+                            ? item.readingRows
+                            : [];
+
+                          const formData = item.formData || {};
+
+                          return readingRows.map((row: any) => `
+                            <tr>
+                              ${readingColumns.map(column => {
+
+                                let value = '';
+
+                                switch (column.key) {
+
+                                  case 'machineNo':
+                                    value = item.machineNo ?? '';
+                                    break;
+
+                                  case 'qualityName':
+                                    value = item.qualityName ?? '';
+                                    break;
+
+                                  case 'minMR':
+                                    value = formData.minMR ?? '';
+                                    break;
+
+                                  case 'maxMR':
+                                    value = formData.maxMR ?? '';
+                                    break;
+
+                                  case 'fabricType':
+                                    value = formData.fabricType ?? '';
+                                    break;
+
+                                  case 'beamVolume':
+                                    value = formData.beamVolume ?? '';
+                                    break;
+
+                                  case 'result':
+                                    value =
+                                      row?.result ??
+                                      item.result ??
+                                      '';
+                                    break;
+
+                                  default:
+                                    value = row?.[column.key] ?? '';
+                                    break;
+                                }
+
+                                return `
+                                  <td>
+                                    ${formatValue(value)}
+                                  </td>
+                                `;
+                              }).join('')}
+                            </tr>
+                          `).join('');
+
+                        }).join('')}
+
+                      </tbody>
+                    </table>
 
                   </div>
                 `;
@@ -3241,19 +6091,6 @@ const handlePrint = () => {
         <!-- COMMON HEADER FOR ALL FORMS -->
 
         <h1>Bally Jute S.Q.C. Report</h1>
-
-        <div class="summary">
-          <p>
-            From: ${escapeHtml(startDate)}
-            &nbsp;&nbsp;
-            To: ${escapeHtml(endDate)}
-          </p>
-
-          <p>
-            Total Inspections: ${filtered.length}
-          </p>
-        </div>
-
         <!-- FORM-WISE TITLE AND REPORT BODY -->
 
         ${formSections}
