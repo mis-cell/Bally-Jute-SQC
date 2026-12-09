@@ -520,7 +520,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
       { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1 },
-      { key: 'standardEmulsionPct', label: 'Standard Emulsion Application ', type: 'number', defaultValue: 24.0, unit: '%' },
+      { key: 'standardEmulsionApp', label: 'Standard Emulsion Application ', type: 'number', defaultValue: 24.0, unit: '%' },
       /* { key: 'standardOilPctInEmulsion', label: 'Standard Oil in Emulsion ', type: 'number', defaultValue: 20.0, unit: '%' }, */
       { key: 'temperature', label: 'Temperature ', type: 'number', defaultValue: '', unit: '°C' },
       { key: 'relativeHumidity', label: 'Relative Humidity ', type: 'number', defaultValue: '', unit: '%' }
@@ -1079,8 +1079,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       return {
         metrics: {
           sampleCount: obsWeights.length,
-          avgobservedWeightGm: Number(avgObs.toFixed(2)),
-          avgConvertedLbsPer100Yds: Number(avgConverted.toFixed(2)),
+          avgObservedWeightGm: Number(avgObs.toFixed(2)),
+          avgConvertedLbsPer14400Yds: Number(avgConverted.toFixed(2)),
           ConvertedWeightRange:minMRc +' - '+maxMRc,
           standardSliverWeight: stdWt,
           cvPercent: cvPercent.toFixed(2)
@@ -1117,7 +1117,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'observedMR', label: 'Observed MR at Delivery', type: 'number', defaultValue: 29.5, unit: '%' },
       { key: 'observedWt', label: 'Observed WT',  unit: 'gm', type: 'number', precision: 2, required: true },
       { key: 'observedCountLbs', label: 'Observed Count', type: 'number', precision: 2, required: true },
-      {key: 'convertedWt', label: 'Converted Weight in 14400 YDS', unit: 'LBS', type: 'number', precision: 2, required: true },
+      {key: 'convertedWt', label: 'Converted Weight in LBS/14400Y', unit: '', type: 'number', precision: 2, required: true },
       {key: 'result', label: 'Result', unit: '', type: 'text' },
     ],
     calculate: (formData, rows) => {
@@ -1181,7 +1181,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sampleUnit: 'lbs, TPI, %QR',
     defaultRowCount: 10,
     description: 'Calculates Weight C.V.%, Strength C.V.%, Average %QR, Minimum %QR, and TPI C.V.% against quality standards.',
-    sourceStandardText: 'Standard Quality Ratio (%QR): Min 90% (Hessian Warp), Min 85% (Weft). Weight CV: Max 6.0%. Strength CV: Max 12%. TPI CV: Max 8%.',
+    sourceStandardText: 'Pass / Fail decision should be made by the SQC Head for each inspection',
     fields: [
       { key: 'frameNo', label: 'Frame No.', type: 'text', required: true },
       { key: 'frameType', label: 'Frame Type', type: 'select', options: ['Ring', 'AD', 'SD'], defaultValue: 'Ring' },
@@ -1310,7 +1310,12 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       else if (Math.abs(pctDev) > 5.0) result = 'FAIL';
       else if (Math.abs(pctDev) > 3.0 || cv > 7.0) result = 'WARNING'; */
 
-      let result: 'PASS' | 'FAIL' = formData.status === 'accepted' ? 'PASS' : 'FAIL';
+     const status = String(formData.status || '')
+      .trim()
+      .toLowerCase();
+
+    let result: 'PASS' | 'FAIL' =
+      status === 'accepted' ? 'PASS' : 'FAIL';
 
       return {
         metrics: {
@@ -1456,7 +1461,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     description: 'Evaluates observed beam %MR against quality-specific ranges: Broad Loom/STB (18–22%), Hessian (16–18%), Sacking (18–20%).',
     sourceStandardText: 'Standard Moisture Regain at Beaming: Broad Loom / STB: 18.0–22.0%; Hessian: 16.0–18.0%; Sacking: 18.0–20.0%.',
     fields: [
-      { key: 'fabricType', label: 'Fabric Quality Group', type: 'select', options: ['Broad Loom / STB (18–22%)', 'Hessian (16–18%)', 'Sacking (18–20%)'], defaultValue: 'Hessian (16–18%)' },
+      { key: 'fabricType', label: 'Fabric Quality Group', type: 'select', options: ['BL/VL', 'Conventional Hessian ', 'Conventional Sacking', 'S4 Sacking'], defaultValue: 'Hessian' },
       { key: 'minMR', label: 'Min Standard %MR', type: 'number', defaultValue: 16.0, unit: '%' },
       { key: 'maxMR', label: 'Max Standard %MR', type: 'number', defaultValue: 18.0, unit: '%' },
       { key: 'beamVolume', label: 'BEAM Volume', type: 'select', options: ['1/4', '1/2', '3/4', 'FULL'] },
@@ -1515,65 +1520,295 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     departmentCode: 'WVG',
     section: 'Loom Shed',
     sampleUnit: 'inch / picks per dm',
-    defaultRowCount: 5,
-    description: 'On-loom checking of reed space, fabric on-loom width, and picks per decimetre.',
-    sourceStandardText: 'Width standard: Nominal +0.5" / -0.0". Picks standard: Nominal ± 1 pick/dm.',
+    defaultRowCount: 1,
+
+    description:
+      'On-loom checking of reed space, fabric on-loom width, and picks per decimetre.',
+
+    sourceStandardText:
+      'Pass / Fail decision should be made by the SQC Head for each inspection',
+
+    // --------------------------------------------------
+    // FORM-15: GENERAL INSPECTION FIELDS
+    // --------------------------------------------------
     fields: [
-      { key: 'zone', label: 'Zone', type: 'select', options: ['S4', 'Victor', 'Conventional Hessian', 'Conventional Sacking'] },
-      { key: 'noofLoomRun', label: 'No of Loom Run', type: 'number', defaultValue: '' },
-      { key: 'noofLoomChecked', label: 'No of Loom Checked', type: 'number', defaultValue: '' },
-      { key: 'stnadardMaxWidth', label: 'Standard MAX Width', type: 'number', defaultValue: '', unit:'CM'},
-      { key: 'stnadardMinWidth', label: 'Standard Min Width', type: 'number', defaultValue: '', unit:'CM' },
-      { key: 'stnadardMaxRange', label: 'Standard Max Range', type: 'number', defaultValue: '', unit:'Picks/ DM' },
-      { key: 'stnadardMinRange', label: 'Standard Min Range', type: 'number', defaultValue: '', unit:'Picks/ DM' },
-      { key: 'stnadardMax', label: 'Standard Max ', type: 'number', defaultValue: '', unit:'Ends/ DM' },
-      { key: 'stnadardMin', label: 'Standard Min ', type: 'number', defaultValue: '', unit:'Ends/ DM' },
+      {
+        key: 'zone',
+        label: 'Zone',
+        type: 'select',
+        options: [
+          'S4',
+          'Victor',
+          'Conventional Hessian',
+          'Conventional Sacking',
+        ],
+      },
+
+      {
+        key: 'noofLoomRun',
+        label: 'No of Loom Run',
+        type: 'number',
+        defaultValue: '',
+      },
+
+      {
+        key: 'noofLoomChecked',
+        label: 'No of Loom Checked',
+        type: 'number',
+        defaultValue: '',
+      },
+
+      {
+        key: 'stnadardMaxWidth',
+        label: 'Standard MAX Width',
+        type: 'number',
+        defaultValue: '',
+        unit: 'CM',
+      },
+
+      {
+        key: 'stnadardMinWidth',
+        label: 'Standard Min Width',
+        type: 'number',
+        defaultValue: '',
+        unit: 'CM',
+      },
+
+      {
+        key: 'stnadardMaxRange',
+        label: 'Standard Max Range',
+        type: 'number',
+        defaultValue: '',
+        unit: 'Picks/ DM',
+      },
+
+      {
+        key: 'stnadardMinRange',
+        label: 'Standard Min Range',
+        type: 'number',
+        defaultValue: '',
+        unit: 'Picks/ DM',
+      },
+
+      {
+        key: 'stnadardMax',
+        label: 'Standard Max',
+        type: 'number',
+        defaultValue: '',
+        unit: 'Ends/ DM',
+      },
+
+      {
+        key: 'stnadardMin',
+        label: 'Standard Min',
+        type: 'number',
+        defaultValue: '',
+        unit: 'Ends/ DM',
+      },
     ],
+
+    // --------------------------------------------------
+    // FORM-15: TABLE COLUMNS
+    // --------------------------------------------------
     columns: [
-      { key: 'loomShortWidth', label: 'No of Loom Short Width', type: 'text', width: '100px' },
-      { key: 'shortWidthPer', label: 'Short Width %', type: 'text' },
-      { key: 'shortLoomNos', label: 'Short Width Looms Nos ', type: 'text' },
-      { key: 'loomAboveWidth', label: 'No of Loom Above Width', type: 'text' },
-      { key: 'aboveWidthPer', label: 'Above width %', type: 'text' },
-      { key: 'aboveLoomNos', label: 'Above Width Loom Nos', type: 'text' },
-      { key: 'loomLessPicks', label: 'No of Loom Less Picks', type: 'text' },
-      { key: 'lessPicksPer', label: 'Less Picks %', type: 'text' },
-      { key: 'lessPicksNos', label: 'Less Picks Loom Nos', type: 'text' },
-      { key: 'loomAbovePicks', label: 'No of loom Above Picks', type: 'text' },
-      { key: 'abovePicksPer', label: 'Above Picks %', type: 'text' },
-      { key: 'avgWidth', label: 'Avg Width', type: 'number', unit:'cm' },
-      { key: 'avgEndsPerDm', label: 'Avg Ends Per DM', type: 'number', },
-      { key: 'avgPicksPerDm', label: 'Avg Picks Per DM', type: 'number' },
-      { key: 'status', label: 'Status', type: 'select', options: ['Accepted', 'Rejected','Rectified'], defaultValue: 'Accepted' },
+      {
+        key: 'loomShortWidth',
+        label: 'No of Loom Short Width',
+        type: 'text',
+        width: '100px',
+      },
+
+      {
+        key: 'shortWidthPer',
+        label: 'Short Width %',
+        type: 'text',
+      },
+
+      {
+        key: 'shortLoomNos',
+        label: 'Short Width Looms Nos',
+        type: 'text',
+      },
+
+      {
+        key: 'loomAboveWidth',
+        label: 'No of Loom Above Width',
+        type: 'text',
+      },
+
+      {
+        key: 'aboveWidthPer',
+        label: 'Above Width %',
+        type: 'text',
+      },
+
+      {
+        key: 'aboveLoomNos',
+        label: 'Above Width Loom Nos',
+        type: 'text',
+      },
+
+      {
+        key: 'loomLessPicks',
+        label: 'No of Loom Less Picks',
+        type: 'text',
+      },
+
+      {
+        key: 'lessPicksPer',
+        label: 'Less Picks %',
+        type: 'text',
+      },
+
+      {
+        key: 'lessPicksNos',
+        label: 'Less Picks Loom Nos',
+        type: 'text',
+      },
+
+      {
+        key: 'loomAbovePicks',
+        label: 'No of Loom Above Picks',
+        type: 'text',
+      },
+
+      {
+        key: 'abovePicksPer',
+        label: 'Above Picks %',
+        type: 'text',
+      },
+
+      {
+        key: 'abovePicksNos',
+        label: 'Above Picks Loom Nos',
+        type: 'text',
+      },
+
+      {
+        key: 'avgWidth',
+        label: 'Avg Width',
+        type: 'number',
+        unit: 'cm',
+      },
+
+      {
+        key: 'avgEndsPerDm',
+        label: 'Avg Ends Per DM',
+        type: 'number',
+      },
+
+      {
+        key: 'avgPicksPerDm',
+        label: 'Avg Picks Per DM',
+        type: 'number',
+      },
+
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: ['Accepted', 'Rejected', 'Rectified'],
+        defaultValue: 'Accepted',
+      },
     ],
+
+    // --------------------------------------------------
+    // FORM-15: CALCULATION
+    // --------------------------------------------------
     calculate: (formData, rows) => {
-      const widths = rows.map(r => Number(r.observedWidthInch) || 0).filter(v => v > 0);
-      const picks = rows.map(r => Number(r.observedPicksDm) || 0).filter(v => v > 0);
+      // -----------------------------------------------
+      // Calculate average width
+      // -----------------------------------------------
+      const widths = rows
+        .map(r => Number(r.observedWidthInch) || 0)
+        .filter(v => v > 0);
+
+      // -----------------------------------------------
+      // Calculate average picks
+      // -----------------------------------------------
+      const picks = rows
+        .map(r => Number(r.observedPicksDm) || 0)
+        .filter(v => v > 0);
+
+      // -----------------------------------------------
+      // Standard values
+      // -----------------------------------------------
       const stdW = Number(formData.standardWidthInch) || 40.0;
       const stdP = Number(formData.standardPicksPerDm) || 47.0;
 
+      // -----------------------------------------------
+      // Average calculations
+      // -----------------------------------------------
       const avgW = calcMean(widths);
       const avgP = calcMean(picks);
 
+      // -----------------------------------------------
+      // Checked loom count
+      // -----------------------------------------------
+      const checkedLooms =
+        Number(formData.noofLoomChecked) || 0;
 
+      // -----------------------------------------------
+      // Calculate percentages
+      // -----------------------------------------------
       rows.forEach(r => {
-        r.shortWidthPer = r.loomShortWidth > 0 ? ((Number(r.loomShortWidth)*100)/(formData.noofLoomChecked)) : '';
-        r.aboveWidthPer = r.loomAboveWidth > 0 ? ((Number(r.loomAboveWidth)*100)/(formData.noofLoomChecked)) : '';
-        r.lessPicksPer = r.loomLessPicks > 0 ? ((Number(r.loomLessPicks)*100)/(formData.noofLoomChecked)) : '';
-        r.abovePicksPer = r.loomAbovePicks > 0 ? ((Number(r.loomAbovePicks)*100)/(formData.noofLoomChecked)) : '';
+        const shortWidth = Number(r.loomShortWidth) || 0;
+        const aboveWidth = Number(r.loomAboveWidth) || 0;
+        const lessPicks = Number(r.loomLessPicks) || 0;
+        const abovePicks = Number(r.loomAbovePicks) || 0;
+
+        r.shortWidthPer =
+          shortWidth > 0 && checkedLooms > 0
+            ? ((shortWidth * 100) / checkedLooms).toFixed(2)
+            : '';
+
+        r.aboveWidthPer =
+          aboveWidth > 0 && checkedLooms > 0
+            ? ((aboveWidth * 100) / checkedLooms).toFixed(2)
+            : '';
+
+        r.lessPicksPer =
+          lessPicks > 0 && checkedLooms > 0
+            ? ((lessPicks * 100) / checkedLooms).toFixed(2)
+            : '';
+
+        r.abovePicksPer =
+          abovePicks > 0 && checkedLooms > 0
+            ? ((abovePicks * 100) / checkedLooms).toFixed(2)
+            : '';
       });
 
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      if (widths.length === 0) result = 'WARNING';
-      else if (avgW < stdW || Math.abs(avgP - stdP) > 2.0) result = 'FAIL';
-      else if (avgW > stdW + 1.0 || Math.abs(avgP - stdP) > 1.0) result = 'WARNING';
+      // -----------------------------------------------
+      // PASS / WARNING / FAIL
+      //
+      // Accepted  = PASS
+      // Rectified = WARNING
+      // Rejected  = FAIL
+      //
+      // Rejected has the highest priority.
+      // -----------------------------------------------
+      const rowStatuses = rows.map(
+        r => String(r.status || 'Accepted').trim()
+      );
 
+      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
+
+      if (rowStatuses.includes('Rejected')) {
+        result = 'FAIL';
+      } else if (rowStatuses.includes('Rectified')) {
+        result = 'WARNING';
+      } else {
+        result = 'PASS';
+      }
+
+      // -----------------------------------------------
+      // Return calculated result
+      // -----------------------------------------------
       return {
         metrics: {
-          /* checkedLooms: widths.length,
-          avgWidthInch: Number(avgW.toFixed(2)),
-          avgPicksPerDm: Number(avgP.toFixed(1)), */
+        
         },
+
         result,
       };
     },
@@ -1869,9 +2104,16 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
 
       
       let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      if (hylts.length === 0) result = 'WARNING';
-      else if (Math.abs(devHY) > 4.5) result = 'FAIL';
-      else if (Math.abs(devHY) > 3.0) result = 'WARNING';
+
+      const selectedResult = String(formData.result || 'Accepted').trim();
+
+      if (selectedResult === 'Rejected') {
+        result = 'FAIL';
+      } else if (selectedResult === 'Warning') {
+        result = 'WARNING';
+      } else {
+        result = 'PASS';
+      }
 
       return {
         metrics: {
@@ -2240,6 +2482,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'standardminCorrectedBagWt', label: 'Standard min Corrected Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
       { key: 'standardmaxCorrectedBagWt', label: 'Standard max Corrected Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
       { key: 'standardBelowminCorrectedBagWt', label: 'Standard Below min Corrected Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
+      { key: 'standardBagWt', label: 'Standard Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
+      { key: 'status', label: 'Status', type: 'select', options: ['Accepted', 'Rejected'], defaultValue: 'Accepted' },
     ],
     columns: [
       { key: 'observedLength', label: 'Observed Length', type: 'text', width: '80px', unit:'cm' },
@@ -2252,6 +2496,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'observedMoisture', label: 'Observed Moisture', type: 'text' },
       { key: 'observedBagWt', label: 'Observed Bag Wt', type: 'text', unit: 'gm' },
       { key: 'observedCorrectedBagWt', label: 'Observed Corrected Bag Wt', type: 'text', unit: 'gm' },
+      
     ],
     calculate: (formData, rows) => {
       const nom = Number(formData.nominalBagWeightGms) || 1020;
@@ -2260,10 +2505,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const dev = nom > 0 ? ((avg - nom) / nom) * 100 : 0;
       const defectCount = rows.filter(r => (r.hemDefect && r.hemDefect !== 'None') || (r.printQuality && r.printQuality !== 'Clear')).length;
 
-      let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      if (weights.length === 0) result = 'WARNING';
-      else if (Math.abs(dev) > 4.5 || defectCount > 2) result = 'FAIL';
-      else if (Math.abs(dev) > 3.0 || defectCount > 0) result = 'WARNING';
+      let result: 'PASS' | 'FAIL' = formData.status === 'accepted' ? 'PASS' : 'FAIL';
 
       rows.forEach(r => {
         r.observedCorrectedBagWt = r.observedBagWt > 0 ? ((Number(r.observedBagWt)*(100+Number(formData.standardMoisture)))/(100+Number(r.observedMoisture))).toFixed(2) : '';
