@@ -74,10 +74,10 @@ const AccessDeniedScreen: React.FC<{ title?: string; message?: string }> = ({
 };
 
 const SessionRestoringScreen: React.FC = () => (
-  <div className="min-h-screen bg-[#F5EEDB] flex flex-col items-center justify-center p-6 text-center">
-    <div className="w-10 h-10 border-4 border-[#4B5420] border-t-transparent rounded-full animate-spin mb-3" />
-    <p className="text-sm font-bold text-[#3B2311]">Restoring SQC Session...</p>
-    <p className="text-xs text-[#5B4735] mt-1">Verifying your active portal credentials</p>
+  <div className="min-h-screen bg-[#FFF8F6] flex flex-col items-center justify-center p-6 text-center">
+    <div className="w-10 h-10 border-4 border-[#EA5551] border-t-transparent rounded-full animate-spin mb-3" />
+    <p className="text-sm font-bold text-[#393334]">Restoring SQC Session...</p>
+    <p className="text-xs text-[#806B68] mt-1">Verifying your active portal credentials</p>
   </div>
 );
 
@@ -95,7 +95,7 @@ const ProtectedLayout: React.FC<{
   }
 
   if (isSessionLocked) {
-    return <div className="min-h-screen bg-[#F5EEDB]" aria-hidden="true" />;
+    return <div className="min-h-screen bg-[#FFF8F6]" aria-hidden="true" />;
   }
 
   if (!isAuthenticated) {
@@ -141,7 +141,7 @@ const LandingRoute: React.FC = () => {
     return <SessionRestoringScreen />;
   }
   if (isSessionLocked) {
-    return <div className="min-h-screen bg-[#F5EEDB]" aria-hidden="true" />;
+    return <div className="min-h-screen bg-[#FFF8F6]" aria-hidden="true" />;
   }
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;

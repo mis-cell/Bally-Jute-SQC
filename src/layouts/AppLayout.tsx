@@ -30,8 +30,6 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const {
     currentUser,
-    allUsers,
-    switchUser,
     logout,
     canAccessForm,
     isRole,
@@ -112,11 +110,11 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
     },
   ];
 
-  // Filter form groups so each user only sees forms they are permitted to access
+  // Filter form groups so each user only sees registered forms they are permitted to access
   const visibleFormGroups = formGroups
     .map(group => ({
       ...group,
-      forms: group.forms.filter(fCode => canAccessForm(fCode)),
+      forms: group.forms.filter(fCode => Boolean(FORM_REGISTRY[fCode]) && canAccessForm(fCode)),
     }))
     .filter(group => group.forms.length > 0);
 
@@ -165,43 +163,6 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
 
           {/* User Account & Actions Menu */}
           <div className="flex items-center gap-3">
-            {/* Admin Persona Quick Switcher (Available to Admins for Floor Verification) */}
-            {/* {isAdmin && (
-              <div className="hidden lg:flex items-center bg-[#500D28]/90 rounded-lg p-1 border border-[#9D174D]/70 shadow-2xs">
-                <span className="text-[10px] text-[#F9C5D8] uppercase px-1.5 font-bold">
-                  Active User:
-                </span>
-                <select
-                  id="active-role-switcher"
-                  value={currentUser.id}
-                  onChange={e => switchUser(e.target.value)}
-                  aria-label="Switch User Persona / Role"
-                  className="bg-[#831843] text-white text-xs rounded px-2 py-0.5 border border-[#BE185D] focus:outline-none cursor-pointer font-semibold"
-                >
-                  {allUsers.map(u => {
-                    const isOptionAdmin =
-                      u.role === 'Super Admin' ||
-                      u.role === 'SuperAdmin' ||
-                      u.role === 'Admin';
-
-                    const disabledOption =
-                      maintenanceStatus.enabled && !isOptionAdmin;
-
-                    return (
-                      <option
-                        key={u.id}
-                        value={u.id}
-                        disabled={disabledOption}
-                        className="bg-[#500D28] text-white"
-                      >
-                        {u.displayName} [{u.role}]
-                        {disabledOption ? ' (Locked)' : ''}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-            )} */}
 
             {/* Notification Bell */}
             <div className="relative">

@@ -122,6 +122,8 @@ class MaintenanceService {
 
   public async fetchStatus(_forceRecheck: boolean = false): Promise<MaintenanceStatus> {
     const apiUrl = resolveApiUrl();
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
     try {
       const res = await fetch(`${apiUrl}/api/maintenance/status`, {
         method: 'GET',
@@ -129,7 +131,9 @@ class MaintenanceService {
           'ngrok-skip-browser-warning': 'true',
         },
         cache: 'no-store',
+        ...(controller ? { signal: controller.signal } : {}),
       });
+      if (timeoutId) clearTimeout(timeoutId);
       if (!this.isJsonResponse(res)) {
         return {
           ...inMemoryStatus,
@@ -166,6 +170,8 @@ class MaintenanceService {
         dbUnavailable: true,
         error: err?.message || 'Unable to connect to SQC backend server.',
       };
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
   }
 

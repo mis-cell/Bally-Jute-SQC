@@ -7554,7 +7554,7 @@ const handlePrint = () => {
                             <tr>
                               ${readingColumns.map(column => {
 
-                                let value = '';
+                                let value: string | number = '';
 
                                 switch (column.key) {
 
@@ -8080,7 +8080,7 @@ const handlePrint = () => {
                             <tr>
                               ${readingColumns.map(column => {
 
-                                let value = '';
+                                let value: string | number = '';
 
                                 switch (column.key) {
 

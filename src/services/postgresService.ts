@@ -150,6 +150,15 @@ class PostgresService {
 
   // Live PostgreSQL Polling Loop
   private syncIntervalTimer: any = null;
+  private inFlightPullPromise: Promise<{
+    success: boolean;
+    totalItems?: number;
+    error?: string;
+    dbUnavailable?: boolean;
+  }> | null = null;
+  private lastPullCompletedAt: number = 0;
+  private consecutivePollFailures: number = 0;
+  private nextAllowedPollAt: number = 0;
   private syncStateListeners: Array<(state: RealtimeSyncState) => void> = [];
   private syncState: RealtimeSyncState = {
     isAutoSyncEnabled: true,
@@ -194,19 +203,39 @@ class PostgresService {
 
     if (typeof window !== 'undefined') {
       setTimeout(() => {
-        this.startAutoSync(6000);
-      }, 1200);
+        this.startAutoSync(10000);
+      }, 1500);
 
-      window.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && this.isSyncEnabled() && hasStoredAuthToken()) {
+      const handleWakePull = () => {
+        if (
+          document.visibilityState === 'visible' &&
+          this.isSyncEnabled() &&
+          hasStoredAuthToken() &&
+          Date.now() - this.lastPullCompletedAt >= 12000
+        ) {
           void this.pullAndSyncAllData(false);
         }
-      });
-      window.addEventListener('focus', () => {
-        if (this.isSyncEnabled() && hasStoredAuthToken()) {
-          void this.pullAndSyncAllData(false);
-        }
-      });
+      };
+
+      window.addEventListener('visibilitychange', handleWakePull);
+      window.addEventListener('focus', handleWakePull);
+    }
+  }
+
+  private async fetchWithTimeout(
+    input: RequestInfo | URL,
+    init: RequestInit = {},
+    timeoutMs: number = 12000
+  ): Promise<Response> {
+    if (typeof AbortController === 'undefined') {
+      return fetch(input, init);
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(input, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -263,13 +292,17 @@ class PostgresService {
 
     this.probePromise = (async () => {
       try {
-        const res = await fetch(`${this.apiUrl}/api/health`, {
-          method: 'GET',
-          headers: {
-            'ngrok-skip-browser-warning': 'true',
+        const res = await this.fetchWithTimeout(
+          `${this.apiUrl}/api/health`,
+          {
+            method: 'GET',
+            headers: {
+              'ngrok-skip-browser-warning': 'true',
+            },
+            cache: 'no-store',
           },
-          cache: 'no-store',
-        });
+          8000
+        );
         const detected = this.isJsonResponse(res);
         this.backendApiDetected = detected;
         return detected;
@@ -301,12 +334,15 @@ class PostgresService {
     return this.syncState;
   }
 
-  public startAutoSync(intervalMs: number = 6000) {
+  public startAutoSync(intervalMs: number = 10000) {
     if (this.syncIntervalTimer) {
       clearInterval(this.syncIntervalTimer);
     }
     this.notifySyncState({ isAutoSyncEnabled: true });
     this.syncIntervalTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+        return;
+      }
       if (this.isSyncEnabled() && !this.syncState.isSyncing && hasStoredAuthToken()) {
         void this.pullAndSyncAllData(false);
       }
@@ -333,60 +369,79 @@ class PostgresService {
     if (!hasStoredAuthToken()) {
       return { success: false, error: 'Authentication required.' };
     }
-    if (this.syncState.isSyncing && !isUserInitiated) {
-      return { success: false, error: 'Sync already in progress.' };
+    if (!isUserInitiated && Date.now() < this.nextAllowedPollAt) {
+      return { success: false, error: 'Waiting for database backoff before retry.' };
+    }
+    if (this.inFlightPullPromise) {
+      return this.inFlightPullPromise;
     }
 
     this.notifySyncState({ isSyncing: true, lastSyncStatus: 'syncing' });
 
-    const res = await this.fetchAllDataFromPostgresDetailed();
-    if (!res.success || !res.data) {
-      const errMsg = res.error || 'Failed to retrieve live data from PostgreSQL database.';
-      this.notifySyncState({
-        isSyncing: false,
-        lastSyncStatus: 'error',
-        lastSyncMessage: errMsg,
-        dbError: errMsg,
-      });
-      return { success: false, error: errMsg, dbUnavailable: res.dbUnavailable };
-    }
+    const runPull = async () => {
+      try {
+        const res = await this.fetchAllDataFromPostgresDetailed();
+        if (!res.success || !res.data) {
+          this.consecutivePollFailures = Math.min(this.consecutivePollFailures + 1, 6);
+          const backoffMs = Math.min(60000, 5000 * Math.pow(2, this.consecutivePollFailures - 1));
+          this.nextAllowedPollAt = Date.now() + backoffMs;
+          const errMsg = res.error || 'Failed to retrieve live data from PostgreSQL database.';
+          this.notifySyncState({
+            isSyncing: false,
+            lastSyncStatus: 'error',
+            lastSyncMessage: errMsg,
+            dbError: errMsg,
+          });
+          return { success: false, error: errMsg, dbUnavailable: res.dbUnavailable };
+        }
 
-    const data = res.data;
-    // Unconditionally hydrate in-memory live store (even empty arrays [] so deletes persist)
-    this.dataHydrator?.(data);
+        this.consecutivePollFailures = 0;
+        this.nextAllowedPollAt = 0;
+        this.lastPullCompletedAt = Date.now();
 
-    const totalItems =
-      (data.users?.length || 0) +
-      (data.departments?.length || 0) +
-      (data.sections?.length || 0) +
-      (data.machines?.length || 0) +
-      (data.looms?.length || 0) +
-      (data.qualities?.length || 0) +
-      (data.standards?.length || 0) +
-      (data.inspections?.length || 0);
+        const data = res.data;
+        // Unconditionally hydrate in-memory live store (even empty arrays [] so deletes persist)
+        this.dataHydrator?.(data);
 
-    const nowStr = new Date().toLocaleTimeString();
-    this.notifySyncState({
-      isSyncing: false,
-      hasLoaded: true,
-      lastSyncTime: nowStr,
-      lastSyncStatus: 'success',
-      lastSyncMessage: `Live PostgreSQL synced (${data.inspections?.length || 0} inspections)`,
-      dbError: null,
-      itemsCount: {
-        inspections: data.inspections?.length || 0,
-        users: data.users?.length || 0,
-        departments: data.departments?.length || 0,
-        sections: data.sections?.length || 0,
-        machines: data.machines?.length || 0,
-        looms: data.looms?.length || 0,
-        qualities: data.qualities?.length || 0,
-        standards: data.standards?.length || 0,
-      },
-    });
+        const totalItems =
+          (data.users?.length || 0) +
+          (data.departments?.length || 0) +
+          (data.sections?.length || 0) +
+          (data.machines?.length || 0) +
+          (data.looms?.length || 0) +
+          (data.qualities?.length || 0) +
+          (data.standards?.length || 0) +
+          (data.inspections?.length || 0);
 
-    broadcastDataChange('postgres_poll');
-    return { success: true, totalItems };
+        const nowStr = new Date().toLocaleTimeString();
+        this.notifySyncState({
+          isSyncing: false,
+          hasLoaded: true,
+          lastSyncTime: nowStr,
+          lastSyncStatus: 'success',
+          lastSyncMessage: `Live PostgreSQL synced (${data.inspections?.length || 0} inspections)`,
+          dbError: null,
+          itemsCount: {
+            inspections: data.inspections?.length || 0,
+            users: data.users?.length || 0,
+            departments: data.departments?.length || 0,
+            sections: data.sections?.length || 0,
+            machines: data.machines?.length || 0,
+            looms: data.looms?.length || 0,
+            qualities: data.qualities?.length || 0,
+            standards: data.standards?.length || 0,
+          },
+        });
+
+        broadcastDataChange('postgres_poll');
+        return { success: true, totalItems };
+      } finally {
+        this.inFlightPullPromise = null;
+      }
+    };
+
+    this.inFlightPullPromise = runPull();
+    return this.inFlightPullPromise;
   }
 
   public async fetchAllDataFromPostgresDetailed(): Promise<{
@@ -404,11 +459,15 @@ class PostgresService {
     }
 
     try {
-      const res = await fetch(`${this.apiUrl}/api/all-data`, {
-        method: 'GET',
-        headers: this.getHeaders(),
-        cache: 'no-store',
-      });
+      const res = await this.fetchWithTimeout(
+        `${this.apiUrl}/api/all-data`,
+        {
+          method: 'GET',
+          headers: this.getHeaders(),
+          cache: 'no-store',
+        },
+        25000
+      );
 
       if (!this.isJsonResponse(res)) {
         this.backendApiDetected = false;
@@ -699,11 +758,15 @@ class PostgresService {
       return { ok: false, status: 0 };
     }
     try {
-      const res = await fetch(`${this.apiUrl}/api/auth/me`, {
-        method: 'GET',
-        headers: this.getHeaders(),
-        cache: 'no-store',
-      });
+      const res = await this.fetchWithTimeout(
+        `${this.apiUrl}/api/auth/me`,
+        {
+          method: 'GET',
+          headers: this.getHeaders(),
+          cache: 'no-store',
+        },
+        8000
+      );
       if (!this.isJsonResponse(res)) {
         return {
           ok: false,

@@ -41,9 +41,9 @@ export const LoginPage: React.FC = () => {
 
   if (isRestoringSession) {
     return (
-      <div className="min-h-screen bg-[#EFE6D2] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-10 h-10 border-4 border-[#4B5420] border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-sm font-bold text-[#3B2311]">Restoring SQC Session...</p>
+      <div className="min-h-screen bg-[#FFF8F6] flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-10 h-10 border-4 border-[#EA5551] border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-sm font-bold text-[#393334]">Restoring SQC Session...</p>
       </div>
     );
   }

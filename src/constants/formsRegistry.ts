@@ -1,7 +1,5 @@
 // Bally Jute Company Limited - Forms 1 to 36 Definitions
 
-import { number } from "motion";
-
 export interface FormFieldDef {
   key: string;
   label: string;
@@ -19,6 +17,7 @@ export interface ReadingColDef {
   label: string;
   type: 'text' | 'number' | 'select' | 'readonly';
   unit?: string;
+  defaultValue?: any;
   precision?: number;
   width?: string;
   options?: string[];
@@ -171,8 +170,6 @@ export function moistureCorrect(observedWeight: number, observedMR: number, stan
 }
 const sliverQuality1 = ['RUSIAN', 'UNCUT', 'JUNGLI', 'CUT', 'VICTOR', 'CANVAS', 'REJECTION', 'SN', 'N', 'GRP', 'S-TWINE', 'Gangarampur', 'Gajol','Raigang'];
 const sliverQuality = ['V/L','T BAG', '12 LBS', '16 LBS', 'SKG WEFT', '10 LBS', 'CUTTING', 'TOW', 'S-TWINE'];
-
-let form36dropdown = 'Weaving';
 const weavingCriteria = [
   'WARP BREAKAGE SINGLE',
   'WARP BREAKAGE MULTIPLE',
@@ -312,17 +309,23 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const cv = calcCV(tenacities);
       const std = Number(formData.standardTenacity) || 22.0;
 
-      let result:| 'V. Good' | 'Good' | 'Fairly Good' | 'Average' | 'Poor / Weak Mixed' = 'Poor / Weak Mixed';
+      let qualityGrade: 'V. Good' | 'Good' | 'Fairly Good' | 'Average' | 'Poor / Weak Mixed' = 'Poor / Weak Mixed';
+      let result: 'PASS' | 'WARNING' | 'FAIL' = 'FAIL';
       if (avg >= 27) {
-        result = 'V. Good';
+        qualityGrade = 'V. Good';
+        result = 'PASS';
       } else if (avg >= 23) {
-        result = 'Good';
+        qualityGrade = 'Good';
+        result = 'PASS';
       } else if (avg >= 20) {
-        result = 'Fairly Good';
+        qualityGrade = 'Fairly Good';
+        result = 'WARNING';
       } else if (avg > 16) {
-        result = 'Average';
+        qualityGrade = 'Average';
+        result = 'WARNING';
       } else {
-        result = 'Poor / Weak Mixed';
+        qualityGrade = 'Poor / Weak Mixed';
+        result = 'FAIL';
       }
 
       return {
@@ -331,6 +334,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
           avgTenacity: Number(avg.toFixed(2)),
           cvPercent: Number(cv.toFixed(2)),
           standardTenacity: std,
+          qualityGrade,
         },
         result,
       };
@@ -1123,7 +1127,6 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     calculate: (formData, rows) => {
       const testLen = Number(formData.standardTestLength) || 75;
       const stdMR = Number(formData.standardMR) || 30.0;
-      const obsMR = Number(formData.standardMR) || 29.5;
 
       rows.forEach(r => {
         const obsWt = Number(r.observedWt) || 0;
@@ -1131,15 +1134,17 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
           r.observedCountLbs = Number(((31.75 / testLen) * obsWt).toFixed(2));
         }
         const obsCount = Number(r.observedCountLbs) || 0;
-        if (obsCount > 0 && (100 + obsMR) > 0) {
-          r.convertedWt = Number(((obsCount * (100 + stdMR)) / (100 + r.observedMR)).toFixed(2));
+        const rowObsMR = Number(r.observedMR) || 0;
+        if (obsCount > 0 && 100 + rowObsMR > 0) {
+          r.convertedWt = Number(((obsCount * (100 + stdMR)) / (100 + rowObsMR)).toFixed(2));
         }
-        const nominalcount = Number(r.nominalCountLbs);
+        const nominalcount = Number(r.nominalCountLbs) || 0;
         const tolerance = nominalcount * 0.05;
         const minRange = nominalcount - tolerance;
         const maxRange = nominalcount + tolerance;
-        const convertedWt = Number(r.convertedWt);
-        const resultdata : 'PASS' | 'FAIL' = convertedWt >= minRange && convertedWt <= maxRange ? 'PASS' : 'FAIL';
+        const convertedWt = Number(r.convertedWt) || 0;
+        const resultdata: 'PASS' | 'FAIL' =
+          nominalcount > 0 && convertedWt >= minRange && convertedWt <= maxRange ? 'PASS' : 'FAIL';
         r.result = resultdata;
       });
       const obsmr = rows.map(r => Number(r.observedMR) || 0).filter(v => v > 0);
@@ -1208,7 +1213,6 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     calculate: (formData, rows) => {
       const testLen = Number(formData.standardTestLength) || 75;
       const stdMR = Number(formData.standardMR) || 30.0;
-      const obsMR = Number(formData.observedMR) || 29.5;
 
       rows.forEach(r => {
         const obsWt = Number(r.observedWt) || 0;
@@ -1216,8 +1220,9 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
           r.observedCountLbs = Number(((31.75 / testLen) * obsWt).toFixed(2));
         }
         const obsCount = Number(r.observedCountLbs) || 0;
-        if (obsCount > 0 && (100 + obsMR) > 0) {
-          r.convertedWeightYds = Number(((obsCount * (100 + stdMR)) / (100 + r.observedMoisture)).toFixed(2));
+        const rowObsMR = Number(r.observedMoisture) || 0;
+        if (obsCount > 0 && 100 + rowObsMR > 0) {
+          r.convertedWeightYds = Number(((obsCount * (100 + stdMR)) / (100 + rowObsMR)).toFixed(2));
         }
       });
 
@@ -1291,9 +1296,9 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const minTpi = tpitotal.length > 0 ? Math.min(...tpitotal) : 0;
       //cv percent Tpi
 
-      const avgqualityRatio =   ((Number(avgBreakingStrengthLbs)/Number(avgobservedCountLbs))*100).toFixed(2);
-      const maxqualityRatio = ((Number(maxbreakingSt)/Number(avgobservedCountLbs))*100).toFixed(2);
-      const minqualityRatio = ((Number(avgLowestBreakingStrengthLbs)/Number(avgobservedCountLbs))*100).toFixed(2);
+      const avgqualityRatio = avgobservedCountLbs > 0 ? Number(((avgBreakingStrengthLbs / avgobservedCountLbs) * 100).toFixed(2)) : 0;
+      const maxqualityRatio = avgobservedCountLbs > 0 ? Number(((maxbreakingSt / avgobservedCountLbs) * 100).toFixed(2)) : 0;
+      const minqualityRatio = avgobservedCountLbs > 0 ? Number(((avgLowestBreakingStrengthLbs / avgobservedCountLbs) * 100).toFixed(2)) : 0;
 
       
       const nominal = Number(formData.nominalCountLbs) || 8.0;
@@ -1327,9 +1332,9 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
           avgBreakingStrengthLbs:avgBreakingStrengthLbs.toFixed(2),
           breakingStrengthRange: minbreakingSt +' - '+maxbreakingSt,
           breakingStrengthCvPercent: cvPercentBreakingStrength,
-          avgQualityRatio: avgqualityRatio > 0 ? avgqualityRatio : 0,
-          minimumQualityRatioPercent:minqualityRatio > 0 ? minqualityRatio:0,
-          maxmumQualityRatioPercent:maxqualityRatio > 0 ? maxqualityRatio:0,
+          avgQualityRatio: avgqualityRatio > 0 ? avgqualityRatio.toFixed(2) : 0,
+          minimumQualityRatioPercent: minqualityRatio > 0 ? minqualityRatio.toFixed(2) : 0,
+          maxmumQualityRatioPercent: maxqualityRatio > 0 ? maxqualityRatio.toFixed(2) : 0,
           avgTpi:avgTpi.toFixed(2),
           tpiRange: minTpi +' - '+maxTpi,
           tpiCvPercent: cvPercentTpi,
@@ -1845,17 +1850,20 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const pctDefective = running > 0 ? (defectiveLooms / running) * 100 : 0;
       const maxPct = Number(formData.maxDefectivePct) || 3.0;
 
-      //const allmissingEnd = rows.map(r => Number(r.missingEnd)).filter(v => Number.isFinite(v) && v > 0);
-      const allmissingEnd = rows.reduce((sum, r) => {
-        const value = Number(r.missingEnd) || 0;
-        return sum + (value > 0 ? value : 0);
-      }, 0);
-      const allreadDentMark = rows.map(r => Number(r.readDentMark)).filter(v => Number.isFinite(v) && v > 0);
-      const allloopySelvedge = rows.map(r => Number(r.loopySelvedge)).filter(v => Number.isFinite(v) && v > 0);
-      const alldefectiveSelvedge = rows.map(r => Number(r.defectiveSelvedge)).filter(v => Number.isFinite(v) && v > 0);
-      const allpertialWeftMissing = rows.map(r => Number(r.pertialWeftMissing)).filter(v => Number.isFinite(v) && v > 0);
-      const allwrongDenting = rows.map(r => Number(r.wrongDenting)).filter(v => Number.isFinite(v) && v > 0);
-      const allweftMissing = rows.map(r => Number(r.weftMissing)).filter(v => Number.isFinite(v) && v > 0);
+      const sumCol = (key: string) =>
+        rows.reduce((sum, r) => {
+          const val = Number(r[key]) || 0;
+          return sum + (val > 0 ? val : 0);
+        }, 0);
+
+      const allmissingEnd = sumCol('missingEnd');
+      const allreadDentMark = sumCol('readDentMark');
+      const allloopySelvedge = sumCol('loopySelvedge');
+      const alldefectiveSelvedge = sumCol('defectiveSelvedge');
+      const allpertialWeftMissing = sumCol('pertialWeftMissing');
+      const allwrongDenting = sumCol('wrongDenting');
+      const allweftMissing = sumCol('weftMissing');
+      const loomCount = Number(formData.loomno) || 0;
 
       let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
       if (pctDefective > maxPct * 1.5) result = 'FAIL';
@@ -1863,13 +1871,13 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
 
       return {
         metrics: {
-          missingEndPercent: allmissingEnd > 0 && formData.loomno > 0  ?(Number(allmissingEnd)/Number(formData.loomno)).toFixed(2):0,
-          readDentMarkPercent: allreadDentMark > 0 && formData.loomno > 0 ?(Number(allreadDentMark)/Number(formData.loomno)).toFixed(2):0,
-          loopyselvedgePercent: allloopySelvedge > 0 && formData.loomno > 0 ?(Number(allloopySelvedge)/Number(formData.loomno)).toFixed(2):0,
-          defectiveSelvedgePercent: alldefectiveSelvedge > 0 && formData.loomno > 0 ?(Number(alldefectiveSelvedge)/Number(formData.loomno)).toFixed(2):0,
-          pertialWeftMissingPercent:allpertialWeftMissing > 0 && formData.loomno > 0 ?(Number(allpertialWeftMissing)/Number(formData.loomno)).toFixed(2):0,
-          wrongDentingPercent:allwrongDenting > 0 && formData.loomno > 0 ?(Number(allwrongDenting)/Number(formData.loomno)).toFixed(2):0,
-          weftMissingPercent:allweftMissing > 0 && formData.loomno > 0 ?(Number(allweftMissing)/Number(formData.loomno)).toFixed(2):0,
+          missingEndPercent: allmissingEnd > 0 && loomCount > 0 ? (allmissingEnd / loomCount).toFixed(2) : 0,
+          readDentMarkPercent: allreadDentMark > 0 && loomCount > 0 ? (allreadDentMark / loomCount).toFixed(2) : 0,
+          loopyselvedgePercent: allloopySelvedge > 0 && loomCount > 0 ? (allloopySelvedge / loomCount).toFixed(2) : 0,
+          defectiveSelvedgePercent: alldefectiveSelvedge > 0 && loomCount > 0 ? (alldefectiveSelvedge / loomCount).toFixed(2) : 0,
+          pertialWeftMissingPercent: allpertialWeftMissing > 0 && loomCount > 0 ? (allpertialWeftMissing / loomCount).toFixed(2) : 0,
+          wrongDentingPercent: allwrongDenting > 0 && loomCount > 0 ? (allwrongDenting / loomCount).toFixed(2) : 0,
+          weftMissingPercent: allweftMissing > 0 && loomCount > 0 ? (allweftMissing / loomCount).toFixed(2) : 0,
         },
         result,
       };
@@ -2055,7 +2063,12 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
 
         r.avgMois = values.length > 0 ? Number((values.reduce((sum, v) => sum + v, 0) / values.length).toFixed(2)) : '';
         r.observedGsm = r.observedCutWeight> 0 && r.observedLength > 0 && formData.standardWdith> 0  ? ((Number(r.observedCutWeight)*1000)/(Number(r.observedLength)*((Number(formData.standardWdith)/100)))).toFixed(2) : '';
-        r.convertedGsm = r.observedGsm> 0 && r.avgMois > 0 ? ((r.observedGsm*(100+Number(formData.standardMoisture)))/(100+Number(r.avgMois))).toFixed(2) : '';
+        const obsGsm = Number(r.observedGsm) || 0;
+        const avgMois = Number(r.avgMois) || 0;
+        const stdMois = Number(formData.standardMoisture) || 0;
+        r.convertedGsm = obsGsm > 0 && avgMois > 0 && 100 + avgMois > 0
+          ? ((obsGsm * (100 + stdMois)) / (100 + avgMois)).toFixed(2)
+          : '';
         r.observedHYlt = r.observedGsm> 0 && formData.standardGsm > 0 ? (((Number(r.observedGsm)-Number(formData.standardGsm))*100)/Number(r.observedGsm)).toFixed(2): '';
         r.convertedHYlt = r.convertedGsm> 0 && formData.standardGsm > 0 ? (((Number(r.convertedGsm) - Number(formData.standardGsm))*100)/Number(r.convertedGsm)).toFixed(2): '';
       });
@@ -2505,10 +2518,16 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const dev = nom > 0 ? ((avg - nom) / nom) * 100 : 0;
       const defectCount = rows.filter(r => (r.hemDefect && r.hemDefect !== 'None') || (r.printQuality && r.printQuality !== 'Clear')).length;
 
-      let result: 'PASS' | 'FAIL' = formData.status === 'accepted' ? 'PASS' : 'FAIL';
+      const statusNorm = String(formData.status || 'Accepted').trim().toLowerCase();
+      let result: 'PASS' | 'FAIL' = statusNorm === 'accepted' ? 'PASS' : 'FAIL';
 
       rows.forEach(r => {
-        r.observedCorrectedBagWt = r.observedBagWt > 0 ? ((Number(r.observedBagWt)*(100+Number(formData.standardMoisture)))/(100+Number(r.observedMoisture))).toFixed(2) : '';
+        const obsWt = Number(r.observedBagWt) || 0;
+        const obsMois = Number(r.observedMoisture) || 0;
+        const stdMois = Number(formData.standardMoisture) || 0;
+        r.observedCorrectedBagWt = obsWt > 0 && 100 + obsMois > 0
+          ? ((obsWt * (100 + stdMois)) / (100 + obsMois)).toFixed(2)
+          : '';
       });
       const totaldatarow = rows.map(r => Number(r.observedLength) || 0).filter(v => v > 0);
     
@@ -2528,7 +2547,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
         'observedCorrectedBagWt'
       ];
 
-      const columnAverages = {};
+      const columnAverages: Record<string, number> = {};
 
       columnKeys.forEach(key => {
         const values = rows
@@ -3272,7 +3291,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'speedUnit', label: 'Unit', type: 'select', options: ['RPM', 'PPM', 'FPM (f/min)','MPM(m/min)'] },
       { key: 'standardSpeed', label: 'Standard Speed', type: 'number', precision: 2 },
       { key: 'observedSpeed', label: 'Observed Speed', type: 'number', precision: 2 },
-      { key: 'observedSpeed', label: 'Remarks', type: 'select', options: ['Action Taken', 'Rectification'] },
+      { key: 'remarks', label: 'Remarks', type: 'select', options: ['Action Taken', 'Rectification'] },
     ],
     calculate: (formData, rows) => {
       let failCount = 0;
@@ -3332,7 +3351,6 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     calculate: (formData, rows) => {
       const shiftMin = Number(formData.totalShiftDurationMin) || 480;
       const targetEff = Number(formData.targetEfficiencyPct) || 85.0;
-      form36dropdown = formData.studyZone
       const effList: number[] = [];
       let totalLossSum = 0;
 

@@ -171,7 +171,9 @@ const handleEnterAsTabUpDown = (
 
     // Get all rows in the same table
     const table = current.closest('table');
-    const rows = Array.from(table?.querySelectorAll('tbody tr') || []);
+    const rows: HTMLTableRowElement[] = table
+      ? Array.from(table.querySelectorAll<HTMLTableRowElement>('tbody tr'))
+      : [];
 
     const currentRowIndex = rows.indexOf(currentRow);
 
@@ -185,7 +187,11 @@ const handleEnterAsTabUpDown = (
         'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
       );
 
-      if (nextField && !nextField.readOnly && nextField.offsetParent !== null) {
+      if (
+        nextField &&
+        !('readOnly' in nextField && nextField.readOnly) &&
+        nextField.offsetParent !== null
+      ) {
         nextField.focus();
 
         if (
@@ -216,7 +222,7 @@ const handleEnterAsTabUpDown = (
   ).filter(
     field =>
       field.tabIndex !== -1 &&
-      !field.readOnly &&
+      !('readOnly' in field && field.readOnly) &&
       field.offsetParent !== null
   );
 
@@ -258,7 +264,7 @@ const handleEnterAsTab = (
   ).filter(
     field =>
       field.tabIndex !== -1 &&
-      !field.readOnly &&
+      !('readOnly' in field && field.readOnly) &&
       field.offsetParent !== null
   );
 
@@ -454,16 +460,16 @@ const handleEnterAsTab = (
     });
   }, [formLogs, logSearch, onlyMyEntries, currentUser.id, currentUser.displayName]);
 
-  const handleConfirmDeleteLog = () => {
+  const handleConfirmDeleteLog = async () => {
     if (!deleteLogTarget) return;
     const removedId = deleteLogTarget.id;
     const removedNo = deleteLogTarget.inspectionNo;
-    const removed = dataService.deleteInspection(removedId, currentUser);
+    const removed = await dataService.deleteInspection(removedId, currentUser);
     setDeleteLogTarget(null);
     if (inspectingLogRecord?.id === removedId) {
       setInspectingLogRecord(null);
     }
-    if (removed) {
+    if (removed.success) {
       setSaveFeedback({
         type: 'success',
         title: 'Entry Deleted',
@@ -472,6 +478,12 @@ const handleEnterAsTab = (
       if (id === removedId) {
         navigate(`/new-inspection?form=${encodeURIComponent(formMeta.code)}`, { replace: true });
       }
+    } else {
+      setSaveFeedback({
+        type: 'error',
+        title: 'Delete Failed',
+        message: removed.message || `Could not delete ${removedNo}.`,
+      });
     }
   };
 
@@ -749,7 +761,9 @@ const handleEnterAsTab = (
         sampleNo: i
       };
       meta.columns.forEach(c => {
-        if (c.type === 'select' && c.options && c.options.length > 0) {
+        if (c.defaultValue !== undefined) {
+          row[c.key] = c.defaultValue;
+        } else if (c.type === 'select' && c.options && c.options.length > 0) {
           row[c.key] = c.options[0];
         } else if (c.type === 'readonly') {
           row[c.key] = row[c.key] ?? i;
@@ -802,7 +816,7 @@ const handleEnterAsTab = (
 
   const isApproved = existingRecord?.status === 'Approved';
   const isSubmitted = existingRecord?.status === 'Submitted';
-  const canEditRole = hasPermission('CREATE') || hasPermission('EDIT');
+  const canEditRole = hasPermission('CREATE') || hasPermission('EDIT_DRAFT');
   const isReadOnly =
     !canEditRole ||
     isApproved ||
@@ -820,7 +834,9 @@ const handleEnterAsTab = (
       sampleNo: newIdx,
     };
     formMeta.columns.forEach(c => {
-      if (c.type === 'select' && c.options && c.options.length > 0) {
+      if (c.defaultValue !== undefined) {
+        row[c.key] = c.defaultValue;
+      } else if (c.type === 'select' && c.options && c.options.length > 0) {
         row[c.key] = c.options[0];
       } else if (c.type === 'readonly') {
         row[c.key] = row[c.key] ?? newIdx;

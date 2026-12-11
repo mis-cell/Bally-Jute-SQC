@@ -129,6 +129,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const lastActivityTouchRef = useRef<number>(0);
   const lastTokenRefreshRef = useRef<number>(Date.now());
+  const currentUserRef = useRef<UserProfile>(currentUser);
+  currentUserRef.current = currentUser;
 
   const performForcedSignOut = useCallback(() => {
     authService.logout();
@@ -142,8 +144,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const autoLockSession = useCallback(() => {
     const activeUser =
-      currentUser && currentUser.id !== 'guest'
-        ? currentUser
+      currentUserRef.current && currentUserRef.current.id !== 'guest'
+        ? currentUserRef.current
         : authService.getCurrentUser();
     const lockInfo = authService.lockSession(activeUser);
     dataService.clearAllCaches();
@@ -158,11 +160,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsSessionLocked(false);
       setSessionExpiredNotice(true);
     }
-  }, [currentUser]);
+  }, []);
 
   const applyMaintenanceStatus = useCallback(
     (next: MaintenanceStatus, isAuthNow: boolean, activeUser: UserProfile) => {
-      setMaintenanceStatus(next);
+      setMaintenanceStatus(prev =>
+        prev.enabled === next.enabled &&
+        prev.message === next.message &&
+        prev.activatedBy === next.activatedBy &&
+        prev.activatedAt === next.activatedAt &&
+        prev.dbUnavailable === next.dbUnavailable &&
+        prev.error === next.error
+          ? prev
+          : next
+      );
       if (next.enabled) {
         if (isAuthNow && !isAdminRole(activeUser?.role)) {
           performForcedSignOut();
@@ -185,14 +196,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [maintenanceStatus.enabled, isAuthenticated, currentUser?.role, performForcedSignOut]);
 
+  const isAuthRef = useRef(isAuthenticated);
+  isAuthRef.current = isAuthenticated;
+  const isLockedRef = useRef(isSessionLocked);
+  isLockedRef.current = isSessionLocked;
+
   const refreshMaintenanceStatus = useCallback(async (): Promise<MaintenanceStatus> => {
     const latest = await maintenanceService.fetchStatus();
-    applyMaintenanceStatus(latest, isAuthenticated, currentUser);
+    applyMaintenanceStatus(latest, isAuthRef.current, currentUserRef.current);
     return latest;
-  }, [applyMaintenanceStatus, isAuthenticated, currentUser]);
+  }, [applyMaintenanceStatus]);
 
   const refreshUsers = useCallback(async () => {
-    if (!isAuthenticated || !isAdminRole(currentUser?.role)) {
+    if (!isAuthRef.current || !isAdminRole(currentUserRef.current?.role)) {
       setAllUsers([]);
       return;
     }
@@ -204,10 +220,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
     setAllUsers(dataService.getUsers());
-  }, [isAuthenticated, currentUser?.role]);
+  }, []);
 
   const refreshSession = useCallback(async () => {
-    if (!isAuthenticated) return;
+    if (!isAuthRef.current) return;
     if (authService.isSessionExpired()) {
       autoLockSession();
       return;
@@ -216,7 +232,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (res.ok && res.user) {
       const safeUser = authService.setAuthenticatedUser(res.user);
       if (safeUser) {
-        setCurrentUser(safeUser);
+        setCurrentUser(prev => {
+          try {
+            if (JSON.stringify(prev) === JSON.stringify(safeUser)) return prev;
+          } catch {
+            // fall through
+          }
+          return safeUser;
+        });
       } else {
         performForcedSignOut();
       }
@@ -224,7 +247,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         applyMaintenanceStatus(res.maintenanceMode, true, (safeUser || res.user) as UserProfile);
       }
     }
-  }, [isAuthenticated, applyMaintenanceStatus, autoLockSession, performForcedSignOut]);
+  }, [applyMaintenanceStatus, autoLockSession, performForcedSignOut]);
 
   // Restore session on browser reload/refresh if token exists & 15-min session has not timed out
   useEffect(() => {
@@ -377,14 +400,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Poll Maintenance Mode + listen for auth invalidation (401/revoked tokens) & multi-tab sync
   useEffect(() => {
-    refreshMaintenanceStatus();
+    let lastWakeCheckAt = 0;
+    void refreshMaintenanceStatus();
 
     const timer = setInterval(() => {
-      refreshMaintenanceStatus();
-      if (isAuthenticated && !isSessionLocked) {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+        return;
+      }
+      void refreshMaintenanceStatus();
+      if (isAuthRef.current && !isLockedRef.current) {
         void refreshSession();
       }
-    }, 6000);
+    }, 15000);
 
     const onForcedLogout = (e: Event) => {
       const detail = (e as CustomEvent)?.detail;
@@ -393,7 +420,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         enabled: true,
         message: detail?.message || DEFAULT_MAINTENANCE_MESSAGE,
       };
-      if (isAuthenticated && !isAdminRole(currentUser?.role)) {
+      if (isAuthRef.current && !isAdminRole(currentUserRef.current?.role)) {
         performForcedSignOut();
       }
       setMaintenanceStatus(nextStatus);
@@ -402,19 +429,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const onAuthInvalidated = () => {
-      if (isSessionLocked) return;
+      if (isLockedRef.current) return;
       performForcedSignOut();
     };
 
     const onMaintenanceChanged = (e: Event) => {
       const detail = (e as CustomEvent)?.detail as MaintenanceStatus | undefined;
       const next = detail || maintenanceService.getCached();
-      applyMaintenanceStatus(next, isAuthenticated, currentUser);
+      applyMaintenanceStatus(next, isAuthRef.current, currentUserRef.current);
     };
 
     const onStorage = (e: StorageEvent) => {
       if (e.key === 'bj_sqc_maintenance_mode') {
-        applyMaintenanceStatus(maintenanceService.getCached(), isAuthenticated, currentUser);
+        applyMaintenanceStatus(maintenanceService.getCached(), isAuthRef.current, currentUserRef.current);
       }
       if (e.key === SESSION_LOCKED_USER_KEY) {
         const nextLocked = authService.getLockedUser();
@@ -430,9 +457,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
       if (e.key === 'sqc_auth_token') {
-        if (!e.newValue && isAuthenticated && !authService.getLockedUser()) {
+        if (!e.newValue && isAuthRef.current && !authService.getLockedUser()) {
           performForcedSignOut();
-        } else if (e.newValue && (!isAuthenticated || isSessionLocked) && !authService.getLockedUser()) {
+        } else if (e.newValue && (!isAuthRef.current || isLockedRef.current) && !authService.getLockedUser()) {
           void postgresService.fetchCurrentSessionUser().then(res => {
             if (res.ok && res.user) {
               const safeUser = authService.setAuthenticatedUser(res.user);
@@ -452,8 +479,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const onFocusOrVisible = () => {
       if (document.visibilityState === 'visible') {
+        const now = Date.now();
+        if (now - lastWakeCheckAt < 10000) return;
+        lastWakeCheckAt = now;
         void refreshMaintenanceStatus();
-        if (isAuthenticated && !isSessionLocked) {
+        if (isAuthRef.current && !isLockedRef.current) {
           void refreshSession();
         }
       }
@@ -475,15 +505,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       window.removeEventListener('focus', onFocusOrVisible);
       document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
-  }, [
-    refreshMaintenanceStatus,
-    refreshSession,
-    applyMaintenanceStatus,
-    performForcedSignOut,
-    isAuthenticated,
-    isSessionLocked,
-    currentUser,
-  ]);
+  }, [refreshMaintenanceStatus, refreshSession, applyMaintenanceStatus, performForcedSignOut]);
 
   // Listen to data sync events
   useEffect(() => {

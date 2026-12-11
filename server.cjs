@@ -31,21 +31,26 @@ app.use(cors({
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
-// 2. PostgreSQL Connection Pool
+// 2. PostgreSQL Connection Pool (bounded so shared PostgreSQL serves other apps reliably)
 const pool = new Pool({
   host: DB_HOST,
   port: parseInt(process.env.PGPORT || process.env.LOCAL_DB_PORT || process.env.DB_PORT || '5432', 10),
   database: DB_NAME,
   user: process.env.PGUSER || process.env.LOCAL_DB_USER || process.env.DB_USER || 'postgres',
   password: process.env.PGPASSWORD || process.env.LOCAL_DB_PASSWORD || process.env.DB_PASSWORD || 'postgres',
-  max: 20,
+  max: parseInt(process.env.DB_POOL_MAX || '10', 10),
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
+  statement_timeout: parseInt(process.env.DB_STATEMENT_TIMEOUT || '15000', 10),
+  query_timeout: parseInt(process.env.DB_QUERY_TIMEOUT || '15000', 10),
 });
 
 let isDatabaseConnected = false;
+let schemaInitialized = false;
 let lastDbError = 'PostgreSQL connection pending initialization.';
 let initPromise = null;
+let lastInitAttemptAt = 0;
+const INIT_RETRY_COOLDOWN_MS = 10000;
 
 pool.on('error', (err) => {
   isDatabaseConnected = false;
@@ -532,10 +537,18 @@ function normalizeInspectionPayload(raw = {}) {
 
 // 6. Database Schema Auto-Initialization & Self-Healing
 async function initDatabase() {
+  let client = null;
   try {
-    const client = await pool.connect();
+    client = await pool.connect();
     isDatabaseConnected = true;
     console.log(`📦 Connected to PostgreSQL database "${DB_NAME}" on host "${DB_HOST}"`);
+
+    // Fast path: if schema DDL already verified during this process lifetime, just verify connectivity
+    if (schemaInitialized) {
+      await client.query('SELECT 1');
+      lastDbError = '';
+      return;
+    }
 
     await client.query(`
       CREATE TABLE IF NOT EXISTS users (
@@ -972,18 +985,29 @@ async function initDatabase() {
       `);
     }
 
-    client.release();
+    schemaInitialized = true;
     lastDbError = '';
     console.log('✅ SQC database tables and all 38 form tables verified & upgraded successfully.');
   } catch (err) {
     isDatabaseConnected = false;
     lastDbError = err.message || 'Failed to connect to PostgreSQL.';
     console.error('❌ PostgreSQL Connection Error:', lastDbError);
+  } finally {
+    if (client) {
+      try {
+        client.release();
+      } catch (_) {}
+    }
   }
 }
 
-async function initDatabaseOnce() {
+async function initDatabaseOnce(force = false) {
   if (initPromise) return initPromise;
+  const now = Date.now();
+  if (!force && !isDatabaseConnected && lastInitAttemptAt > 0 && now - lastInitAttemptAt < INIT_RETRY_COOLDOWN_MS) {
+    return;
+  }
+  lastInitAttemptAt = now;
   initPromise = initDatabase().finally(() => {
     initPromise = null;
   });
@@ -3179,12 +3203,54 @@ if (fs.existsSync(distPath)) {
   });
 }
 
-// 14. Start Server
-app.listen(PORT, '0.0.0.0', () => {
+// 14. Start Server & Graceful Shutdown
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log('==================================================================');
   console.log(`🚀 SQC Management System running on http://0.0.0.0:${PORT}`);
   console.log(`🖥️  Host Server : ${DB_HOST}`);
   console.log(`📦 Database    : "${DB_NAME}"`);
   console.log(`🌐 Public Port : ${PORT}`);
   console.log('==================================================================');
+});
+
+server.on('error', (err) => {
+  if (err && err.code === 'EADDRINUSE') {
+    console.error(`❌ Port ${PORT} is already in use by another process. Change PORT in .env so SQC does not conflict with other applications.`);
+  } else {
+    console.error('❌ HTTP Server Error:', err);
+  }
+  process.exit(1);
+});
+
+let isShuttingDown = false;
+async function gracefulShutdown(signal) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`\n🛑 Received ${signal}. Shutting down SQC server cleanly...`);
+  const forceExitTimer = setTimeout(() => {
+    console.warn('⚠️ Forced shutdown after timeout.');
+    process.exit(1);
+  }, 5000);
+  forceExitTimer.unref();
+
+  server.close(async () => {
+    try {
+      await pool.end();
+      console.log('✅ PostgreSQL pool closed cleanly.');
+    } catch (e) {
+      console.error('⚠️ Error closing PostgreSQL pool:', e?.message || e);
+    }
+    clearTimeout(forceExitTimer);
+    process.exit(0);
+  });
+}
+
+process.on('SIGINT', () => void gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => void gracefulShutdown('SIGTERM'));
+process.on('unhandledRejection', (reason) => {
+  console.error('❌ Unhandled Promise Rejection:', reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('❌ Uncaught Exception:', err);
+  void gracefulShutdown('uncaughtException');
 });
