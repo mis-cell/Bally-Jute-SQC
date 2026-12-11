@@ -1324,17 +1324,17 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
 
       return {
         metrics: {
-          avgObsWt: avgObservedWt,
-          avgMR: avgobservedMoisture,
+          avgObsWt: avgObservedWt.toFixed(2),
+          avgMR: avgobservedMoisture.toFixed(2),
           avgConvertedWt: Number(avgConvertedWeightYds.toFixed(2)),
           convertedWtRange: minConvertedWt +' - '+maxConvertedWt,
           convertedWtCvPercent: cvPercentConvertedWeight.toFixed(2),
           avgBreakingStrengthLbs:avgBreakingStrengthLbs.toFixed(2),
           breakingStrengthRange: minbreakingSt +' - '+maxbreakingSt,
-          breakingStrengthCvPercent: cvPercentBreakingStrength,
-          avgQualityRatio: avgqualityRatio > 0 ? avgqualityRatio.toFixed(2) : 0,
-          minimumQualityRatioPercent: minqualityRatio > 0 ? minqualityRatio.toFixed(2) : 0,
-          maxmumQualityRatioPercent: maxqualityRatio > 0 ? maxqualityRatio.toFixed(2) : 0,
+          breakingStrengthCvPercent: cvPercentBreakingStrength.toFixed(2),
+          avgQualityRatio: avgqualityRatio > 0 ? avgqualityRatio : 0,
+          minimumQualityRatioPercent:minqualityRatio > 0 ? minqualityRatio:0,
+          maxmumQualityRatioPercent:maxqualityRatio > 0 ? maxqualityRatio:0,
           avgTpi:avgTpi.toFixed(2),
           tpiRange: minTpi +' - '+maxTpi,
           tpiCvPercent: cvPercentTpi,

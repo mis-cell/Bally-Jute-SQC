@@ -5985,22 +5985,6 @@ const handlePrint = () => {
 
           return [
             {
-              label: 'Avg MR',
-              value: getMetric(sm, [
-                'avgMR',
-                'avgMr',
-                'averageMR',
-              ]),
-            },
-            {
-              label: 'Avg TPI',
-              value: getMetric(sm, [
-                'avgTpi',
-                'avgTPI',
-                'averageTpi',
-              ]),
-            },
-            {
               label: 'Avg Obs Wt',
               value: getMetric(sm, [
                 'avgObsWt',
@@ -6009,17 +5993,11 @@ const handlePrint = () => {
               ]),
             },
             {
-              label: 'TPI Range',
+              label: 'Avg MR',
               value: getMetric(sm, [
-                'tpiRange',
-              ]),
-            },
-            {
-              label: 'TPI CV Percent',
-              value: getMetric(sm, [
-                'tpiCvPercent',
-                'tpiCVPercent',
-                'tpiCv',
+                'avgMR',
+                'avgMr',
+                'averageMR',
               ]),
             },
             {
@@ -6027,13 +6005,6 @@ const handlePrint = () => {
               value: getMetric(sm, [
                 'avgConvertedWt',
                 'averageConvertedWt',
-              ]),
-            },
-            {
-              label: 'Avg Quality Ratio',
-              value: getMetric(sm, [
-                'avgQualityRatio',
-                'averageQualityRatio',
               ]),
             },
             {
@@ -6052,10 +6023,10 @@ const handlePrint = () => {
               ]),
             },
             {
-              label: 'Breaking Strength Range',
+              label: 'Avg Quality Ratio',
               value: getMetric(sm, [
-                'breakingStrengthRange',
-                'breakingStrRange',
+                'avgQualityRatio',
+                'averageQualityRatio',
               ]),
             },
             {
@@ -6075,12 +6046,10 @@ const handlePrint = () => {
               ]),
             },
             {
-              label: 'Maximum Quality Ratio Percent',
+              label: 'Breaking Strength Range',
               value: getMetric(sm, [
-                'maxmumQualityRatioPercent',
-                'maximumQualityRatioPercent',
-                'maxQualityRatioPercent',
-                'maxQualityRatio',
+                'breakingStrengthRange',
+                'breakingStrRange',
               ]),
             },
             {
@@ -6091,6 +6060,37 @@ const handlePrint = () => {
                 'minQualityRatio',
               ]),
             },
+            {
+              label: 'Maximum Quality Ratio Percent',
+              value: getMetric(sm, [
+                'maxmumQualityRatioPercent',
+                'maximumQualityRatioPercent',
+                'maxQualityRatioPercent',
+                'maxQualityRatio',
+              ]),
+            },
+            {
+              label: 'Avg TPI',
+              value: getMetric(sm, [
+                'avgTpi',
+                'avgTPI',
+                'averageTpi',
+              ]),
+            },
+            {
+              label: 'TPI CV Percent',
+              value: getMetric(sm, [
+                'tpiCvPercent',
+                'tpiCVPercent',
+                'tpiCv',
+              ]),
+            },
+            {
+              label: 'TPI Range',
+              value: getMetric(sm, [
+                'tpiRange',
+              ]),
+            }
           ];
         };
 
@@ -9084,6 +9084,22 @@ const handlePrint = () => {
 
           return [
             {
+              label: 'Total Major Fault',
+              value: getMetric(sm, ['totalMajorFault']),
+            },
+            {
+              label: 'Major Fault / 100m',
+              value: getMetric(sm, ['totalMajorFault100m']),
+            },
+            {
+              label: 'Total Minor Fault',
+              value: getMetric(sm, ['totalMinorFault']),
+            },
+            {
+              label: 'Minor Fault / 100m',
+              value: getMetric(sm, ['totalMinorFault100m']),
+            },
+            {
               label: 'Total Fault',
               value: getMetric(sm, ['totalFault']),
             },
@@ -9091,24 +9107,8 @@ const handlePrint = () => {
               label: 'Total Fault / 100m',
               value: getMetric(sm, ['totalFault100m']),
             },
-            {
-              label: 'Total Major Fault',
-              value: getMetric(sm, ['totalMajorFault']),
-            },
-            {
-              label: 'Total Minor Fault',
-              value: getMetric(sm, ['totalMinorFault']),
-            },
-            {
-              label: 'Major Fault / 100m',
-              value: getMetric(sm, ['totalMajorFault100m']),
-            },
-            {
-              label: 'Minor Fault / 100m',
-              value: getMetric(sm, ['totalMinorFault100m']),
-            },
           ];
-        };
+      };
 
         // --------------------------------------------------
         // SAMPLE INFORMATION COLUMNS
@@ -12864,646 +12864,822 @@ const handlePrint = () => {
         `;
       }
       // FORM-25: SHIFT-WISE REPORT
-      if (formCode === 'FORM-25') {
-
-        const firstRecord = records[0];
-        const reportDate = firstRecord?.inspectionDate || '';
-
-        const formatValue = (value: any) => {
-          if (
-            value === null ||
-            value === undefined ||
-            value === ''
-          ) {
-            return '-';
-          }
-
-          return escapeHtml(value);
-        };
-
-        const toNumber = (value: any): number => {
-          if (
-            value === null ||
-            value === undefined ||
-            value === ''
-          ) {
-            return NaN;
-          }
-
-          const number = Number(value);
-
-          return Number.isFinite(number) ? number : NaN;
-        };
-
-        const calculateAverage = (
-          values: any[],
-          decimals = 2
-        ) => {
-          const validValues = values
-            .map(toNumber)
-            .filter(value => Number.isFinite(value));
-
-          if (!validValues.length) return '-';
-
-          return (
-            validValues.reduce((sum, value) => sum + value, 0) /
-            validValues.length
-          ).toFixed(decimals);
-        };
-
-        // Group records by shift
-        const shiftGroups = records.reduce((acc, item) => {
-
-          const shiftId = item.shiftId || 'Unassigned';
-
-          if (!acc[shiftId]) {
-            acc[shiftId] = [];
-          }
-
-          acc[shiftId].push(item);
-
-          return acc;
-
-        }, {} as Record<string, typeof records>);
-
-        // Report title
-        const displayFormTitle = formTitle
-          .replace(/^Press\s*[–-]\s*/i, '')
-          .trim();
-
-        return `
-
-          <style>
-
-            /* ==========================================
-              FORM-25 REPORT
-              A4 LANDSCAPE PRINT
-              ========================================== */
-
-            .form25-report {
-              width: 100%;
-              box-sizing: border-box;
-              font-family: Arial, Helvetica, sans-serif;
-              color: #000;
-            }
-
-            /* REPORT TITLE */
-
-            .form25-report h2 {
-              text-align: center;
-              font-size: 21px;
-              font-weight: 900;
-              margin: 0 0 8px;
-              color: #000;
-            }
-
-            /* DATE */
-
-            .form25-report .form25-date {
-              text-align: center;
-              font-size: 16px;
-              font-weight: 900;
-              margin: 0 0 13px;
-              color: #000;
-            }
-
-            /* SHIFT SECTION */
-
-            .form25-report .shift-section {
-              width: 100%;
-              margin-bottom: 18px;
-            }
-
-            /* SHIFT HEADING */
-
-            .form25-report .shift-heading {
-              font-size: 17px;
-              font-weight: 900;
-              margin: 10px 0 7px;
-              color: #000;
-            }
-
-            /* TABLE */
-
-            .form25-report table {
-              width: 100%;
-              border-collapse: collapse;
-              table-layout: fixed;
-              font-size: 13px;
-            }
-
-            .form25-report thead {
-              display: table-header-group;
-            }
-
-            .form25-report tr {
-              page-break-inside: avoid;
-              break-inside: avoid;
-            }
-
-            /* TABLE CELLS */
-
-            .form25-report th,
-            .form25-report td {
-              border: 1.5px solid #000;
-              padding: 9px 5px;
-              text-align: center;
-              vertical-align: middle;
-              box-sizing: border-box;
-              color: #000;
-              line-height: 1.35;
-            }
-
-            /* TABLE HEADER */
-
-            .form25-report th {
-              font-size: 13px;
-              font-weight: 900;
-              background: #eaeaea;
-              white-space: normal;
-              overflow-wrap: anywhere;
-              word-break: normal;
-              line-height: 1.35;
-            }
-
-            /* TABLE DATA */
-
-            .form25-report td {
-              font-size: 13px;
-              font-weight: 800;
-              white-space: normal;
-              overflow-wrap: anywhere;
-              word-break: normal;
-              line-height: 1.35;
-            }
-
-            /* QUALITY COLUMN */
-
-            .form25-report th:first-child,
-            .form25-report td:first-child {
-              width: 24%;
-              text-align: left;
-              font-weight: 900;
-              padding-left: 8px;
-            }
-
-            /* AVERAGE ROW */
-
-            .form25-report .average-row {
-              background: #eaeaea;
-              border-top: 2px solid #000;
-            }
-
-            .form25-report .average-row td {
-              font-size: 13px;
-              font-weight: 900;
-              color: #000;
-            }
-
-            .form25-report .average-label {
-              text-align: left !important;
-              font-weight: 900;
-            }
-
-            /* RESULT SUMMARY */
-
-            .form25-report .total {
-              text-align: right;
-              font-size: 14px;
-              font-weight: 900;
-              margin: 8px 0 0;
-              color: #000;
-            }
-
-            /* ==========================================
-              PRINT SETTINGS
-              ========================================== */
-
-            @media print {
-
-              @page {
-                size: A4 landscape;
-                margin: 7mm;
-              }
-
-              .form25-report {
-                width: 100% !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                font-family: Arial, Helvetica, sans-serif !important;
-                color: #000 !important;
-              }
-
-              /* TITLE */
-
-              .form25-report h2 {
-                font-size: 20px !important;
-                font-weight: 900 !important;
-                margin: 0 0 7px !important;
-                color: #000 !important;
-              }
-
-              /* DATE */
-
-              .form25-report .form25-date {
-                font-size: 15px !important;
-                font-weight: 900 !important;
-                margin: 0 0 10px !important;
-              }
-
-              /* SHIFT */
-
-              .form25-report .shift-heading {
-                font-size: 16px !important;
-                font-weight: 900 !important;
-                margin: 8px 0 6px !important;
-                page-break-after: avoid !important;
-                break-after: avoid !important;
-              }
-
-              .form25-report .shift-section {
-                margin-bottom: 14px !important;
-              }
-
-              /* TABLE */
-
-              .form25-report table {
-                width: 100% !important;
-                table-layout: fixed !important;
-                border-collapse: collapse !important;
-                font-size: 12px !important;
-              }
-
-              /* CELLS */
-
-              .form25-report th,
-              .form25-report td {
-                border: 1.5px solid #000 !important;
-                padding: 8px 4px !important;
-                color: #000 !important;
-                vertical-align: middle !important;
-                line-height: 1.35 !important;
-                box-sizing: border-box !important;
-              }
-
-              /* HEADER */
-
-              .form25-report th {
-                font-size: 12px !important;
-                font-weight: 900 !important;
-                background: #eaeaea !important;
-                white-space: normal !important;
-                overflow-wrap: anywhere !important;
-                word-break: normal !important;
-              }
-
-              /* DATA */
-
-              .form25-report td {
-                font-size: 12px !important;
-                font-weight: 800 !important;
-                white-space: normal !important;
-                overflow-wrap: anywhere !important;
-                word-break: normal !important;
-              }
-
-              /* QUALITY */
-
-              .form25-report th:first-child,
-              .form25-report td:first-child {
-                width: 24% !important;
-                text-align: left !important;
-                font-weight: 900 !important;
-                padding-left: 7px !important;
-              }
-
-              /* AVERAGE */
-
-              .form25-report .average-row,
-              .form25-report .average-row td {
-                font-size: 12px !important;
-                font-weight: 900 !important;
-                background: #eaeaea !important;
-                border-top: 2px solid #000 !important;
-                color: #000 !important;
-              }
-
-              .form25-report .average-label {
-                text-align: left !important;
-                font-weight: 900 !important;
-              }
-
-              /* TOTAL */
-
-              .form25-report .total {
-                font-size: 13px !important;
-                font-weight: 900 !important;
-                margin-top: 7px !important;
-              }
-
-              /* KEEP HEADER WITH TABLE */
-
-              .form25-report thead {
-                display: table-header-group !important;
-              }
-
-              .form25-report tr {
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
-              }
-
-              /* BLACK TEXT IN SAVED PDF */
-
-              .form25-report,
-              .form25-report * {
-                color: #000 !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-              }
-
-            }
-
-          </style>
-
-          <div class="form-section form25-report">
-
-            <!-- REPORT TITLE -->
-
-            <h2>
-              ${escapeHtml(formCode)} -
-              ${escapeHtml(displayFormTitle)}
-            </h2>
-
-            <!-- DATE -->
-
-            <p class="form25-date">
-              Date: ${formatValue(reportDate)}
-            </p>
-
-            <!-- SHIFT-WISE REPORT -->
-
-            ${
-              Object.entries(shiftGroups)
-                .map(([shiftId, shiftRecords]) => {
-
-                  // Group records by qualityName
-                  const qualityGroups = shiftRecords.reduce(
-                    (acc, item) => {
+if (formCode === 'FORM-25') {
+
+  const firstRecord = records[0];
+  const reportDate = firstRecord?.inspectionDate || '';
+
+  const formatValue = (value: any) => {
+    if (
+      value === null ||
+      value === undefined ||
+      value === ''
+    ) {
+      return '-';
+    }
+
+    return escapeHtml(value);
+  };
+
+  const toNumber = (value: any): number => {
+    if (
+      value === null ||
+      value === undefined ||
+      value === ''
+    ) {
+      return NaN;
+    }
+
+    const number = Number(value);
+
+    return Number.isFinite(number) ? number : NaN;
+  };
+
+  // ==========================================
+  // CALCULATE AVERAGE
+  // ==========================================
+
+  const calculateAverage = (
+    values: any[],
+    decimals = 2
+  ) => {
+    const validValues = values
+      .map(toNumber)
+      .filter(value => Number.isFinite(value));
+
+    if (!validValues.length) return '-';
+
+    return (
+      validValues.reduce((sum, value) => sum + value, 0) /
+      validValues.length
+    ).toFixed(decimals);
+  };
 
-                      const quality =
-                        item.qualityName || 'Unassigned';
+  // ==========================================
+  // CALCULATE TOTAL
+  // ==========================================
 
-                      if (!acc[quality]) {
-                        acc[quality] = [];
-                      }
+  const calculateTotal = (
+    values: any[],
+    decimals = 2
+  ) => {
+    const validValues = values
+      .map(toNumber)
+      .filter(value => Number.isFinite(value));
 
-                      acc[quality].push(item);
-
-                      return acc;
+    if (!validValues.length) return '-';
 
-                    },
-                    {} as Record<string, typeof records>
-                  );
-
-                  // Generate quality-wise data rows
-                  const tableRows = Object.entries(qualityGroups)
-                    .map(([qualityName, qualityRecords]) => {
-
-                      const dataRows = qualityRecords.map(item => {
-
-                        const reading = item.readingRows?.[0] || {};
-                        const summary = item.summaryMetrics || {};
-                        const form = item.formData || {};
-
-                        return `
-                          <tr>
-
-                            <!-- 1. QUALITY -->
-
-                            <td>
-                              ${formatValue(qualityName)}
-                            </td>
-
-                            <!-- 2. STANDARD NET WEIGHT -->
-
-                            <td>
-                              ${formatValue(form.standardNetWeight)}
-                            </td>
-
-                            <!-- 3. TOTAL BALES -->
-
-                            <td>
-                              ${formatValue(form.totalNoOfBales)}
-                            </td>
-
-                            <!-- 4. AVG GROSS WEIGHT -->
-
-                            <td>
-                              ${formatValue(reading.avgObservedGrossWt)}
-                            </td>
-
-                            <!-- 5. AVG NET WEIGHT -->
-
-                            <td>
-                              ${formatValue(summary.avgNetWt)}
-                            </td>
-
-                            <!-- 6. AVG MOISTURE -->
-
-                            <td>
-                              ${formatValue(reading.avgMoisture)}
-                            </td>
-
-                            <!-- 7. AVG CONVERTED NET WEIGHT -->
-
-                            <td>
-                              ${formatValue(summary.avgConvertedNetWt)}
-                            </td>
-
-                            <!-- 8. AVG CONVERTED HY/LT -->
-
-                            <td>
-                              ${formatValue(summary.avgConvertedHYLT)}
-                            </td>
-
-                            <!-- 9. TOTAL PRODUCTION -->
-
-                            <td>
-                              ${formatValue(summary.totalProductionWt)}
-                            </td>
-
-                            <!-- 10. LOSS / GAIN -->
-
-                            <td>
-                              ${formatValue(summary.lossGainWt)}
-                            </td>
-
-                          </tr>
-                        `;
-
-                      }).join('');
-
-                      // Average row for repeated quality records
-                      const averageRow = qualityRecords.length > 1 ? `
-
-                        <tr class="average-row">
-
-                          <td class="average-label">
-                            Quality Average
-                          </td>
-
-                          <td>
-                            ${calculateAverage(
-                              qualityRecords.map(item =>
-                                item.formData?.standardNetWeight
-                              )
-                            )}
-                          </td>
-
-                          <td>
-                            ${calculateAverage(
-                              qualityRecords.map(item =>
-                                item.formData?.totalNoOfBales
-                              ), 0
-                            )}
-                          </td>
-
-                          <td>
-                            ${calculateAverage(
-                              qualityRecords.map(item =>
-                                item.readingRows?.[0]?.avgObservedGrossWt
-                              )
-                            )}
-                          </td>
-
-                          <td>
-                            ${calculateAverage(
-                              qualityRecords.map(item =>
-                                item.summaryMetrics?.avgNetWt
-                              )
-                            )}
-                          </td>
-
-                          <td>
-                            ${calculateAverage(
-                              qualityRecords.map(item =>
-                                item.readingRows?.[0]?.avgMoisture
-                              )
-                            )}
-                          </td>
-
-                          <td>
-                            ${calculateAverage(
-                              qualityRecords.map(item =>
-                                item.summaryMetrics?.avgConvertedNetWt
-                              )
-                            )}
-                          </td>
-
-                          <td>
-                            ${calculateAverage(
-                              qualityRecords.map(item =>
-                                item.summaryMetrics?.avgConvertedHYLT
-                              )
-                            )}
-                          </td>
-
-                          <td>
-                            ${calculateAverage(
-                              qualityRecords.map(item =>
-                                item.summaryMetrics?.totalProductionWt
-                              )
-                            )}
-                          </td>
-
-                          <td>
-                            ${calculateAverage(
-                              qualityRecords.map(item =>
-                                item.summaryMetrics?.lossGainWt
-                              )
-                            )}
-                          </td>
+    return validValues
+      .reduce((sum, value) => sum + value, 0)
+      .toFixed(decimals);
+  };
+
+  // ==========================================
+  // CALCULATE CONVERTED HY/LT %
+  // STANDARD MOISTURE GROUP
+  // ==========================================
+
+  const calculateConvertedHYLT = (
+    moistureRecords: typeof records
+  ) => {
+
+    // c = Sum of (Standard Net Weight × Total Bales) / 1000
+
+    const c = moistureRecords.reduce(
+      (sum, item) => {
+
+        const standardNetWeight = toNumber(
+          item.formData?.standardNetWeight
+        );
+
+        const totalBales = toNumber(
+          item.formData?.totalNoOfBales
+        );
+
+        if (
+          !Number.isFinite(standardNetWeight) ||
+          !Number.isFinite(totalBales)
+        ) {
+          return sum;
+        }
+
+        const a = (standardNetWeight * totalBales) / 1000;
+
+        return sum + a;
+      },
+      0
+    );
+
+    // b = Total Production Weight (MT)
+
+    const b = moistureRecords.reduce(
+      (sum, item) => {
+
+        const productionWeight = toNumber(
+          item.summaryMetrics?.totalProductionWt
+        );
+
+        if (!Number.isFinite(productionWeight)) {
+          return sum;
+        }
+
+        return sum + productionWeight;
+      },
+      0
+    );
+
+    // Avoid division by zero
+
+    if (c === 0) {
+      return '-';
+    }
+
+    // d = ((b - c) / c) × 100
+
+    const d = ((b - c) / c) * 100;
+
+    if (!Number.isFinite(d)) {
+      return '-';
+    }
+
+    return d.toFixed(2);
+  };
+
+  // ==========================================
+  // GROUP RECORDS BY SHIFT
+  // ==========================================
+
+  const shiftGroups = records.reduce((acc, item) => {
+
+    const shiftId = item.shiftId || 'Unassigned';
+
+    if (!acc[shiftId]) {
+      acc[shiftId] = [];
+    }
+
+    acc[shiftId].push(item);
+
+    return acc;
+
+  }, {} as Record<string, typeof records>);
+
+  // ==========================================
+  // REPORT TITLE
+  // ==========================================
+
+  const displayFormTitle = formTitle
+    .replace(/^Press\s*[–-]\s*/i, '')
+    .trim();
+
+  return `
+    
+<style>
+  /* ==========================================
+     FORM-25 REPORT
+     A4 LANDSCAPE PRINT
+     COMPACT LAYOUT FOR 7+ DATA ROWS
+     ========================================== */
+
+  .form25-report {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000;
+  }
+
+  /* REPORT TITLE */
+
+  .form25-report h2 {
+    text-align: center;
+    font-size: 20px;
+    font-weight: 900;
+    margin: 0 0 5px;
+    color: #000;
+  }
+
+  /* DATE */
+
+  .form25-report .form25-date {
+    text-align: center;
+    font-size: 15px;
+    font-weight: 900;
+    margin: 0 0 7px;
+    color: #000;
+  }
+
+  /* SHIFT SECTION */
+
+  .form25-report .shift-section {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+
+  /* SHIFT HEADING */
+
+  .form25-report .shift-heading {
+    font-size: 16px;
+    font-weight: 900;
+    margin: 7px 0 5px;
+    color: #000;
+  }
+
+  /* STANDARD MOISTURE SECTION */
+
+  .form25-report .moisture-section {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .form25-report .moisture-heading {
+    font-size: 14px;
+    font-weight: 900;
+    margin: 5px 0 4px;
+    padding: 4px 7px;
+    background: #FFF1EE;
+    border: 1.5px solid #000;
+    color: #000;
+  }
+
+  /* TABLE */
+
+  .form25-report table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 12px;
+    border: 1.5px solid #000;
+    border-right: 2px solid #000;
+    overflow: visible;
+  }
+
+  .form25-report thead {
+    display: table-header-group;
+  }
+
+  .form25-report tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* TABLE CELLS */
+
+  .form25-report th,
+  .form25-report td {
+    border: 1.5px solid #000;
+    padding: 5px 4px;
+    text-align: center;
+    vertical-align: middle;
+    box-sizing: border-box;
+    color: #000;
+    line-height: 1.2;
+  }
+
+  /* LAST COLUMN RIGHT BORDER */
+
+  .form25-report th:last-child,
+  .form25-report td:last-child {
+    border-right: 2px solid #000 !important;
+  }
+
+  /* TABLE HEADER */
+
+  .form25-report th {
+    font-size: 12px;
+    font-weight: 900;
+    background: #eaeaea;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-height: 1.2;
+  }
+
+  /* TABLE DATA */
+
+  .form25-report td {
+    font-size: 12px;
+    font-weight: 800;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    line-height: 1.2;
+  }
+
+  /* QUALITY COLUMN */
+
+  .form25-report th:first-child,
+  .form25-report td:first-child {
+    width: 24%;
+    text-align: left;
+    font-weight: 900;
+    padding-left: 7px;
+  }
+
+  /* AVERAGE ROW */
+
+  .form25-report .average-row {
+    background: #eaeaea;
+    border-top: 2px solid #000;
+  }
+
+  .form25-report .average-row td {
+    font-size: 12px;
+    font-weight: 900;
+    color: #000;
+  }
+
+  .form25-report .average-label {
+    text-align: left !important;
+    font-weight: 900;
+  }
+
+  /* RESULT SUMMARY */
+
+  .form25-report .total {
+    text-align: right;
+    font-size: 13px;
+    font-weight: 900;
+    margin: 5px 0 0;
+    color: #000;
+  }
+
+  /* ==========================================
+     PRINT SETTINGS
+     ========================================== */
+
+  @media print {
+
+    @page {
+      size: A4 landscape;
+      margin: 6mm;
+    }
+
+    .form25-report {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      font-family: Arial, Helvetica, sans-serif !important;
+      color: #000 !important;
+      box-sizing: border-box !important;
+    }
+
+    /* TITLE */
+
+    .form25-report h2 {
+      font-size: 18px !important;
+      font-weight: 900 !important;
+      margin: 0 0 4px !important;
+      color: #000 !important;
+    }
+
+    /* DATE */
+
+    .form25-report .form25-date {
+      font-size: 13px !important;
+      font-weight: 900 !important;
+      margin: 0 0 6px !important;
+    }
+
+    /* SHIFT */
+
+    .form25-report .shift-heading {
+      font-size: 14px !important;
+      font-weight: 900 !important;
+      margin: 5px 0 4px !important;
+      page-break-after: avoid !important;
+      break-after: avoid !important;
+    }
+
+    .form25-report .shift-section {
+      margin-bottom: 7px !important;
+    }
+
+    /* STANDARD MOISTURE */
+
+    .form25-report .moisture-section {
+      margin-bottom: 6px !important;
+      page-break-inside: auto !important;
+      break-inside: auto !important;
+    }
+
+    .form25-report .moisture-heading {
+      font-size: 12px !important;
+      font-weight: 900 !important;
+      margin: 4px 0 3px !important;
+      padding: 4px 6px !important;
+      background: #FFF1EE !important;
+      border: 1.5px solid #000 !important;
+      color: #000 !important;
+      page-break-after: avoid !important;
+      break-after: avoid !important;
+    }
+
+    /* TABLE */
+
+    .form25-report table {
+      width: 100% !important;
+      table-layout: fixed !important;
+      border-collapse: collapse !important;
+      font-size: 11px !important;
+      border: 1.5px solid #000 !important;
+      border-right: 2px solid #000 !important;
+      overflow: visible !important;
+      page-break-inside: auto !important;
+      break-inside: auto !important;
+    }
+
+    /* CELLS */
+
+    .form25-report th,
+    .form25-report td {
+      border: 1.5px solid #000 !important;
+      padding: 4px 3px !important;
+      color: #000 !important;
+      vertical-align: middle !important;
+      line-height: 1.15 !important;
+      box-sizing: border-box !important;
+    }
+
+    /* LAST COLUMN RIGHT BORDER IN PRINT */
+
+    .form25-report th:last-child,
+    .form25-report td:last-child {
+      border-right: 2px solid #000 !important;
+    }
+
+    /* HEADER */
+
+    .form25-report th {
+      font-size: 11px !important;
+      font-weight: 900 !important;
+      background: #eaeaea !important;
+      white-space: normal !important;
+      overflow-wrap: anywhere !important;
+      word-break: normal !important;
+      line-height: 1.15 !important;
+    }
+
+    /* DATA */
+
+    .form25-report td {
+      font-size: 11px !important;
+      font-weight: 800 !important;
+      white-space: normal !important;
+      overflow-wrap: anywhere !important;
+      word-break: normal !important;
+      line-height: 1.15 !important;
+    }
+
+    /* QUALITY */
+
+    .form25-report th:first-child,
+    .form25-report td:first-child {
+      width: 24% !important;
+      text-align: left !important;
+      font-weight: 900 !important;
+      padding-left: 6px !important;
+    }
+
+    /* AVERAGE */
+
+    .form25-report .average-row,
+    .form25-report .average-row td {
+      font-size: 11px !important;
+      font-weight: 900 !important;
+      background: #eaeaea !important;
+      border-top: 2px solid #000 !important;
+      color: #000 !important;
+    }
+
+    .form25-report .average-label {
+      text-align: left !important;
+      font-weight: 900 !important;
+    }
+
+    /* TOTAL */
+
+    .form25-report .total {
+      font-size: 12px !important;
+      font-weight: 900 !important;
+      margin-top: 4px !important;
+    }
+
+    /* KEEP TABLE HEADER WITH TABLE */
+
+    .form25-report thead {
+      display: table-header-group !important;
+    }
+
+    /* KEEP INDIVIDUAL ROWS TOGETHER */
+
+    .form25-report tr {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    /* BLACK TEXT AND PRINT COLORS */
+
+    .form25-report,
+    .form25-report * {
+      color: #000 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+  }
+</style>
+
+    <div class="form-section form25-report">
+
+      <!-- REPORT TITLE -->
+
+      <h2>
+        ${escapeHtml(formCode)} -
+        ${escapeHtml(displayFormTitle)}
+      </h2>
+
+      <!-- DATE -->
+
+      <p class="form25-date">
+        Date: ${formatValue(reportDate)}
+      </p>
+
+      <!-- ======================================
+           SHIFT-WISE GROUPING
+           ====================================== -->
+
+      ${
+        Object.entries(shiftGroups)
+          .map(([shiftId, shiftRecords]) => {
+
+            // ==================================
+            // GROUP RECORDS BY STANDARD MOISTURE
+            // ==================================
+
+            const moistureGroups = shiftRecords.reduce(
+              (acc, item) => {
+
+                const moistureValue =
+                  item.formData?.standardMoisture;
+
+                const moistureKey =
+                  moistureValue === null ||
+                  moistureValue === undefined ||
+                  moistureValue === ''
+                    ? 'Unassigned'
+                    : String(moistureValue);
+
+                if (!acc[moistureKey]) {
+                  acc[moistureKey] = [];
+                }
+
+                acc[moistureKey].push(item);
+
+                return acc;
+
+              },
+              {} as Record<string, typeof records>
+            );
+
+            // ==================================
+            // GENERATE STANDARD MOISTURE TABLES
+            // ==================================
+
+            const moistureSections = Object.entries(moistureGroups)
+              .map(([moistureValue, moistureRecords]) => {
+
+                // ==================================
+                // INDIVIDUAL DATA ROWS
+                // ==================================
+
+                const dataRows = moistureRecords
+                  .map(item => {
+
+                    const reading = item.readingRows?.[0] || {};
+                    const summary = item.summaryMetrics || {};
+                    const form = item.formData || {};
+
+                    return `
+                      <tr>
+
+                        <td>
+                          ${formatValue(
+                            String(item.qualityName || '').replace(/^\d+\s*-\s*/, '')
+                          )}
+                        </td>
+
+                        <td>
+                          ${formatValue(form.standardNetWeight)}
+                        </td>
+
+                        <td>
+                          ${formatValue(form.totalNoOfBales)}
+                        </td>
+
+                        <td>
+                          ${formatValue(reading.avgObservedGrossWt)}
+                        </td>
+
+                        <td>
+                          ${formatValue(summary.avgNetWt)}
+                        </td>
+
+                        <td>
+                          ${formatValue(reading.avgMoisture)}
+                        </td>
+
+                        <td>
+                          ${formatValue(summary.avgConvertedNetWt)}
+                        </td>
+
+                        <td>
+                          ${formatValue(summary.avgConvertedHYLT)}
+                        </td>
+
+                        <td>
+                          ${formatValue(summary.totalProductionWt)}
+                        </td>
+
+                        <td>
+                          ${formatValue(summary.lossGainWt)}
+                        </td>
+
+                      </tr>
+                    `;
+
+                  }).join('');
+
+                // ==================================
+                // STANDARD MOISTURE GROUP SUMMARY
+                // ==================================
+
+                const averageRow =
+                  moistureRecords.length > 1 ? `
+
+                    <tr class="average-row">
+
+                      <td class="average-label">
+                        (Standard Moisture: ${formatValue(moistureValue)}) Total
+                      </td>
+
+                      <!-- AVG STANDARD NET WEIGHT -->
+
+                      <td>
+                      </td>
+
+                      <!-- TOTAL BALES: SUM -->
+
+                      <td>
+                        ${calculateTotal(
+                          moistureRecords.map(item =>
+                            item.formData?.totalNoOfBales
+                          ), 0
+                        )}
+                      </td>
+
+                      <!-- AVG GROSS WEIGHT -->
+
+                      <td>
+                      </td>
+
+                      <!-- AVG NET WEIGHT -->
+
+                      <td>
+                      </td>
+
+                      <!-- AVG MOISTURE -->
+
+                      <td>
+                      </td>
+
+                      <!-- AVG CONVERTED NET WEIGHT -->
+
+                      <td>
+                      </td>
+
+                      <!-- CALCULATED CONVERTED HY/LT -->
+
+                      <td>
+                        ${calculateConvertedHYLT(
+                          moistureRecords
+                        )}
+                      </td>
+
+                      <!-- TOTAL PRODUCTION: SUM -->
+
+                      <td>
+                        ${calculateTotal(
+                          moistureRecords.map(item =>
+                            item.summaryMetrics?.totalProductionWt
+                          )
+                        )}
+                      </td>
+
+                      <!-- LOSS / GAIN TOTAL -->
+
+                      <td>
+                        ${calculateTotal(
+                          moistureRecords.map(item =>
+                            item.summaryMetrics?.lossGainWt
+                          )
+                        )}
+                      </td>
+
+                    </tr>
+
+                  ` : '';
+
+                // ==================================
+                // MOISTURE SECTION OUTPUT
+                // ==================================
+
+                return `
+
+                  <div class="moisture-section">
+
+                    <table>
+
+                      <thead>
+                        <tr>
+
+                          <th>Quality</th>
+
+                          <th>Std. Net Wt (Kg)</th>
+
+                          <th>Total No. of Bales</th>
+
+                          <th>Avg. Gross Wt (Kg)</th>
+
+                          <th>Avg. Net Wt (Kg)</th>
+
+                          <th>Avg. Moisture (%)</th>
+
+                          <th>Avg. Converted Net Wt (Kg)</th>
+
+                          <th>Avg. Converted HY/LT (%)</th>
+
+                          <th>Total Production Wt (MT)</th>
+
+                          <th>Loss / Gain Wt (Kg)</th>
 
                         </tr>
+                      </thead>
 
-                      ` : '';
+                      <tbody>
 
-                      return dataRows + averageRow;
+                        ${dataRows}
 
-                    }).join('');
+                        ${averageRow}
 
-                  return `
+                      </tbody>
 
-                    <div class="shift-section">
+                    </table>
 
-                      <h3 class="shift-heading">
-                        Shift: ${formatValue(shiftId)}
-                      </h3>
+                  </div>
 
-                      <table>
+                `;
 
-                        <!-- SINGLE HEADER PER SHIFT -->
+              }).join('');
 
-                        <thead>
-                          <tr>
+            // ==================================
+            // SHIFT TOTAL BALES
+            // ==================================
 
-                            <th>Quality</th>
+            const totalBales = shiftRecords.reduce(
+              (sum, item) =>
+                sum +
+                (
+                  toNumber(
+                    item.formData?.totalNoOfBales
+                  ) || 0
+                ),
+              0
+            );
 
-                            <th>Std. Net Wt (Kg)</th>
+            // ==================================
+            // SHIFT SECTION OUTPUT
+            // ==================================
 
-                            <th>Total No. of Bales</th>
+            return `
 
-                            <th>Avg. Gross Wt (Kg)</th>
+              <div class="shift-section">
 
-                            <th>Avg. Net Wt (Kg)</th>
+                <h3 class="shift-heading">
+                  Shift: ${formatValue(shiftId)}
+                </h3>
 
-                            <th>Avg. Moisture (%)</th>
+                ${moistureSections}
 
-                            <th>Avg. Converted Net Wt (Kg)</th>
+              </div>
 
-                            <th>Avg. Converted HY/LT (%)</th>
+            `;
 
-                            <th>Total Production Wt (MT)</th>
-
-                            <th>Loss / Gain Wt (Kg)</th>
-
-                          </tr>
-                        </thead>
-
-                        <tbody>
-
-                          ${tableRows}
-
-                        </tbody>
-
-                      </table>
-
-                      <p class="total">
-                        Total Bales:
-                        ${
-                          shiftRecords.reduce(
-                            (sum, item) =>
-                              sum +
-                              (toNumber(
-                                item.formData?.totalNoOfBales
-                              ) || 0),
-                            0
-                          )
-                        }
-
-                      </p>
-
-                    </div>
-
-                  `;
-
-                }).join('')
-            }
-
-          </div>
-
-        `;
+          }).join('')
       }
+
+    </div>
+
+  `;
+}
 
       // ==========================================
       // OTHER FORMS: EXISTING REPORT STRUCTURE
