@@ -2732,7 +2732,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
           standardHerakle > 0 &&
           Number.isFinite(value) &&
           value > 0 &&
-          value < standardHerakle+6
+          value < standardHerakle
         );
       }).length;
 
