@@ -2842,7 +2842,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
         avgCorrectedBagWt: Number(
           columnAverages.observedCorrectedBagWt.toFixed(2)
         ),
-        hyLTPercentage: (((Number(columnAverages.observedCorrectedBagWt.toFixed(2))-Number(formData.standardBagWt))/Number(formData.standardBagWt))*100).toFixed(2),
+        hyLTPercentage: columnAverages.observedCorrectedBagWt>0 && formData.standardBagWt>0 ? (((Number(columnAverages.observedCorrectedBagWt.toFixed(2))-Number(formData.standardBagWt))/Number(formData.standardBagWt))*100).toFixed(2):0,
         rangeObservedLength: columnRanges.observedLength,
         rangeObservedWidth: columnRanges.observedWidth,
         rangeObservedEnds: columnRanges.observedEnds,
