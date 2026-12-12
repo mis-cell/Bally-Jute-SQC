@@ -12148,732 +12148,32 @@ const handlePrint = () => {
         `;
       }
       // FORM-24: SHIFT-WISE REPORT
-      if (formCode === 'FORM-24') {
-
-        const readingColumns = [
-          { key: 'sampleNo', label: '#' },
-          { key: 'observedLength', label: 'Observed Length (cm)' },
-          { key: 'observedWidth', label: 'Observed Width (cm)' },
-          { key: 'observedEnds', label: 'Observed Ends/DM' },
-          { key: 'observedPicks', label: 'Observed Picks/DM' },
-          { key: 'observedHerakle', label: 'Observed Herakle' },
-          { key: 'observedHemmin', label: 'Observed Hemmin' },
-          { key: 'observedSafety', label: 'Observed Safety' },
-          { key: 'observedMoisture', label: 'Observed Moisture (%)' },
-          { key: 'observedBagWt', label: 'Observed Bag Wt (gm)' },
-          {
-            key: 'observedCorrectedBagWt',
-            label: 'Observed Corrected Bag Wt (gm)',
-          },
-        ];
-
-        const formatValue = (value: any) => {
-          if (
-            value === null ||
-            value === undefined ||
-            value === ''
-          ) {
-            return '';
-          }
-
-          return escapeHtml(value);
-        };
-
-        const firstRecord = records[0];
-
-        const reportDate =
-          firstRecord?.inspectionDate || '';
-
-        const inspectionNo =
-          firstRecord?.inspectionNo || '';
-
-        const displayFormTitle =
-          firstRecord?.formTitle ||
-          formTitle ||
-          'Sacksewing / Bale Point – Finished Bag Checking Report';
-
-        // --------------------------------------------------
-        // GROUP RECORDS BY SHIFT
-        // --------------------------------------------------
-
-        const shiftGroups = records.reduce((acc, item) => {
-          const shiftId =
-            item.shiftName ||
-            item.shiftId ||
-            'Unassigned';
-
-          if (!acc[shiftId]) {
-            acc[shiftId] = [];
-          }
-
-          acc[shiftId].push(item);
-
-          return acc;
-        }, {} as Record<string, typeof records>);
-
-        // --------------------------------------------------
-        // FORM-24 STANDARD CRITERIA
-        // --------------------------------------------------
-
-        const criteriaColumns = [
-          { key: 'quality', label: 'Quality' },
-          { key: 'zone', label: 'Zone' },
-          {
-            key: 'standardminLength',
-            label: 'Standard Min Length (cm)',
-          },
-          {
-            key: 'standardmaxLength',
-            label: 'Standard Max Length (cm)',
-          },
-          {
-            key: 'standardbelowminLength',
-            label: 'Standard Below Min Length (cm)',
-          },
-          {
-            key: 'standardminWidth',
-            label: 'Standard Min Width (cm)',
-          },
-          {
-            key: 'standardmaxWidth',
-            label: 'Standard Max Width (cm)',
-          },
-          {
-            key: 'standardbelowminWidth',
-            label: 'Standard Below Min Width (cm)',
-          },
-          {
-            key: 'standardEndsDm',
-            label: 'Standard Ends/DM',
-          },
-          {
-            key: 'standardPicksDm',
-            label: 'Standard Picks/DM',
-          },
-          {
-            key: 'standardHerakle',
-            label: 'Standard Herakle',
-          },
-          {
-            key: 'standardHemmin',
-            label: 'Standard Hemmin',
-          },
-          {
-            key: 'standardSafety',
-            label: 'Standard Safety',
-          },
-          {
-            key: 'standardMoisture',
-            label: 'Standard Moisture (%)',
-          },
-          {
-            key: 'standardminCorrectedBagWt',
-            label: 'Standard Min Corrected Bag Wt (gm)',
-          },
-          {
-            key: 'standardmaxCorrectedBagWt',
-            label: 'Standard Max Corrected Bag Wt (gm)',
-          },
-          {
-            key: 'standardBelowminCorrectedBagWt',
-            label: 'Standard Below Min Corrected Bag Wt (gm)',
-          },
-        ];
-
-        // --------------------------------------------------
-        // SUMMARY METRICS
-        // Use stored summaryMetrics directly
-        // --------------------------------------------------
-
-        const summaryColumns = [
-          {
-            key: 'totalNoOfBagCheck',
-            label: 'Total Bags Checked',
-          },
-          {
-            key: 'avgObservedEnds',
-            label: 'Average Ends/DM',
-          },
-          {
-            key: 'avgObservedBagWt',
-            label: 'Average Bag Wt (gm)',
-          },
-          {
-            key: 'avgObservedPicks',
-            label: 'Average Picks/DM',
-          },
-          {
-            key: 'avgObservedWidth',
-            label: 'Average Width (cm)',
-          },
-          {
-            key: 'avgObservedLength',
-            label: 'Average Length (cm)',
-          },
-          {
-            key: 'avgObservedHerakle',
-            label: 'Average Herakle',
-          },
-          {
-            key: 'avgObservedMoisture',
-            label: 'Average Moisture (%)',
-          },
-          {
-            key: 'avgObservedCorrectedBagWt',
-            label: 'Average Corrected Bag Wt (gm)',
-          },
-        ];
-
-        // --------------------------------------------------
-        // REPORT HTML
-        // --------------------------------------------------
-
-        return `
-          <style>
-
-            .form24-report {
-              width: 100%;
-              color: #000;
-              font-family: Arial, Helvetica, sans-serif;
-            }
-
-            .form24-report h2 {
-              text-align: center;
-              font-size: 15px;
-              margin: 0 0 5px;
-              color: #000;
-              font-weight: bold;
-            }
-
-            .form24-report .form24-date {
-              text-align: center;
-              font-size: 11px;
-              font-weight: bold;
-              margin: 0 0 10px;
-              color: #000;
-            }
-
-            .form24-report table {
-              width: 100%;
-              border-collapse: collapse;
-              table-layout: fixed;
-            }
-
-            .form24-report th,
-            .form24-report td {
-              border: 1px solid #000;
-              padding: 4px 3px;
-              font-size: 8px;
-              text-align: center;
-              vertical-align: middle;
-              overflow-wrap: anywhere;
-              word-break: break-word;
-              color: #000;
-            }
-
-            .form24-report th {
-              font-weight: bold;
-              background: #f2f2f2;
-              color: #000;
-            }
-
-            .form24-report .shift-heading {
-              font-size: 12px;
-              margin: 10px 0 6px;
-              color: #000;
-              font-weight: bold;
-            }
-
-            .form24-report .section-heading {
-              font-size: 11px;
-              font-weight: bold;
-              margin: 8px 0 5px;
-              color: #000;
-            }
-
-            /* ------------------------------------------
-              COMPACT CRITERIA CARDS
-              Quality uses exactly the same card style
-            ------------------------------------------ */
-
-            .form24-report .criteria-grid {
-              display: grid;
-              grid-template-columns: repeat(4, minmax(0, 1fr));
-              gap: 4px;
-              margin-bottom: 8px;
-            }
-
-            .form24-report .criteria-card {
-              border: 1px solid #000;
-              border-radius: 4px;
-              padding: 5px 6px;
-              min-height: 30px;
-              box-sizing: border-box;
-              overflow-wrap: anywhere;
-              background: #fff;
-              color: #000;
-              break-inside: avoid;
-            }
-
-            .form24-report .criteria-label {
-              font-size: 9px;
-              font-weight: bold;
-              color: #000;
-              text-align: left;
-              margin-bottom: 2px;
-              line-height: 1.2;
-            }
-
-            .form24-report .criteria-value {
-              font-size: 11px;
-              font-weight: bold;
-              color: #000;
-              text-align: left;
-              line-height: 1.25;
-              overflow-wrap: anywhere;
-            }
-
-            /* Quality has NO special width or height */
-
-            .form24-report .criteria-card.quality-card {
-              grid-column: auto;
-              min-height: 30px;
-              padding: 5px 6px;
-              border: 1px solid #000;
-              border-radius: 4px;
-              background: #fff;
-              color: #000;
-            }
-
-            .form24-report .quality-card .criteria-label {
-              font-size: 9px;
-              font-weight: bold;
-              color: #000;
-              text-align: left;
-              margin-bottom: 2px;
-            }
-
-            .form24-report .quality-card .criteria-value {
-              font-size: 11px;
-              font-weight: bold;
-              color: #000;
-              text-align: left;
-              line-height: 1.25;
-              overflow-wrap: anywhere;
-            }
-
-            .form24-report .reading-title {
-              color: #000;
-              font-size: 11px;
-              font-weight: bold;
-              margin: 10px 0 5px;
-            }
-
-            .form24-report .summary-table td {
-              font-size: 8px;
-              padding: 5px 3px;
-              color: #000;
-            }
-
-            .form24-report .decision-section {
-              margin-top: 12px;
-            }
-
-            .form24-report .decision-section td {
-              text-align: left;
-              padding: 6px;
-            }
-
-            /* No outer inspection block border */
-
-            .form24-report .inspection-block {
-              border: none;
-              padding: 0;
-              margin-bottom: 12px;
-            }
-
-            /* ------------------------------------------
-              PRINT SETTINGS
-            ------------------------------------------ */
-
-            @media print {
-
-              @page {
-                size: A4 portrait;
-                margin: 8mm;
-              }
-
-              .form24-report {
-                width: 100%;
-                margin: 0;
-                padding: 0;
-                color: #000 !important;
-              }
-
-              .form24-report h2 {
-                font-size: 13px !important;
-                margin: 0 0 5px !important;
-                color: #000 !important;
-                font-weight: bold !important;
-              }
-
-              .form24-report .form24-date {
-                font-size: 9px !important;
-                margin: 0 0 7px !important;
-                color: #000 !important;
-                font-weight: bold !important;
-              }
-
-              .form24-report .shift-heading {
-                font-size: 10px !important;
-                margin: 6px 0 4px !important;
-                color: #000 !important;
-                font-weight: bold !important;
-              }
-
-              .form24-report .section-heading {
-                font-size: 9px !important;
-                margin: 6px 0 4px !important;
-                color: #000 !important;
-                font-weight: bold !important;
-              }
-
-              .form24-report .criteria-grid {
-                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-                gap: 3px !important;
-                margin-bottom: 6px !important;
-              }
-
-              .form24-report .criteria-card {
-                padding: 4px !important;
-                min-height: 27px !important;
-                border: 1px solid #000 !important;
-                border-radius: 0 !important;
-                background: #fff !important;
-                color: #000 !important;
-                break-inside: avoid !important;
-              }
-
-              .form24-report .criteria-label {
-                font-size: 7.5pt !important;
-                font-weight: bold !important;
-                color: #000 !important;
-                margin-bottom: 2px !important;
-                line-height: 1.2 !important;
-              }
-
-              .form24-report .criteria-value {
-                font-size: 8.5pt !important;
-                font-weight: bold !important;
-                color: #000 !important;
-                line-height: 1.25 !important;
-              }
-
-              /* Quality print style identical to other cards */
-
-              .form24-report .criteria-card.quality-card {
-                grid-column: auto !important;
-                min-height: 27px !important;
-                padding: 4px !important;
-                border: 1px solid #000 !important;
-                border-radius: 0 !important;
-                background: #fff !important;
-                color: #000 !important;
-                break-inside: avoid !important;
-              }
-
-              .form24-report .quality-card .criteria-label {
-                font-size: 7.5pt !important;
-                font-weight: bold !important;
-                color: #000 !important;
-                margin-bottom: 2px !important;
-              }
-
-              .form24-report .quality-card .criteria-value {
-                font-size: 8.5pt !important;
-                font-weight: bold !important;
-                color: #000 !important;
-                line-height: 1.25 !important;
-              }
-
-              .form24-report .reading-title {
-                font-size: 8px !important;
-                margin: 6px 0 4px !important;
-                color: #000 !important;
-                font-weight: bold !important;
-              }
-
-              .form24-report th,
-              .form24-report td {
-                font-size: 6.5px !important;
-                padding: 2px 1px !important;
-                border: 1px solid #000 !important;
-                color: #000 !important;
-                white-space: normal !important;
-                overflow-wrap: anywhere !important;
-                word-break: break-word !important;
-              }
-
-              .form24-report th {
-                font-weight: bold !important;
-              }
-
-              .form24-report thead {
-                display: table-header-group;
-              }
-
-              .form24-report tr {
-                page-break-inside: avoid;
-                break-inside: avoid;
-              }
-
-              .form24-report table {
-                page-break-inside: auto;
-              }
-
-              .form24-report .inspection-block {
-                border: none !important;
-                padding: 0 !important;
-                margin-bottom: 8px !important;
-              }
-
-              .form24-report .decision-section {
-                page-break-inside: avoid;
-                break-inside: avoid;
-              }
-
-              /* Ensure criteria prints in solid black */
-
-              .form24-report .criteria-card,
-              .form24-report .criteria-label,
-              .form24-report .criteria-value {
-                color: #000 !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-              }
-            }
-
-          </style>
-
-          <div class="form-section form24-report">
-
-            <!-- FORM TITLE -->
-
-            <h2>
-              ${formatValue(formCode)} -
-              ${formatValue(displayFormTitle)}
-            </h2>
-
-            <!-- DATE -->
-
-            <p class="form24-date">
-              Date: ${formatValue(reportDate)}
-            </p>
-            <p style="
-              text-align: center;
-              font-size: 10px;
-              font-weight: bold;
-              margin-bottom: 12px;
-            ">
-              Pass / Fail decision should be made by the SQC Head for each inspection
-            </p>
-
-            <!-- SHIFT-WISE REPORT -->
-
-            ${Object.entries(shiftGroups)
-              .map(([shiftId, shiftRecords]) => {
-
-                return `
-                  <div class="shift-section">
-
-                    <h3 class="shift-heading">
-                      Shift: ${formatValue(shiftId)}
-                    </h3>
-
-                    ${shiftRecords.map(item => {
-
-                      const readingRows =
-                        Array.isArray(item.readingRows)
-                          ? item.readingRows
-                          : [];
-
-                      const formData =
-                        item.formData || {};
-
-                      const summary =
-                        item.summaryMetrics || {};
-
-                      return `
-                        <div class="inspection-block">
-
-                          <!-- CRITERIA -->
-
-                          <div class="criteria-grid">
-
-                            ${criteriaColumns
-                              .filter(column => {
-
-                                // Always show Quality
-                                if (column.key === 'quality') {
-                                  return true;
-                                }
-
-                                return (
-                                  formData[column.key] !== '' &&
-                                  formData[column.key] !== null &&
-                                  formData[column.key] !== undefined
-                                );
-                              })
-                              .map(column => {
-
-                                // Fixed Quality specification
-                                const criteriaValue =
-                                  column.key === 'quality'
-                                    ? '94 X 57 CM - 46 X50 / DM 580 GM/BAG'
-                                    : formData[column.key];
-
-                                return `
-                                  <div class="criteria-card ${
-                                    column.key === 'quality'
-                                      ? 'quality-card'
-                                      : ''
-                                  }">
-
-                                    <div class="criteria-label">
-                                      ${formatValue(column.label)}
-                                    </div>
-
-                                    <div class="criteria-value">
-                                      ${formatValue(criteriaValue)}
-                                    </div>
-
-                                  </div>
-                                `;
-                              })
-                              .join('')}
-
-                          </div>
-
-                          <!-- READING TABLE -->
-
-                          <table>
-
-                            <thead>
-                              <tr>
-                                ${readingColumns.map(column => `
-                                  <th>
-                                    ${formatValue(column.label)}
-                                  </th>
-                                `).join('')}
-                              </tr>
-                            </thead>
-
-                            <tbody>
-
-                              ${readingRows.map((row: any) => `
-                                <tr>
-                                  ${readingColumns.map(column => `
-                                    <td>
-                                      ${formatValue(
-                                        row?.[column.key] ?? ''
-                                      )}
-                                    </td>
-                                  `).join('')}
-                                </tr>
-                              `).join('')}
-
-                            </tbody>
-
-                          </table>
-
-                          <!-- SUMMARY -->
-
-                          <div class="section-heading">
-                            Inspection Summary
-                          </div>
-
-                          <table class="summary-table">
-                            <tbody>
-
-                              <tr>
-                                ${summaryColumns.slice(0, 5).map(column => `
-                                  <td>
-                                    <strong>
-                                      ${formatValue(column.label)}
-                                    </strong>
-                                    <br />
-                                    ${formatValue(
-                                      summary[column.key] ?? ''
-                                    )}
-                                  </td>
-                                `).join('')}
-                              </tr>
-
-                              <tr>
-                                ${summaryColumns.slice(5).map(column => `
-                                  <td>
-                                    <strong>
-                                      ${formatValue(column.label)}
-                                    </strong>
-                                    <br />
-                                    ${formatValue(
-                                      summary[column.key] ?? ''
-                                    )}
-                                  </td>
-                                `).join('')}
-                              </tr>
-
-                            </tbody>
-                          </table>
-
-                          <!-- REMARKS -->
-
-                          <table style="margin-top: 8px;">
-                            <tbody>
-
-                              <tr>
-                                <td style="text-align: left;">
-                                  <strong>Remarks:</strong>
-                                  ${formatValue(item.remarks || '')}
-                                </td>
-                              </tr>
-
-                              <tr>
-                                <td style="text-align: left;">
-                                  <strong>Correction Remarks:</strong>
-                                  ${formatValue(
-                                    item.correctionRemarks || ''
-                                  )}
-                                </td>
-                              </tr>
-
-                            </tbody>
-                          </table>
-
-                        </div>
-                      `;
-
-                    }).join('')}
-
-                  </div>
-                `;
-
-              }).join('')}
-
-          </div>
-        `;
-      }
-      // FORM-25: SHIFT-WISE REPORT
-if (formCode === 'FORM-25') {
-
-  const firstRecord = records[0];
-  const reportDate = firstRecord?.inspectionDate || '';
+      
+if (formCode === 'FORM-24') {
+
+  const readingColumns = [
+    { key: 'sampleNo', label: '#' },
+    { key: 'observedLength', label: 'Observed Length (cm)' },
+    { key: 'observedWidth', label: 'Observed Width (cm)' },
+    { key: 'observedEnds', label: 'Observed Ends/DM' },
+    { key: 'observedPicks', label: 'Observed Picks/DM' },
+    { key: 'observedHerakle', label: 'Observed Herakle' },
+    { key: 'observedHemmin', label: 'Observed Hemmin' },
+    { key: 'observedSafety', label: 'Observed Safety' },
+    { key: 'observedMoisture', label: 'Observed Moisture (%)' },
+    { key: 'observedBagWt', label: 'Observed Bag Wt (gm)' },
+    {
+      key: 'observedCorrectedBagWt',
+      label: 'Observed Corrected Bag Wt (gm)',
+    },
+  ];
 
   const formatValue = (value: any) => {
     if (
       value === null ||
       value === undefined ||
-      value === ''
+      value === '' ||
+      (typeof value === 'number' && !Number.isFinite(value))
     ) {
       return '-';
     }
@@ -12881,137 +12181,26 @@ if (formCode === 'FORM-25') {
     return escapeHtml(value);
   };
 
-  const toNumber = (value: any): number => {
-    if (
-      value === null ||
-      value === undefined ||
-      value === ''
-    ) {
-      return NaN;
-    }
+  const firstRecord = records[0];
 
-    const number = Number(value);
+  const reportDate = firstRecord?.inspectionDate || '';
 
-    return Number.isFinite(number) ? number : NaN;
-  };
+  const inspectionNo = firstRecord?.inspectionNo || '';
 
-  // ==========================================
-  // CALCULATE AVERAGE
-  // ==========================================
+  const displayFormTitle =
+    firstRecord?.formTitle ||
+    formTitle ||
+    'Sacksewing / Bale Point – Finished Bag Checking Report';
 
-  const calculateAverage = (
-    values: any[],
-    decimals = 2
-  ) => {
-    const validValues = values
-      .map(toNumber)
-      .filter(value => Number.isFinite(value));
-
-    if (!validValues.length) return '-';
-
-    return (
-      validValues.reduce((sum, value) => sum + value, 0) /
-      validValues.length
-    ).toFixed(decimals);
-  };
-
-  // ==========================================
-  // CALCULATE TOTAL
-  // ==========================================
-
-  const calculateTotal = (
-    values: any[],
-    decimals = 2
-  ) => {
-    const validValues = values
-      .map(toNumber)
-      .filter(value => Number.isFinite(value));
-
-    if (!validValues.length) return '-';
-
-    return validValues
-      .reduce((sum, value) => sum + value, 0)
-      .toFixed(decimals);
-  };
-
-  // ==========================================
-  // CALCULATE CONVERTED HY/LT %
-  // STANDARD MOISTURE GROUP
-  // ==========================================
-
-  const calculateConvertedHYLT = (
-    moistureRecords: typeof records
-  ) => {
-
-    // c = Sum of (Standard Net Weight × Total Bales) / 1000
-
-    const c = moistureRecords.reduce(
-      (sum, item) => {
-
-        const standardNetWeight = toNumber(
-          item.formData?.standardNetWeight
-        );
-
-        const totalBales = toNumber(
-          item.formData?.totalNoOfBales
-        );
-
-        if (
-          !Number.isFinite(standardNetWeight) ||
-          !Number.isFinite(totalBales)
-        ) {
-          return sum;
-        }
-
-        const a = (standardNetWeight * totalBales) / 1000;
-
-        return sum + a;
-      },
-      0
-    );
-
-    // b = Total Production Weight (MT)
-
-    const b = moistureRecords.reduce(
-      (sum, item) => {
-
-        const productionWeight = toNumber(
-          item.summaryMetrics?.totalProductionWt
-        );
-
-        if (!Number.isFinite(productionWeight)) {
-          return sum;
-        }
-
-        return sum + productionWeight;
-      },
-      0
-    );
-
-    // Avoid division by zero
-
-    if (c === 0) {
-      return '-';
-    }
-
-    // d = ((b - c) / c) × 100
-
-    const d = ((b - c) / c) * 100;
-
-    if (!Number.isFinite(d)) {
-      return '-';
-    }
-
-    return d.toFixed(2);
-  };
-
-  // ==========================================
+  // --------------------------------------------------
   // GROUP RECORDS BY SHIFT
-  // ==========================================
+  // --------------------------------------------------
 
   const shiftGroups = records.reduce((acc, item) => {
-
-    const shiftId = item.shiftId || 'Unassigned';
+    const shiftId =
+      item.shiftName ||
+      item.shiftId ||
+      'Unassigned';
 
     if (!acc[shiftId]) {
       acc[shiftId] = [];
@@ -13020,666 +12209,1610 @@ if (formCode === 'FORM-25') {
     acc[shiftId].push(item);
 
     return acc;
-
   }, {} as Record<string, typeof records>);
 
-  // ==========================================
-  // REPORT TITLE
-  // ==========================================
+  // --------------------------------------------------
+  // FORM-24 STANDARD CRITERIA
+  // --------------------------------------------------
 
-  const displayFormTitle = formTitle
-    .replace(/^Press\s*[–-]\s*/i, '')
-    .trim();
+  const criteriaColumns = [
+    { key: 'quality', label: 'Quality' },
+    { key: 'zone', label: 'Zone' },
+    {
+      key: 'standardminLength',
+      label: 'Standard Min Length (cm)',
+    },
+    {
+      key: 'standardmaxLength',
+      label: 'Standard Max Length (cm)',
+    },
+    {
+      key: 'standardbelowminLength',
+      label: 'Standard Below Min Length (cm)',
+    },
+    {
+      key: 'standardminWidth',
+      label: 'Standard Min Width (cm)',
+    },
+    {
+      key: 'standardmaxWidth',
+      label: 'Standard Max Width (cm)',
+    },
+    {
+      key: 'standardbelowminWidth',
+      label: 'Standard Below Min Width (cm)',
+    },
+    {
+      key: 'standardEndsDm',
+      label: 'Standard Ends/DM',
+    },
+    {
+      key: 'standardPicksDm',
+      label: 'Standard Picks/DM',
+    },
+    {
+      key: 'standardHerakle',
+      label: 'Standard Herakle',
+    },
+    {
+      key: 'standardHemmin',
+      label: 'Standard Hemmin',
+    },
+    {
+      key: 'standardSafety',
+      label: 'Standard Safety',
+    },
+    {
+      key: 'standardMoisture',
+      label: 'Standard Moisture (%)',
+    },
+    {
+      key: 'standardminCorrectedBagWt',
+      label: 'Standard Min Corrected Bag Wt (gm)',
+    },
+    {
+      key: 'standardmaxCorrectedBagWt',
+      label: 'Standard Max Corrected Bag Wt (gm)',
+    },
+    {
+      key: 'standardBelowminCorrectedBagWt',
+      label: 'Standard Below Min Corrected Bag Wt (gm)',
+    },
+  ];
+
+  // --------------------------------------------------
+  // SUMMARY METRICS
+  // EXACT REQUESTED LEFT-TO-RIGHT SEQUENCE
+  // --------------------------------------------------
+
+  const summaryColumns = [
+    {
+      key: 'totalNoOfBagCheck',
+      label: 'Total No. Of Bag Check',
+    },
+    {
+      key: 'avgObservedLength',
+      label: 'Avg Observed Length',
+    },
+    {
+      key: 'avgObservedWidth',
+      label: 'Avg Observed Width',
+    },
+    {
+      key: 'avgObservedEnds',
+      label: 'Avg Observed Ends',
+    },
+    {
+      key: 'avgObservedPicks',
+      label: 'Avg Observed Picks',
+    },
+    {
+      key: 'avgObservedHerakle',
+      label: 'Avg Observed Herakle',
+    },
+    {
+      key: 'avgObservedHemmin',
+      label: 'Avg Observed Hemmin',
+    },
+    {
+      key: 'avgObservedSafety',
+      label: 'Avg Observed Safety',
+    },
+    {
+      key: 'avgObservedMoisture',
+      label: 'Avg Observed Moisture (%)',
+    },
+    {
+      key: 'avgObservedBagWt',
+      label: 'Avg Observed Bag Wt (gm)',
+    },
+    {
+      key: 'avgCorrectedBagWt',
+      label: 'Avg Corrected Bag Wt (gm)',
+    },
+    {
+      key: 'hyLTPercentage',
+      label: 'HY/LT Percentage',
+    },
+    {
+      key: 'rangeObservedLength',
+      label: 'Range Observed Length',
+    },
+    {
+      key: 'rangeObservedWidth',
+      label: 'Range Observed Width',
+    },
+    {
+      key: 'rangeObservedEnds',
+      label: 'Range Observed Ends',
+    },
+    {
+      key: 'rangeObservedPicks',
+      label: 'Range Observed Picks',
+    },
+    {
+      key: 'rangeCorrectedBagWt',
+      label: 'Range Corrected Bag Wt',
+    },
+    {
+      key: 'belowStdDimensionPrecent',
+      label: 'Below Std Dimension Percent',
+    },
+    {
+      key: 'belowStdEndsPicksStichPerDm',
+      label: 'Below Std Ends Picks Stitch Per DM',
+    },
+    {
+      key: 'belowMinimumDimension',
+      label: 'Below Minimum Dimension',
+    },
+    {
+      key: 'belowBagWtPercent',
+      label: 'Below Bag Wt Percent',
+    },
+    {
+      key: 'aboveBagWtPercent',
+      label: 'Above Bag Wt Percent',
+    },
+  ];
+
+  // --------------------------------------------------
+  // REPORT HTML
+  // --------------------------------------------------
 
   return `
-    
-<style>
-  /* ==========================================
-     FORM-25 REPORT
-     A4 LANDSCAPE PRINT
-     COMPACT LAYOUT FOR 7+ DATA ROWS
-     ========================================== */
-
-  .form25-report {
-    width: 100%;
-    box-sizing: border-box;
-    font-family: Arial, Helvetica, sans-serif;
-    color: #000;
-  }
-
-  /* REPORT TITLE */
-
-  .form25-report h2 {
-    text-align: center;
-    font-size: 20px;
-    font-weight: 900;
-    margin: 0 0 5px;
-    color: #000;
-  }
-
-  /* DATE */
-
-  .form25-report .form25-date {
-    text-align: center;
-    font-size: 15px;
-    font-weight: 900;
-    margin: 0 0 7px;
-    color: #000;
-  }
-
-  /* SHIFT SECTION */
-
-  .form25-report .shift-section {
-    width: 100%;
-    margin-bottom: 10px;
-  }
-
-  /* SHIFT HEADING */
-
-  .form25-report .shift-heading {
-    font-size: 16px;
-    font-weight: 900;
-    margin: 7px 0 5px;
-    color: #000;
-  }
-
-  /* STANDARD MOISTURE SECTION */
-
-  .form25-report .moisture-section {
-    width: 100%;
-    margin-bottom: 8px;
-  }
-
-  .form25-report .moisture-heading {
-    font-size: 14px;
-    font-weight: 900;
-    margin: 5px 0 4px;
-    padding: 4px 7px;
-    background: #FFF1EE;
-    border: 1.5px solid #000;
-    color: #000;
-  }
-
-  /* TABLE */
-
-  .form25-report table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    font-size: 12px;
-    border: 1.5px solid #000;
-    border-right: 2px solid #000;
-    overflow: visible;
-  }
-
-  .form25-report thead {
-    display: table-header-group;
-  }
-
-  .form25-report tr {
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
-
-  /* TABLE CELLS */
-
-  .form25-report th,
-  .form25-report td {
-    border: 1.5px solid #000;
-    padding: 5px 4px;
-    text-align: center;
-    vertical-align: middle;
-    box-sizing: border-box;
-    color: #000;
-    line-height: 1.2;
-  }
-
-  /* LAST COLUMN RIGHT BORDER */
-
-  .form25-report th:last-child,
-  .form25-report td:last-child {
-    border-right: 2px solid #000 !important;
-  }
-
-  /* TABLE HEADER */
-
-  .form25-report th {
-    font-size: 12px;
-    font-weight: 900;
-    background: #eaeaea;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: normal;
-    line-height: 1.2;
-  }
-
-  /* TABLE DATA */
-
-  .form25-report td {
-    font-size: 12px;
-    font-weight: 800;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: normal;
-    line-height: 1.2;
-  }
-
-  /* QUALITY COLUMN */
-
-  .form25-report th:first-child,
-  .form25-report td:first-child {
-    width: 24%;
-    text-align: left;
-    font-weight: 900;
-    padding-left: 7px;
-  }
-
-  /* AVERAGE ROW */
-
-  .form25-report .average-row {
-    background: #eaeaea;
-    border-top: 2px solid #000;
-  }
-
-  .form25-report .average-row td {
-    font-size: 12px;
-    font-weight: 900;
-    color: #000;
-  }
-
-  .form25-report .average-label {
-    text-align: left !important;
-    font-weight: 900;
-  }
-
-  /* RESULT SUMMARY */
-
-  .form25-report .total {
-    text-align: right;
-    font-size: 13px;
-    font-weight: 900;
-    margin: 5px 0 0;
-    color: #000;
-  }
-
-  /* ==========================================
-     PRINT SETTINGS
-     ========================================== */
-
-  @media print {
-
-    @page {
-      size: A4 landscape;
-      margin: 6mm;
-    }
-
-    .form25-report {
-      width: 100% !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      font-family: Arial, Helvetica, sans-serif !important;
-      color: #000 !important;
-      box-sizing: border-box !important;
-    }
-
-    /* TITLE */
-
-    .form25-report h2 {
-      font-size: 18px !important;
-      font-weight: 900 !important;
-      margin: 0 0 4px !important;
-      color: #000 !important;
-    }
-
-    /* DATE */
-
-    .form25-report .form25-date {
-      font-size: 13px !important;
-      font-weight: 900 !important;
-      margin: 0 0 6px !important;
-    }
-
-    /* SHIFT */
-
-    .form25-report .shift-heading {
-      font-size: 14px !important;
-      font-weight: 900 !important;
-      margin: 5px 0 4px !important;
-      page-break-after: avoid !important;
-      break-after: avoid !important;
-    }
-
-    .form25-report .shift-section {
-      margin-bottom: 7px !important;
-    }
-
-    /* STANDARD MOISTURE */
-
-    .form25-report .moisture-section {
-      margin-bottom: 6px !important;
-      page-break-inside: auto !important;
-      break-inside: auto !important;
-    }
-
-    .form25-report .moisture-heading {
-      font-size: 12px !important;
-      font-weight: 900 !important;
-      margin: 4px 0 3px !important;
-      padding: 4px 6px !important;
-      background: #FFF1EE !important;
-      border: 1.5px solid #000 !important;
-      color: #000 !important;
-      page-break-after: avoid !important;
-      break-after: avoid !important;
-    }
-
-    /* TABLE */
-
-    .form25-report table {
-      width: 100% !important;
-      table-layout: fixed !important;
-      border-collapse: collapse !important;
-      font-size: 11px !important;
-      border: 1.5px solid #000 !important;
-      border-right: 2px solid #000 !important;
-      overflow: visible !important;
-      page-break-inside: auto !important;
-      break-inside: auto !important;
-    }
-
-    /* CELLS */
-
-    .form25-report th,
-    .form25-report td {
-      border: 1.5px solid #000 !important;
-      padding: 4px 3px !important;
-      color: #000 !important;
-      vertical-align: middle !important;
-      line-height: 1.15 !important;
-      box-sizing: border-box !important;
-    }
-
-    /* LAST COLUMN RIGHT BORDER IN PRINT */
-
-    .form25-report th:last-child,
-    .form25-report td:last-child {
-      border-right: 2px solid #000 !important;
-    }
-
-    /* HEADER */
-
-    .form25-report th {
-      font-size: 11px !important;
-      font-weight: 900 !important;
-      background: #eaeaea !important;
-      white-space: normal !important;
-      overflow-wrap: anywhere !important;
-      word-break: normal !important;
-      line-height: 1.15 !important;
-    }
-
-    /* DATA */
-
-    .form25-report td {
-      font-size: 11px !important;
-      font-weight: 800 !important;
-      white-space: normal !important;
-      overflow-wrap: anywhere !important;
-      word-break: normal !important;
-      line-height: 1.15 !important;
-    }
-
-    /* QUALITY */
-
-    .form25-report th:first-child,
-    .form25-report td:first-child {
-      width: 24% !important;
-      text-align: left !important;
-      font-weight: 900 !important;
-      padding-left: 6px !important;
-    }
-
-    /* AVERAGE */
-
-    .form25-report .average-row,
-    .form25-report .average-row td {
-      font-size: 11px !important;
-      font-weight: 900 !important;
-      background: #eaeaea !important;
-      border-top: 2px solid #000 !important;
-      color: #000 !important;
-    }
-
-    .form25-report .average-label {
-      text-align: left !important;
-      font-weight: 900 !important;
-    }
-
-    /* TOTAL */
-
-    .form25-report .total {
-      font-size: 12px !important;
-      font-weight: 900 !important;
-      margin-top: 4px !important;
-    }
-
-    /* KEEP TABLE HEADER WITH TABLE */
-
-    .form25-report thead {
-      display: table-header-group !important;
-    }
-
-    /* KEEP INDIVIDUAL ROWS TOGETHER */
-
-    .form25-report tr {
-      page-break-inside: avoid !important;
-      break-inside: avoid !important;
-    }
-
-    /* BLACK TEXT AND PRINT COLORS */
-
-    .form25-report,
-    .form25-report * {
-      color: #000 !important;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-
-  }
-</style>
-
-    <div class="form-section form25-report">
-
-      <!-- REPORT TITLE -->
+    <style>
+
+      /* ==========================================
+         FORM-24 REPORT
+         A4 PORTRAIT PRINT
+         ========================================== */
+
+      .form24-report {
+        width: 100%;
+        color: #000;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      .form24-report h2 {
+        text-align: center;
+        font-size: 15px;
+        margin: 0 0 5px;
+        color: #000;
+        font-weight: bold;
+      }
+
+      .form24-report .form24-date {
+        text-align: center;
+        font-size: 11px;
+        font-weight: bold;
+        margin: 0 0 10px;
+        color: #000;
+      }
+
+      .form24-report table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+
+      .form24-report th,
+      .form24-report td {
+        border: 1px solid #000;
+        padding: 4px 3px;
+        font-size: 8px;
+        text-align: center;
+        vertical-align: middle;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        color: #000;
+      }
+
+      .form24-report th {
+        font-weight: bold;
+        background: #f2f2f2;
+        color: #000;
+      }
+
+      .form24-report .shift-heading {
+        font-size: 12px;
+        margin: 10px 0 6px;
+        color: #000;
+        font-weight: bold;
+      }
+
+      .form24-report .section-heading {
+        font-size: 11px;
+        font-weight: bold;
+        margin: 8px 0 5px;
+        color: #000;
+      }
+
+      /* CRITERIA CARDS */
+
+      .form24-report .criteria-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+        margin-bottom: 8px;
+      }
+
+      .form24-report .criteria-card {
+        border: 1px solid #000;
+        border-radius: 4px;
+        padding: 5px 6px;
+        min-height: 30px;
+        box-sizing: border-box;
+        overflow-wrap: anywhere;
+        background: #fff;
+        color: #000;
+        break-inside: avoid;
+      }
+
+      .form24-report .criteria-label {
+        font-size: 9px;
+        font-weight: bold;
+        color: #000;
+        text-align: left;
+        margin-bottom: 2px;
+        line-height: 1.2;
+      }
+
+      .form24-report .criteria-value {
+        font-size: 11px;
+        font-weight: bold;
+        color: #000;
+        text-align: left;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+
+      /* QUALITY CARD */
+
+      .form24-report .criteria-card.quality-card {
+        grid-column: auto;
+        min-height: 30px;
+        padding: 5px 6px;
+        border: 1px solid #000;
+        border-radius: 4px;
+        background: #fff;
+        color: #000;
+      }
+
+      .form24-report .quality-card .criteria-label {
+        font-size: 9px;
+        font-weight: bold;
+        color: #000;
+        text-align: left;
+        margin-bottom: 2px;
+      }
+
+      .form24-report .quality-card .criteria-value {
+        font-size: 11px;
+        font-weight: bold;
+        color: #000;
+        text-align: left;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+
+      .form24-report .reading-title {
+        color: #000;
+        font-size: 11px;
+        font-weight: bold;
+        margin: 10px 0 5px;
+      }
+
+      /* SUMMARY TABLE */
+
+      .form24-report .summary-table {
+        width: 100%;
+        table-layout: fixed;
+      }
+
+      .form24-report .summary-table td {
+        font-size: 8px;
+        padding: 5px 3px;
+        color: #000;
+        font-weight: bold;
+        vertical-align: middle;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+
+      .form24-report .summary-table td strong {
+        display: block;
+        font-size: 8px;
+        font-weight: bold;
+        line-height: 1.25;
+        margin-bottom: 3px;
+      }
+
+      .form24-report .summary-table .summary-value {
+        display: block;
+        font-size: 9px;
+        font-weight: bold;
+        line-height: 1.3;
+        color: #000;
+      }
+
+      .form24-report .decision-section {
+        margin-top: 12px;
+      }
+
+      .form24-report .decision-section td {
+        text-align: left;
+        padding: 6px;
+      }
+
+      /* INSPECTION BLOCK */
+
+      .form24-report .inspection-block {
+        border: none;
+        padding: 0;
+        margin-bottom: 12px;
+      }
+
+      /* ==========================================
+         PRINT SETTINGS
+         ========================================== */
+
+      @media print {
+
+        @page {
+          size: A4 portrait;
+          margin: 8mm;
+        }
+
+        .form24-report {
+          width: 100%;
+          margin: 0;
+          padding: 0;
+          color: #000 !important;
+        }
+
+        .form24-report h2 {
+          font-size: 13px !important;
+          margin: 0 0 5px !important;
+          color: #000 !important;
+          font-weight: bold !important;
+        }
+
+        .form24-report .form24-date {
+          font-size: 9px !important;
+          margin: 0 0 7px !important;
+          color: #000 !important;
+          font-weight: bold !important;
+        }
+
+        .form24-report .shift-heading {
+          font-size: 10px !important;
+          margin: 6px 0 4px !important;
+          color: #000 !important;
+          font-weight: bold !important;
+        }
+
+        .form24-report .section-heading {
+          font-size: 9px !important;
+          margin: 6px 0 4px !important;
+          color: #000 !important;
+          font-weight: bold !important;
+        }
+
+        .form24-report .criteria-grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+          gap: 3px !important;
+          margin-bottom: 6px !important;
+        }
+
+        .form24-report .criteria-card {
+          padding: 4px !important;
+          min-height: 27px !important;
+          border: 1px solid #000 !important;
+          border-radius: 0 !important;
+          background: #fff !important;
+          color: #000 !important;
+          break-inside: avoid !important;
+        }
+
+        .form24-report .criteria-label {
+          font-size: 7.5pt !important;
+          font-weight: bold !important;
+          color: #000 !important;
+          margin-bottom: 2px !important;
+          line-height: 1.2 !important;
+        }
+
+        .form24-report .criteria-value {
+          font-size: 8.5pt !important;
+          font-weight: bold !important;
+          color: #000 !important;
+          line-height: 1.25 !important;
+        }
+
+        .form24-report .criteria-card.quality-card {
+          grid-column: auto !important;
+          min-height: 27px !important;
+          padding: 4px !important;
+          border: 1px solid #000 !important;
+          border-radius: 0 !important;
+          background: #fff !important;
+          color: #000 !important;
+          break-inside: avoid !important;
+        }
+
+        .form24-report .quality-card .criteria-label {
+          font-size: 7.5pt !important;
+          font-weight: bold !important;
+          color: #000 !important;
+          margin-bottom: 2px !important;
+        }
+
+        .form24-report .quality-card .criteria-value {
+          font-size: 8.5pt !important;
+          font-weight: bold !important;
+          color: #000 !important;
+          line-height: 1.25 !important;
+        }
+
+        .form24-report .reading-title {
+          font-size: 8px !important;
+          margin: 6px 0 4px !important;
+          color: #000 !important;
+          font-weight: bold !important;
+        }
+
+        .form24-report th,
+        .form24-report td {
+          font-size: 6.5px !important;
+          padding: 2px 1px !important;
+          border: 1px solid #000 !important;
+          color: #000 !important;
+          white-space: normal !important;
+          overflow-wrap: anywhere !important;
+          word-break: break-word !important;
+        }
+
+        .form24-report th {
+          font-weight: bold !important;
+        }
+
+        .form24-report thead {
+          display: table-header-group;
+        }
+
+        .form24-report tr {
+          page-break-inside: avoid;
+          break-inside: avoid;
+        }
+
+        .form24-report table {
+          page-break-inside: auto;
+        }
+
+        .form24-report .summary-table td {
+          font-size: 7px !important;
+          padding: 4px 2px !important;
+          font-weight: bold !important;
+        }
+
+        .form24-report .summary-table td strong {
+          font-size: 7px !important;
+          font-weight: bold !important;
+          line-height: 1.2 !important;
+        }
+
+        .form24-report .summary-table .summary-value {
+          font-size: 8px !important;
+          font-weight: bold !important;
+          line-height: 1.25 !important;
+        }
+
+        .form24-report .inspection-block {
+          border: none !important;
+          padding: 0 !important;
+          margin-bottom: 8px !important;
+        }
+
+        .form24-report .decision-section {
+          page-break-inside: avoid;
+          break-inside: avoid;
+        }
+
+        .form24-report .criteria-card,
+        .form24-report .criteria-label,
+        .form24-report .criteria-value {
+          color: #000 !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+
+      }
+
+    </style>
+
+    <div class="form-section form24-report">
+
+      <!-- FORM TITLE -->
 
       <h2>
-        ${escapeHtml(formCode)} -
-        ${escapeHtml(displayFormTitle)}
+        ${formatValue(formCode)} -
+        ${formatValue(displayFormTitle)}
       </h2>
 
       <!-- DATE -->
 
-      <p class="form25-date">
+      <p class="form24-date">
         Date: ${formatValue(reportDate)}
       </p>
 
-      <!-- ======================================
-           SHIFT-WISE GROUPING
-           ====================================== -->
+      <p style="
+        text-align: center;
+        font-size: 10px;
+        font-weight: bold;
+        margin-bottom: 12px;
+      ">
+        Pass / Fail decision should be made by the SQC Head for each inspection
+      </p>
 
-      ${
-        Object.entries(shiftGroups)
-          .map(([shiftId, shiftRecords]) => {
+      <!-- SHIFT-WISE REPORT -->
 
-            // ==================================
-            // GROUP RECORDS BY STANDARD MOISTURE
-            // ==================================
+      ${Object.entries(shiftGroups)
+        .map(([shiftId, shiftRecords]) => {
 
-            const moistureGroups = shiftRecords.reduce(
-              (acc, item) => {
+          return `
+            <div class="shift-section">
 
-                const moistureValue =
-                  item.formData?.standardMoisture;
+              <h3 class="shift-heading">
+                Shift: ${formatValue(shiftId)}
+              </h3>
 
-                const moistureKey =
-                  moistureValue === null ||
-                  moistureValue === undefined ||
-                  moistureValue === ''
-                    ? 'Unassigned'
-                    : String(moistureValue);
+              ${shiftRecords.map(item => {
 
-                if (!acc[moistureKey]) {
-                  acc[moistureKey] = [];
-                }
+                const readingRows =
+                  Array.isArray(item.readingRows)
+                    ? item.readingRows
+                    : [];
 
-                acc[moistureKey].push(item);
+                const formData =
+                  item.formData || {};
 
-                return acc;
-
-              },
-              {} as Record<string, typeof records>
-            );
-
-            // ==================================
-            // GENERATE STANDARD MOISTURE TABLES
-            // ==================================
-
-            const moistureSections = Object.entries(moistureGroups)
-              .map(([moistureValue, moistureRecords]) => {
-
-                // ==================================
-                // INDIVIDUAL DATA ROWS
-                // ==================================
-
-                const dataRows = moistureRecords
-                  .map(item => {
-
-                    const reading = item.readingRows?.[0] || {};
-                    const summary = item.summaryMetrics || {};
-                    const form = item.formData || {};
-
-                    return `
-                      <tr>
-
-                        <td>
-                          ${formatValue(
-                            String(item.qualityName || '').replace(/^\d+\s*-\s*/, '')
-                          )}
-                        </td>
-
-                        <td>
-                          ${formatValue(form.standardNetWeight)}
-                        </td>
-
-                        <td>
-                          ${formatValue(form.totalNoOfBales)}
-                        </td>
-
-                        <td>
-                          ${formatValue(reading.avgObservedGrossWt)}
-                        </td>
-
-                        <td>
-                          ${formatValue(summary.avgNetWt)}
-                        </td>
-
-                        <td>
-                          ${formatValue(reading.avgMoisture)}
-                        </td>
-
-                        <td>
-                          ${formatValue(summary.avgConvertedNetWt)}
-                        </td>
-
-                        <td>
-                          ${formatValue(summary.avgConvertedHYLT)}
-                        </td>
-
-                        <td>
-                          ${formatValue(summary.totalProductionWt)}
-                        </td>
-
-                        <td>
-                          ${formatValue(summary.lossGainWt)}
-                        </td>
-
-                      </tr>
-                    `;
-
-                  }).join('');
-
-                // ==================================
-                // STANDARD MOISTURE GROUP SUMMARY
-                // ==================================
-
-                const averageRow =
-                  moistureRecords.length > 1 ? `
-
-                    <tr class="average-row">
-
-                      <td class="average-label">
-                        (Standard Moisture: ${formatValue(moistureValue)}) Total
-                      </td>
-
-                      <!-- AVG STANDARD NET WEIGHT -->
-
-                      <td>
-                      </td>
-
-                      <!-- TOTAL BALES: SUM -->
-
-                      <td>
-                        ${calculateTotal(
-                          moistureRecords.map(item =>
-                            item.formData?.totalNoOfBales
-                          ), 0
-                        )}
-                      </td>
-
-                      <!-- AVG GROSS WEIGHT -->
-
-                      <td>
-                      </td>
-
-                      <!-- AVG NET WEIGHT -->
-
-                      <td>
-                      </td>
-
-                      <!-- AVG MOISTURE -->
-
-                      <td>
-                      </td>
-
-                      <!-- AVG CONVERTED NET WEIGHT -->
-
-                      <td>
-                      </td>
-
-                      <!-- CALCULATED CONVERTED HY/LT -->
-
-                      <td>
-                        ${calculateConvertedHYLT(
-                          moistureRecords
-                        )}
-                      </td>
-
-                      <!-- TOTAL PRODUCTION: SUM -->
-
-                      <td>
-                        ${calculateTotal(
-                          moistureRecords.map(item =>
-                            item.summaryMetrics?.totalProductionWt
-                          )
-                        )}
-                      </td>
-
-                      <!-- LOSS / GAIN TOTAL -->
-
-                      <td>
-                        ${calculateTotal(
-                          moistureRecords.map(item =>
-                            item.summaryMetrics?.lossGainWt
-                          )
-                        )}
-                      </td>
-
-                    </tr>
-
-                  ` : '';
-
-                // ==================================
-                // MOISTURE SECTION OUTPUT
-                // ==================================
+                const summary =
+                  item.summaryMetrics || {};
 
                 return `
+                  <div class="inspection-block">
 
-                  <div class="moisture-section">
+                    <!-- CRITERIA -->
+
+                    <div class="criteria-grid">
+
+                      ${criteriaColumns
+                        .filter(column => {
+
+                          if (column.key === 'quality') {
+                            return true;
+                          }
+
+                          return (
+                            formData[column.key] !== '' &&
+                            formData[column.key] !== null &&
+                            formData[column.key] !== undefined
+                          );
+                        })
+                        .map(column => {
+
+                          const criteriaValue =
+                            column.key === 'quality'
+                              ? '94 X 57 CM - 46 X50 / DM 580 GM/BAG'
+                              : formData[column.key];
+
+                          return `
+                            <div class="criteria-card ${
+                              column.key === 'quality'
+                                ? 'quality-card'
+                                : ''
+                            }">
+
+                              <div class="criteria-label">
+                                ${formatValue(column.label)}
+                              </div>
+
+                              <div class="criteria-value">
+                                ${formatValue(criteriaValue)}
+                              </div>
+
+                            </div>
+                          `;
+                        })
+                        .join('')}
+
+                    </div>
+
+                    <!-- READING TABLE -->
 
                     <table>
 
                       <thead>
                         <tr>
-
-                          <th>Quality</th>
-
-                          <th>Std. Net Wt (Kg)</th>
-
-                          <th>Total No. of Bales</th>
-
-                          <th>Avg. Gross Wt (Kg)</th>
-
-                          <th>Avg. Net Wt (Kg)</th>
-
-                          <th>Avg. Moisture (%)</th>
-
-                          <th>Avg. Converted Net Wt (Kg)</th>
-
-                          <th>Avg. Converted HY/LT (%)</th>
-
-                          <th>Total Production Wt (MT)</th>
-
-                          <th>Loss / Gain Wt (Kg)</th>
-
+                          ${readingColumns.map(column => `
+                            <th>
+                              ${formatValue(column.label)}
+                            </th>
+                          `).join('')}
                         </tr>
                       </thead>
 
                       <tbody>
 
-                        ${dataRows}
-
-                        ${averageRow}
+                        ${readingRows.map((row: any) => `
+                          <tr>
+                            ${readingColumns.map(column => `
+                              <td>
+                                ${formatValue(
+                                  row?.[column.key] ?? ''
+                                )}
+                              </td>
+                            `).join('')}
+                          </tr>
+                        `).join('')}
 
                       </tbody>
 
                     </table>
 
-                  </div>
+                    <!-- SUMMARY -->
 
+                    <div class="section-heading">
+                      Inspection Summary
+                    </div>
+
+                    <table class="summary-table">
+
+                      <tbody>
+
+                        ${Array.from(
+                          {
+                            length: Math.ceil(summaryColumns.length / 5)
+                          },
+                          (_, rowIndex) => {
+
+                            const rowColumns =
+                              summaryColumns.slice(
+                                rowIndex * 5,
+                                rowIndex * 5 + 5
+                              );
+
+                            return `
+                              <tr>
+
+                                ${rowColumns.map(column => {
+
+                                  const value =
+                                    summary[column.key];
+
+                                  return `
+                                    <td>
+
+                                      <strong>
+                                        ${formatValue(column.label)}
+                                      </strong>
+
+                                      <span class="summary-value">
+                                        ${formatValue(value)}
+                                      </span>
+
+                                    </td>
+                                  `;
+                                }).join('')}
+
+                                ${Array.from(
+                                  {
+                                    length: 5 - rowColumns.length
+                                  },
+                                  () => '<td></td>'
+                                ).join('')}
+
+                              </tr>
+                            `;
+                          }
+                        ).join('')}
+
+                      </tbody>
+
+                    </table>
+
+                    <!-- REMARKS -->
+
+                    ${
+                      (item.remarks?.trim() || item.correctionRemarks?.trim())
+                        ? `
+                          <table style="margin-top: 8px;">
+                            <tbody>
+
+                              ${
+                                item.remarks?.trim()
+                                  ? `
+                                    <tr>
+                                      <td style="text-align: left;">
+                                        <strong>Remarks:</strong>
+                                        ${formatValue(item.remarks)}
+                                      </td>
+                                    </tr>
+                                  `
+                                  : ''
+                              }
+
+                              ${
+                                item.correctionRemarks?.trim()
+                                  ? `
+                                    <tr>
+                                      <td style="text-align: left;">
+                                        <strong>Correction Remarks:</strong>
+                                        ${formatValue(item.correctionRemarks)}
+                                      </td>
+                                    </tr>
+                                  `
+                                  : ''
+                              }
+
+                            </tbody>
+                          </table>
+                        `
+                        : ''
+                    }
+
+                  </div>
                 `;
 
-              }).join('');
+              }).join('')}
 
-            // ==================================
-            // SHIFT TOTAL BALES
-            // ==================================
+            </div>
+          `;
 
-            const totalBales = shiftRecords.reduce(
-              (sum, item) =>
-                sum +
-                (
-                  toNumber(
-                    item.formData?.totalNoOfBales
-                  ) || 0
-                ),
-              0
-            );
-
-            // ==================================
-            // SHIFT SECTION OUTPUT
-            // ==================================
-
-            return `
-
-              <div class="shift-section">
-
-                <h3 class="shift-heading">
-                  Shift: ${formatValue(shiftId)}
-                </h3>
-
-                ${moistureSections}
-
-              </div>
-
-            `;
-
-          }).join('')
-      }
+        }).join('')}
 
     </div>
-
   `;
 }
+
+      // FORM-25: SHIFT-WISE REPORT
+      if (formCode === 'FORM-25') {
+
+        const firstRecord = records[0];
+        const reportDate = firstRecord?.inspectionDate || '';
+
+        const formatValue = (value: any) => {
+          if (
+            value === null ||
+            value === undefined ||
+            value === ''
+          ) {
+            return '-';
+          }
+
+          return escapeHtml(value);
+        };
+
+        const toNumber = (value: any): number => {
+          if (
+            value === null ||
+            value === undefined ||
+            value === ''
+          ) {
+            return NaN;
+          }
+
+          const number = Number(value);
+
+          return Number.isFinite(number) ? number : NaN;
+        };
+
+        // ==========================================
+        // CALCULATE AVERAGE
+        // ==========================================
+
+        const calculateAverage = (
+          values: any[],
+          decimals = 2
+        ) => {
+          const validValues = values
+            .map(toNumber)
+            .filter(value => Number.isFinite(value));
+
+          if (!validValues.length) return '-';
+
+          return (
+            validValues.reduce((sum, value) => sum + value, 0) /
+            validValues.length
+          ).toFixed(decimals);
+        };
+
+        // ==========================================
+        // CALCULATE TOTAL
+        // ==========================================
+
+        const calculateTotal = (
+          values: any[],
+          decimals = 2
+        ) => {
+          const validValues = values
+            .map(toNumber)
+            .filter(value => Number.isFinite(value));
+
+          if (!validValues.length) return '-';
+
+          return validValues
+            .reduce((sum, value) => sum + value, 0)
+            .toFixed(decimals);
+        };
+
+        // ==========================================
+        // CALCULATE CONVERTED HY/LT %
+        // STANDARD MOISTURE GROUP
+        // ==========================================
+
+        const calculateConvertedHYLT = (
+          moistureRecords: typeof records
+        ) => {
+
+          // c = Sum of (Standard Net Weight × Total Bales) / 1000
+
+          const c = moistureRecords.reduce(
+            (sum, item) => {
+
+              const standardNetWeight = toNumber(
+                item.formData?.standardNetWeight
+              );
+
+              const totalBales = toNumber(
+                item.formData?.totalNoOfBales
+              );
+
+              if (
+                !Number.isFinite(standardNetWeight) ||
+                !Number.isFinite(totalBales)
+              ) {
+                return sum;
+              }
+
+              const a = (standardNetWeight * totalBales) / 1000;
+
+              return sum + a;
+            },
+            0
+          );
+
+          // b = Total Production Weight (MT)
+
+          const b = moistureRecords.reduce(
+            (sum, item) => {
+
+              const productionWeight = toNumber(
+                item.summaryMetrics?.totalProductionWt
+              );
+
+              if (!Number.isFinite(productionWeight)) {
+                return sum;
+              }
+
+              return sum + productionWeight;
+            },
+            0
+          );
+
+          // Avoid division by zero
+
+          if (c === 0) {
+            return '-';
+          }
+
+          // d = ((b - c) / c) × 100
+
+          const d = ((b - c) / c) * 100;
+
+          if (!Number.isFinite(d)) {
+            return '-';
+          }
+
+          return d.toFixed(2);
+        };
+
+        // ==========================================
+        // GROUP RECORDS BY SHIFT
+        // ==========================================
+
+        const shiftGroups = records.reduce((acc, item) => {
+
+          const shiftId = item.shiftId || 'Unassigned';
+
+          if (!acc[shiftId]) {
+            acc[shiftId] = [];
+          }
+
+          acc[shiftId].push(item);
+
+          return acc;
+
+        }, {} as Record<string, typeof records>);
+
+        // ==========================================
+        // REPORT TITLE
+        // ==========================================
+
+        const displayFormTitle = formTitle
+          .replace(/^Press\s*[–-]\s*/i, '')
+          .trim();
+
+        return `
+          
+      <style>
+        /* ==========================================
+          FORM-25 REPORT
+          A4 LANDSCAPE PRINT
+          COMPACT LAYOUT FOR 7+ DATA ROWS
+          ========================================== */
+
+        .form25-report {
+          width: 100%;
+          box-sizing: border-box;
+          font-family: Arial, Helvetica, sans-serif;
+          color: #000;
+        }
+
+        /* REPORT TITLE */
+
+        .form25-report h2 {
+          text-align: center;
+          font-size: 20px;
+          font-weight: 900;
+          margin: 0 0 5px;
+          color: #000;
+        }
+
+        /* DATE */
+
+        .form25-report .form25-date {
+          text-align: center;
+          font-size: 15px;
+          font-weight: 900;
+          margin: 0 0 7px;
+          color: #000;
+        }
+
+        /* SHIFT SECTION */
+
+        .form25-report .shift-section {
+          width: 100%;
+          margin-bottom: 10px;
+        }
+
+        /* SHIFT HEADING */
+
+        .form25-report .shift-heading {
+          font-size: 16px;
+          font-weight: 900;
+          margin: 7px 0 5px;
+          color: #000;
+        }
+
+        /* STANDARD MOISTURE SECTION */
+
+        .form25-report .moisture-section {
+          width: 100%;
+          margin-bottom: 8px;
+        }
+
+        .form25-report .moisture-heading {
+          font-size: 14px;
+          font-weight: 900;
+          margin: 5px 0 4px;
+          padding: 4px 7px;
+          background: #FFF1EE;
+          border: 1.5px solid #000;
+          color: #000;
+        }
+
+        /* TABLE */
+
+        .form25-report table {
+          width: 100%;
+          border-collapse: collapse;
+          table-layout: fixed;
+          font-size: 12px;
+          border: 1.5px solid #000;
+          border-right: 2px solid #000;
+          overflow: visible;
+        }
+
+        .form25-report thead {
+          display: table-header-group;
+        }
+
+        .form25-report tr {
+          page-break-inside: avoid;
+          break-inside: avoid;
+        }
+
+        /* TABLE CELLS */
+
+        .form25-report th,
+        .form25-report td {
+          border: 1.5px solid #000;
+          padding: 5px 4px;
+          text-align: center;
+          vertical-align: middle;
+          box-sizing: border-box;
+          color: #000;
+          line-height: 1.2;
+        }
+
+        /* LAST COLUMN RIGHT BORDER */
+
+        .form25-report th:last-child,
+        .form25-report td:last-child {
+          border-right: 2px solid #000 !important;
+        }
+
+        /* TABLE HEADER */
+
+        .form25-report th {
+          font-size: 12px;
+          font-weight: 900;
+          background: #eaeaea;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          word-break: normal;
+          line-height: 1.2;
+        }
+
+        /* TABLE DATA */
+
+        .form25-report td {
+          font-size: 12px;
+          font-weight: 800;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          word-break: normal;
+          line-height: 1.2;
+        }
+
+        /* QUALITY COLUMN */
+
+        .form25-report th:first-child,
+        .form25-report td:first-child {
+          width: 24%;
+          text-align: left;
+          font-weight: 900;
+          padding-left: 7px;
+        }
+
+        /* AVERAGE ROW */
+
+        .form25-report .average-row {
+          background: #eaeaea;
+          border-top: 2px solid #000;
+        }
+
+        .form25-report .average-row td {
+          font-size: 12px;
+          font-weight: 900;
+          color: #000;
+        }
+
+        .form25-report .average-label {
+          text-align: left !important;
+          font-weight: 900;
+        }
+
+        /* RESULT SUMMARY */
+
+        .form25-report .total {
+          text-align: right;
+          font-size: 13px;
+          font-weight: 900;
+          margin: 5px 0 0;
+          color: #000;
+        }
+
+        /* ==========================================
+          PRINT SETTINGS
+          ========================================== */
+
+        @media print {
+
+          @page {
+            size: A4 landscape;
+            margin: 6mm;
+          }
+
+          .form25-report {
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            color: #000 !important;
+            box-sizing: border-box !important;
+          }
+
+          /* TITLE */
+
+          .form25-report h2 {
+            font-size: 18px !important;
+            font-weight: 900 !important;
+            margin: 0 0 4px !important;
+            color: #000 !important;
+          }
+
+          /* DATE */
+
+          .form25-report .form25-date {
+            font-size: 13px !important;
+            font-weight: 900 !important;
+            margin: 0 0 6px !important;
+          }
+
+          /* SHIFT */
+
+          .form25-report .shift-heading {
+            font-size: 14px !important;
+            font-weight: 900 !important;
+            margin: 5px 0 4px !important;
+            page-break-after: avoid !important;
+            break-after: avoid !important;
+          }
+
+          .form25-report .shift-section {
+            margin-bottom: 7px !important;
+          }
+
+          /* STANDARD MOISTURE */
+
+          .form25-report .moisture-section {
+            margin-bottom: 6px !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+          }
+
+          .form25-report .moisture-heading {
+            font-size: 12px !important;
+            font-weight: 900 !important;
+            margin: 4px 0 3px !important;
+            padding: 4px 6px !important;
+            background: #FFF1EE !important;
+            border: 1.5px solid #000 !important;
+            color: #000 !important;
+            page-break-after: avoid !important;
+            break-after: avoid !important;
+          }
+
+          /* TABLE */
+
+          .form25-report table {
+            width: 100% !important;
+            table-layout: fixed !important;
+            border-collapse: collapse !important;
+            font-size: 11px !important;
+            border: 1.5px solid #000 !important;
+            border-right: 2px solid #000 !important;
+            overflow: visible !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+          }
+
+          /* CELLS */
+
+          .form25-report th,
+          .form25-report td {
+            border: 1.5px solid #000 !important;
+            padding: 4px 3px !important;
+            color: #000 !important;
+            vertical-align: middle !important;
+            line-height: 1.15 !important;
+            box-sizing: border-box !important;
+          }
+
+          /* LAST COLUMN RIGHT BORDER IN PRINT */
+
+          .form25-report th:last-child,
+          .form25-report td:last-child {
+            border-right: 2px solid #000 !important;
+          }
+
+          /* HEADER */
+
+          .form25-report th {
+            font-size: 11px !important;
+            font-weight: 900 !important;
+            background: #eaeaea !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+            line-height: 1.15 !important;
+          }
+
+          /* DATA */
+
+          .form25-report td {
+            font-size: 11px !important;
+            font-weight: 800 !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+            line-height: 1.15 !important;
+          }
+
+          /* QUALITY */
+
+          .form25-report th:first-child,
+          .form25-report td:first-child {
+            width: 24% !important;
+            text-align: left !important;
+            font-weight: 900 !important;
+            padding-left: 6px !important;
+          }
+
+          /* AVERAGE */
+
+          .form25-report .average-row,
+          .form25-report .average-row td {
+            font-size: 11px !important;
+            font-weight: 900 !important;
+            background: #eaeaea !important;
+            border-top: 2px solid #000 !important;
+            color: #000 !important;
+          }
+
+          .form25-report .average-label {
+            text-align: left !important;
+            font-weight: 900 !important;
+          }
+
+          /* TOTAL */
+
+          .form25-report .total {
+            font-size: 12px !important;
+            font-weight: 900 !important;
+            margin-top: 4px !important;
+          }
+
+          /* KEEP TABLE HEADER WITH TABLE */
+
+          .form25-report thead {
+            display: table-header-group !important;
+          }
+
+          /* KEEP INDIVIDUAL ROWS TOGETHER */
+
+          .form25-report tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+
+          /* BLACK TEXT AND PRINT COLORS */
+
+          .form25-report,
+          .form25-report * {
+            color: #000 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
+        }
+      </style>
+
+          <div class="form-section form25-report">
+
+            <!-- REPORT TITLE -->
+
+            <h2>
+              ${escapeHtml(formCode)} -
+              ${escapeHtml(displayFormTitle)}
+            </h2>
+
+            <!-- DATE -->
+
+            <p class="form25-date">
+              Date: ${formatValue(reportDate)}
+            </p>
+
+            <!-- ======================================
+                SHIFT-WISE GROUPING
+                ====================================== -->
+
+            ${
+              Object.entries(shiftGroups)
+                .map(([shiftId, shiftRecords]) => {
+
+                  // ==================================
+                  // GROUP RECORDS BY STANDARD MOISTURE
+                  // ==================================
+
+                  const moistureGroups = shiftRecords.reduce(
+                    (acc, item) => {
+
+                      const moistureValue =
+                        item.formData?.standardMoisture;
+
+                      const moistureKey =
+                        moistureValue === null ||
+                        moistureValue === undefined ||
+                        moistureValue === ''
+                          ? 'Unassigned'
+                          : String(moistureValue);
+
+                      if (!acc[moistureKey]) {
+                        acc[moistureKey] = [];
+                      }
+
+                      acc[moistureKey].push(item);
+
+                      return acc;
+
+                    },
+                    {} as Record<string, typeof records>
+                  );
+
+                  // ==================================
+                  // GENERATE STANDARD MOISTURE TABLES
+                  // ==================================
+
+                  const moistureSections = Object.entries(moistureGroups)
+                    .map(([moistureValue, moistureRecords]) => {
+
+                      // ==================================
+                      // INDIVIDUAL DATA ROWS
+                      // ==================================
+
+                      const dataRows = moistureRecords
+                        .map(item => {
+
+                          const reading = item.readingRows?.[0] || {};
+                          const summary = item.summaryMetrics || {};
+                          const form = item.formData || {};
+
+                          return `
+                            <tr>
+
+                              <td>
+                                ${formatValue(
+                                  String(item.qualityName || '').replace(/^\d+\s*-\s*/, '')
+                                )}
+                              </td>
+
+                              <td>
+                                ${formatValue(form.standardNetWeight)}
+                              </td>
+
+                              <td>
+                                ${formatValue(form.totalNoOfBales)}
+                              </td>
+
+                              <td>
+                                ${formatValue(reading.avgObservedGrossWt)}
+                              </td>
+
+                              <td>
+                                ${formatValue(summary.avgNetWt)}
+                              </td>
+
+                              <td>
+                                ${formatValue(reading.avgMoisture)}
+                              </td>
+
+                              <td>
+                                ${formatValue(summary.avgConvertedNetWt)}
+                              </td>
+
+                              <td>
+                                ${formatValue(summary.avgConvertedHYLT)}
+                              </td>
+
+                              <td>
+                                ${formatValue(summary.totalProductionWt)}
+                              </td>
+
+                              <td>
+                                ${formatValue(summary.lossGainWt)}
+                              </td>
+
+                            </tr>
+                          `;
+
+                        }).join('');
+
+                      // ==================================
+                      // STANDARD MOISTURE GROUP SUMMARY
+                      // ==================================
+
+                      const averageRow =
+                        moistureRecords.length > 1 ? `
+
+                          <tr class="average-row">
+
+                            <td class="average-label">
+                              (Standard Moisture: ${formatValue(moistureValue)}) Total
+                            </td>
+
+                            <!-- AVG STANDARD NET WEIGHT -->
+
+                            <td>
+                            </td>
+
+                            <!-- TOTAL BALES: SUM -->
+
+                            <td>
+                              ${calculateTotal(
+                                moistureRecords.map(item =>
+                                  item.formData?.totalNoOfBales
+                                ), 0
+                              )}
+                            </td>
+
+                            <!-- AVG GROSS WEIGHT -->
+
+                            <td>
+                            </td>
+
+                            <!-- AVG NET WEIGHT -->
+
+                            <td>
+                            </td>
+
+                            <!-- AVG MOISTURE -->
+
+                            <td>
+                            </td>
+
+                            <!-- AVG CONVERTED NET WEIGHT -->
+
+                            <td>
+                            </td>
+
+                            <!-- CALCULATED CONVERTED HY/LT -->
+
+                            <td>
+                              ${calculateConvertedHYLT(
+                                moistureRecords
+                              )}
+                            </td>
+
+                            <!-- TOTAL PRODUCTION: SUM -->
+
+                            <td>
+                              ${calculateTotal(
+                                moistureRecords.map(item =>
+                                  item.summaryMetrics?.totalProductionWt
+                                )
+                              )}
+                            </td>
+
+                            <!-- LOSS / GAIN TOTAL -->
+
+                            <td>
+                              ${calculateTotal(
+                                moistureRecords.map(item =>
+                                  item.summaryMetrics?.lossGainWt
+                                )
+                              )}
+                            </td>
+
+                          </tr>
+
+                        ` : '';
+
+                      // ==================================
+                      // MOISTURE SECTION OUTPUT
+                      // ==================================
+
+                      return `
+
+                        <div class="moisture-section">
+
+                          <table>
+
+                            <thead>
+                              <tr>
+
+                                <th>Quality</th>
+
+                                <th>Std. Net Wt (Kg)</th>
+
+                                <th>Total No. of Bales</th>
+
+                                <th>Avg. Gross Wt (Kg)</th>
+
+                                <th>Avg. Net Wt (Kg)</th>
+
+                                <th>Avg. Moisture (%)</th>
+
+                                <th>Avg. Converted Net Wt (Kg)</th>
+
+                                <th>Avg. Converted HY/LT (%)</th>
+
+                                <th>Total Production Wt (MT)</th>
+
+                                <th>Loss / Gain Wt (Kg)</th>
+
+                              </tr>
+                            </thead>
+
+                            <tbody>
+
+                              ${dataRows}
+
+                              ${averageRow}
+
+                            </tbody>
+
+                          </table>
+
+                        </div>
+
+                      `;
+
+                    }).join('');
+
+                  // ==================================
+                  // SHIFT TOTAL BALES
+                  // ==================================
+
+                  const totalBales = shiftRecords.reduce(
+                    (sum, item) =>
+                      sum +
+                      (
+                        toNumber(
+                          item.formData?.totalNoOfBales
+                        ) || 0
+                      ),
+                    0
+                  );
+
+                  // ==================================
+                  // SHIFT SECTION OUTPUT
+                  // ==================================
+
+                  return `
+
+                    <div class="shift-section">
+
+                      <h3 class="shift-heading">
+                        Shift: ${formatValue(shiftId)}
+                      </h3>
+
+                      ${moistureSections}
+
+                    </div>
+
+                  `;
+
+                }).join('')
+            }
+
+          </div>
+
+        `;
+      }
 
       // ==========================================
       // OTHER FORMS: EXISTING REPORT STRUCTURE
