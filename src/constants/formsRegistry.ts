@@ -2736,7 +2736,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
         );
       }).length;
 
-      const belowStdEndsPicksDm = belowStandardEndsCount + belowStandardPicksCount+belowStandardHerakleCount;
+      const belowStdEndsPicksDm = Number(belowStandardEndsCount) + Number(belowStandardPicksCount) + Number(belowStandardHerakleCount);
 
     // ==========================================
     // BELOW / ABOVE STANDARD CORRECTED BAG WT %
