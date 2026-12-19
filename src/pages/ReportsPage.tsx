@@ -1087,12 +1087,8 @@ export const ReportsPage: React.FC = () => {
                                 Quality
                               </th>
 
-                              <th class="observed-column">
-                                Avg Observed Weight
-                              </th>
-
                               <th class="mr-column">
-                                GmMR (Standard MR)
+                                Standard MR
                               </th>
 
                               <th class="converted-column">
@@ -1126,14 +1122,6 @@ export const ReportsPage: React.FC = () => {
 
                                       <td class="quality-column">
                                         ${formatValue(item.formData?.quality)}
-                                      </td>
-
-                                      <td class="observed-column">
-                                        ${formatValue(
-                                          observedWeightKey
-                                            ? item.summaryMetrics?.[observedWeightKey]
-                                            : undefined
-                                        )}
                                       </td>
 
                                       <td class="mr-column">
@@ -3116,9 +3104,6 @@ export const ReportsPage: React.FC = () => {
                               <th class="machine-column">Machine No</th>
                               <th class="quality-column">Quality</th>
                               <th class="mr-column">MR %</th>
-                              <th class="observed-column">
-                                Avg Observed Weight (gm)
-                              </th>
                               <th class="converted-column">
                                 Avg Converted Lbs Per 100 Yds
                               </th>
@@ -3147,14 +3132,6 @@ export const ReportsPage: React.FC = () => {
 
                                       <td class="mr-column">
                                         ${formatValue(item.formData?.observedMR)}
-                                      </td>
-
-                                      <td class="observed-column">
-                                        ${formatValue(
-                                          observedWeightKey
-                                            ? item.summaryMetrics?.[observedWeightKey]
-                                            : ''
-                                        )}
                                       </td>
 
                                       <td class="converted-column">
@@ -6396,10 +6373,10 @@ export const ReportsPage: React.FC = () => {
         if (formCode === 'FORM-13') {
 
           // --------------------------------------------------
-          // FORM-13: Beaming – No. of Ends Checking at Beaming
-          // FORM-14 Average MR (%) integrated by Beam No.
+          // FORM-13: BEAMING – NO. OF ENDS CHECKING
+          // FORM-14 AVERAGE MR% AND RESULT INTEGRATED BY BEAM NO.
           // FORM-03 MATCHING REPORT STRUCTURE
-          // A4 Portrait Print Layout
+          // A4 PORTRAIT PRINT LAYOUT
           // --------------------------------------------------
 
           const readingColumns = [
@@ -6408,12 +6385,17 @@ export const ReportsPage: React.FC = () => {
             { key: 'zone', label: 'Zone' },
             { key: 'standard', label: 'Std No. of Ends' },
             { key: 'observed', label: 'Obs No. of Ends' },
-            { key: 'averageMR', label: 'AVG MR%' },
             { key: 'actiontaken', label: 'Action Taken' },
+            { key: 'averageMR', label: 'AVG MR%' },
+            { key: 'result', label: 'Result' },
           ];
 
-          // Safe value formatting
+          // --------------------------------------------------
+          // SAFE VALUE FORMATTING
+          // --------------------------------------------------
+
           const formatValue = (value: any) => {
+
             if (
               value === null ||
               value === undefined ||
@@ -6425,11 +6407,17 @@ export const ReportsPage: React.FC = () => {
             return escapeHtml(value);
           };
 
-          // Report date
+          // --------------------------------------------------
+          // REPORT DATE
+          // --------------------------------------------------
+
           const firstRecord = records[0];
           const reportDate = firstRecord?.inspectionDate || '';
 
-          // Display form title
+          // --------------------------------------------------
+          // DISPLAY FORM TITLE
+          // --------------------------------------------------
+
           const displayFormTitle = formTitle
             .replace(/^Selection\s*[–-]\s*/i, '')
             .replace(/^Beaming\s*[–-]\s*/i, '')
@@ -6445,7 +6433,10 @@ export const ReportsPage: React.FC = () => {
             )
             .flatMap(([, form14Items]) => form14Items);
 
-          // Safely convert values to numbers
+          // --------------------------------------------------
+          // SAFELY CONVERT VALUES TO NUMBERS
+          // --------------------------------------------------
+
           const toNumber = (value: any): number | null => {
 
             if (
@@ -6499,14 +6490,14 @@ export const ReportsPage: React.FC = () => {
           // MATCH FORM-13 BEAM NO. WITH FORM-14 MACHINE NO.
           // --------------------------------------------------
 
-          const getMatchedAverageMR = (form13Item: any): string => {
+          const getMatchedForm14Record = (form13Item: any): any | null => {
 
             const beamNo = String(
               form13Item?.formData?.beamNo ?? ''
             ).trim();
 
             if (!beamNo) {
-              return '-';
+              return null;
             }
 
             const matchedRecord = form14Records.find((form14Item: any) => {
@@ -6532,6 +6523,17 @@ export const ReportsPage: React.FC = () => {
               return sameMachine && sameDate && sameShift;
             });
 
+            return matchedRecord || null;
+          };
+
+          // --------------------------------------------------
+          // GET MATCHED FORM-14 AVERAGE MR
+          // --------------------------------------------------
+
+          const getMatchedAverageMR = (form13Item: any): string => {
+
+            const matchedRecord = getMatchedForm14Record(form13Item);
+
             if (!matchedRecord) {
               return '-';
             }
@@ -6541,6 +6543,26 @@ export const ReportsPage: React.FC = () => {
             return averageMR === null
               ? '-'
               : averageMR.toFixed(2);
+          };
+
+          // --------------------------------------------------
+          // GET MATCHED FORM-14 RESULT
+          // --------------------------------------------------
+
+          const getMatchedForm14Result = (form13Item: any): string => {
+
+            const matchedRecord = getMatchedForm14Record(form13Item);
+
+            if (!matchedRecord) {
+              return '-';
+            }
+
+            const result =
+              matchedRecord?.result ??
+              matchedRecord?.formData?.result ??
+              '';
+
+            return formatValue(result);
           };
 
           // --------------------------------------------------
@@ -6561,8 +6583,12 @@ export const ReportsPage: React.FC = () => {
 
           }, {} as Record<string, typeof records>);
 
-          // Display only Shift A, Shift B etc.
+          // --------------------------------------------------
+          // DISPLAY ONLY SHIFT A, SHIFT B ETC.
+          // --------------------------------------------------
+
           const formatShiftName = (shiftId: string) => {
+
             return String(shiftId)
               .replace(/^Shift:\s*/i, '')
               .replace(/\s*\([^)]*\)\s*$/, '')
@@ -6712,45 +6738,51 @@ export const ReportsPage: React.FC = () => {
               }
 
               /* ==========================================
-                COLUMN WIDTHS - 7 COLUMNS
+                COLUMN WIDTHS - 8 COLUMNS
                 TOTAL = 100%
               ========================================== */
 
               .form13-report th.quality-column,
               .form13-report td.quality-column {
-                width: 16%;
+                width: 13%;
                 font-weight: bold;
               }
 
               .form13-report th.beam-column,
               .form13-report td.beam-column {
-                width: 10%;
+                width: 8%;
               }
 
               .form13-report th.zone-column,
               .form13-report td.zone-column {
-                width: 10%;
+                width: 7%;
               }
 
               .form13-report th.standard-column,
               .form13-report td.standard-column {
-                width: 15%;
+                width: 12%;
               }
 
               .form13-report th.observed-column,
               .form13-report td.observed-column {
-                width: 15%;
-              }
-
-              .form13-report th.mr-column,
-              .form13-report td.mr-column {
                 width: 12%;
-                font-weight: bold;
               }
 
               .form13-report th.action-column,
               .form13-report td.action-column {
-                width: 22%;
+                width: 18%;
+              }
+
+              .form13-report th.mr-column,
+              .form13-report td.mr-column {
+                width: 10%;
+                font-weight: bold;
+              }
+
+              .form13-report th.result-column,
+              .form13-report td.result-column {
+                width: 20%;
+                font-weight: bold;
               }
 
               /* ==========================================
@@ -6849,7 +6881,8 @@ export const ReportsPage: React.FC = () => {
                 }
 
                 .form13-report .quality-column,
-                .form13-report .mr-column {
+                .form13-report .mr-column,
+                .form13-report .result-column {
                   font-weight: 800 !important;
                 }
 
@@ -6921,8 +6954,9 @@ export const ReportsPage: React.FC = () => {
                               <th class="zone-column">Zone</th>
                               <th class="standard-column">Std No. of Ends</th>
                               <th class="observed-column">Obs No. of Ends</th>
-                              <th class="mr-column">AVG MR%</th>
                               <th class="action-column">Action Taken</th>
+                              <th class="mr-column">AVG MR%</th>
+                              <th class="result-column">Result</th>
                             </tr>
                           </thead>
 
@@ -6936,6 +6970,8 @@ export const ReportsPage: React.FC = () => {
                                 return `
                                   <tr>
 
+                                    <!-- QUALITY -->
+
                                     <td class="quality-column">
                                       ${formatValue(
                                         String(item.qualityName ?? '')
@@ -6943,28 +6979,46 @@ export const ReportsPage: React.FC = () => {
                                       )}
                                     </td>
 
+                                    <!-- BEAM NO -->
+
                                     <td class="beam-column">
                                       ${formatValue(formData.beamNo)}
                                     </td>
+
+                                    <!-- ZONE -->
 
                                     <td class="zone-column">
                                       ${formatValue(formData.zone)}
                                     </td>
 
+                                    <!-- STANDARD ENDS -->
+
                                     <td class="standard-column">
                                       ${formatValue(row?.standard)}
                                     </td>
+
+                                    <!-- OBSERVED ENDS -->
 
                                     <td class="observed-column">
                                       ${formatValue(row?.observed)}
                                     </td>
 
+                                    <!-- ACTION TAKEN -->
+
+                                    <td class="action-column">
+                                      ${formatValue(row?.actiontaken)}
+                                    </td>
+
+                                    <!-- FORM-14 AVG MR% -->
+
                                     <td class="mr-column">
                                       ${formatValue(getMatchedAverageMR(item))}
                                     </td>
 
-                                    <td class="action-column">
-                                      ${formatValue(row?.actiontaken)}
+                                    <!-- FORM-14 RESULT -->
+
+                                    <td class="result-column">
+                                      ${getMatchedForm14Result(item)}
                                     </td>
 
                                   </tr>
