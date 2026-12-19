@@ -168,7 +168,7 @@ export function moistureCorrect(observedWeight: number, observedMR: number, stan
   if (100 + observedMR <= 0) return observedWeight;
   return (observedWeight * (100 + standardMR)) / (100 + observedMR);
 }
-const sliverQuality1 = ['RUSIAN', 'UNCUT', 'JUNGLI', 'CUT', 'VICTOR', 'CANVAS', 'REJECTION', 'SN', 'N', 'GRP', 'S-TWINE', 'Gangarampur', 'Gajol','Raigang'];
+const sliverQuality1 = ['DAISSE','RUSIAN', 'UNCUT', 'JUNGLI', 'CUT', 'VICTOR', 'CANVAS', 'REJECTION', 'SN', 'N', 'GRP', 'S-TWINE', 'Gangarampur', 'Gajol','Raigang'];
 const sliverQuality = ['V/L','T BAG', '12 LBS', '16 LBS', 'SKG WEFT', '10 LBS', 'CUTTING', 'TOW', 'S-TWINE'];
 const weavingCriteria = [
   'WARP BREAKAGE SINGLE',
@@ -1337,7 +1337,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
           maxmumQualityRatioPercent:maxqualityRatio > 0 ? maxqualityRatio:0,
           avgTpi:avgTpi.toFixed(2),
           tpiRange: minTpi +' - '+maxTpi,
-          tpiCvPercent: cvPercentTpi,
+          tpiCvPercent: cvPercentTpi.toFixed(2),
         },
         result,
       };
