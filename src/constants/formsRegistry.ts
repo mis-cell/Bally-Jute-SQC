@@ -215,7 +215,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     fields: [
       { key: 'batchNo', label: 'Batch No.', type: 'text', required: true },
       { key: 'selectorName', label: 'Selector Name', type: 'text', required: true },
-      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1 },
+      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1, defaultValue: 'DAISEE' },
       { key: 'nominalWeightKg', label: 'Target Morrah Weight', type: 'number', defaultValue: '', unit: 'gm' },
       { key: 'maxCvPct', label: 'Max Permissible C.V', type: 'number', defaultValue: '', unit: '%' },
       { key: 'grade', label: 'Grade', type: 'text', defaultValue: '', unit: '%' },
@@ -355,7 +355,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sourceStandardText: 'Standard Converted Weight: 60 to 70 . Standard C.V.%: Max 14%.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
-      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1 },
+      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1, defaultValue: 'DAISEE' },
       { key: 'standardSliverWeight', label: 'Standard Sliver Weight ', type: 'number', defaultValue: 34.0, unit: 'lbs/100 yds' },
       { key: 'standardMR', label: 'Standard MR', type: 'number', defaultValue: 30.0, unit: '%' },
       { key: 'observedMR', label: 'Observed MR at Delivery', type: 'number', defaultValue: 29.5, unit: '%' },
@@ -443,7 +443,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sourceStandardText: 'Average Morrah Feed Rate: 9.75–11. Doffing Loss Time: < 60 seconds.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
-      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1 },
+      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1, defaultValue: 'DAISEE' },
       { key: 'targetFeedPerMin', label: 'Standard Feeding Rate ', type: 'number', defaultValue: 38, unit: 'Morrah/min' },
       { key: 'maxDoffingSec', label: 'Max Doffing Time', type: 'number', defaultValue: 25, unit: 'sec' },
       { key: 'feederName', label: 'Feeder Name', type: 'text', defaultValue: '', unit: '' },
@@ -523,7 +523,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sourceStandardText: 'Remarks: As given by the Inspector.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
-      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1 },
+      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality1, defaultValue: 'DAISEE' },
       { key: 'standardEmulsionApp', label: 'Standard Emulsion Application ', type: 'number', defaultValue: 24.0, unit: '%' },
       /* { key: 'standardOilPctInEmulsion', label: 'Standard Oil in Emulsion ', type: 'number', defaultValue: 20.0, unit: '%' }, */
       { key: 'temperature', label: 'Temperature ', type: 'number', defaultValue: '', unit: '°C' },
@@ -657,7 +657,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sourceStandardText: 'Standard Converted Weight: 18 to 22 . Standard C.V.%: Max 8%.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
-      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality },
+      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality, defaultValue: 'V/L' },
       { key: 'standardSliverWeight', label: 'Standard Sliver Weight ', type: 'number', defaultValue: 34.0, unit: 'lbs/100 yds' },
       { key: 'standardMR', label: 'Standard MR', type: 'number', defaultValue: 30.0, unit: '%' },
       { key: 'observedMR', label: 'Observed MR at Delivery', type: 'number', defaultValue: 29.5, unit: '%' },
@@ -745,7 +745,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sourceStandardText: 'Standard Converted Weight: 18 to 22 . Standard C.V.%: Max 8%.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
-      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality },
+      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality, defaultValue: 'V/L' },
       { key: 'standardSliverWeight', label: 'Standard Sliver Weight', type: 'number', defaultValue: 34.0, unit: 'lbs/100 yds' },
       { key: 'standardMR', label: 'Standard MR', type: 'number', defaultValue: 30.0, unit: '%' },
       { key: 'observedMR', label: 'Observed MR at Delivery', type: 'number', defaultValue: 29.5, unit: '%' },
@@ -833,7 +833,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sourceStandardText: 'Standard Converted Weight: 13.5 to 16.5 . Standard C.V.%: Max 6%.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
-      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality },
+      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality, defaultValue: 'V/L' },
       { key: 'standardSliverWeight', label: 'Standard Sliver Weight', type: 'number', defaultValue: 34.0, unit: 'lbs/100 yds' },
       { key: 'standardMR', label: 'Standard MR', type: 'number', defaultValue: 30.0, unit: '%' },
       { key: 'observedMR', label: 'Observed MR at Delivery', type: 'number', defaultValue: 29.5, unit: '%' },
@@ -920,7 +920,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sourceStandardText: 'Standard Inter Card Sliver Wt: Nominal ± 3.0%. Standard MR: 25%. Max C.V.%: 4.5%.', 
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
-      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality },
+      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality, defaultValue: 'V/L' },
       { key: 'drawingPassage', label: 'Drawing Passage', type: 'select', options: ['Drawing_1', 'Drawing_2', 'Inter Drawing', 'Draw Head'], defaultValue: 'Drawing_1' },
       { key: 'standardSliverWeight', label: 'Standard Sliver Weight', type: 'number', defaultValue: 34.0, unit: 'lbs/100 yds' },
       { key: 'standardMR', label: 'Standard MR', type: 'number', defaultValue: 30.0, unit: '%' },
@@ -1003,7 +1003,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     sourceStandardText: 'Standard Converted Lbs per 100 Yds: V/L and T BAG: 158–162; 12 LBS, 16 LBS and 10 LBS: 160–170; CUTTING, SKG WEFT, TOW and S-TWINE: 165–175. Max C.V.%: 5.0.',
     fields: [
       { key: 'machineNo', label: 'Machine No', type: 'text', defaultValue:'' },
-      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality },
+      { key: 'quality', label: 'Quality', type: 'select', options: sliverQuality, defaultValue: 'V/L' },
       { key: 'drawingPassage', label: 'Drawing Passage', type: 'select', options: ['Finisher_Drawing'], defaultValue: 'Drawing_1' },
       { key: 'standardSliverWeight', label: 'Standard Sliver Weight', type: 'number', defaultValue: 34.0, unit: 'lbs/100 yds' },
       { key: 'standardMR', label: 'Standard MR', type: 'number', defaultValue: 30.0, unit: '%' },
@@ -2253,7 +2253,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     fields: [
       { key: 'specifiedBagLengthCm', label: 'Specified Bag Length ', type: 'number', defaultValue: 94.0, unit: 'cm', required: true },
       { key: 'toleranceCm', label: 'Permissible Tolerance (± cm)', type: 'number', defaultValue: 1.5, unit: 'cm' },
-      { key: 'place', label: 'Place', type: 'select', options: ['Main Mill', 'Godown no 3', 'Godown no 1A', 'Godown no 10', 'Godown no 15'], defaultValue: '' },
+      { key: 'place', label: 'Place', type: 'select', options: ['Main Mill', 'Godown no 3', 'Godown no 1A', 'Godown no 10', 'Godown no 15'], defaultValue: 'Main Mill' },
       { key: 'standardCutLength', label: 'Standard Cut Length ', type: 'number', precision: 1, required: true, unit: 'inch' },
       { key: 'machineNo', label: 'Machine No ', type: 'text', precision: 1 },
     ],
@@ -2352,7 +2352,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       { key: 'stnAcceptanceBmd', label: 'Standard Acceptance no of Below Minimum Dimension', type: 'number', defaultValue: '', unit: '' },
     ],
     columns: [
-      { key: 'zone', label: 'Zone', type: 'select', options: ['Main mill', 'Godwin 15', 'Godwin 10', 'Godwin 1A', 'Godwin 3', 'Out Source'] },
+      { key: 'zone', label: 'Zone', type: 'select', options: ['Main Mill', 'Godwin 15', 'Godwin 10', 'Godwin 1A', 'Godwin 3', 'Out Source'] , defaultValue: 'Main Mill'},
       { key: 'totalBagcheck', label: 'Total no of bag check', type: 'number', width: '80px' },
       { key: 'totalBagLessLngth', label: 'Total no of Bag Less Length', type: 'number', precision: 1 },
       { key: 'totalBagLessWidth', label: 'Total no of Bag Less Width', type: 'number', precision: 1 },
@@ -2431,7 +2431,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     description: 'Validates Herackle stitch count against the source standard of 9 to 11 stitches/DM.',
     sourceStandardText: 'Source Standard: 9 to 11 stitches / DM. Uniform tension, no dropped stitches.',
     fields: [
-      { key: 'zone', label: 'Zone', type: 'select', options: ['Main mill', 'Godwin 15', 'Godwin 10', 'Godwin 1A', 'Godwin 3', 'Out Source'] },
+      { key: 'zone', label: 'Zone', type: 'select', options: ['Main Mill', 'Godwin 15', 'Godwin 10', 'Godwin 1A', 'Godwin 3', 'Out Source'], defaultValue: 'Main Mill' },
        { key: 'operator', label: 'Operator', type: 'text', defaultValue: '' },
       { key: 'machineNo', label: 'Herackle Machine No.', type: 'text', defaultValue: '' },
       { key: 'standardMinStitches', label: 'Min Stitches/DM', type: 'number', defaultValue: 9 },
@@ -2485,7 +2485,8 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       key: 'zone',
       label: 'Zone',
       type: 'select',
-      options: ['Main mill', 'Godwin 15', 'Godwin 10', 'Godwin 1A', 'Godwin 3', 'Out Source']
+      options: ['Main Mill', 'Godwin 15', 'Godwin 10', 'Godwin 1A', 'Godwin 3', 'Out Source'],
+      defaultValue: 'Main Mill'
     },
     { key: 'standardminLength', label: 'Standard min Length', type: 'number', defaultValue: '', unit: 'cm' },
     { key: 'standardmaxLength', label: 'Standard max Length', type: 'number', defaultValue: '', unit: 'cm' },
