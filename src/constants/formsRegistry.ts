@@ -168,8 +168,8 @@ export function moistureCorrect(observedWeight: number, observedMR: number, stan
   if (100 + observedMR <= 0) return observedWeight;
   return (observedWeight * (100 + standardMR)) / (100 + observedMR);
 }
-const sliverQuality1 = ['DAISEE','RUSIAN', 'UNCUT', 'JANGLI', 'CUT', 'VICTOR', 'CANVAS', 'REJECTION', 'SN', 'N', 'GRP', 'S-TWINE', 'Gangarampur', 'Gajol','Raigang'];
-const sliverQuality = ['V/L','T BAG', '12 LBS', '16 LBS', 'SKG WEFT', '10 LBS', 'CUTTING', 'TOW', 'S-TWINE'];
+const sliverQuality1 = ['DAISEE','RUSIAN', 'UNCUT', 'JANGLI', 'CUT', 'VICTOR', 'CANVAS', 'REJECTION', 'SN', 'N', 'GRP', 'S-TWINE', 'GANGARAMPUR', 'GAJOL','RAIGANG'];
+const sliverQuality = ['V/L','T BAG', '12 LBS', '16 LBS', 'SKG WEFT', '10 LBS', 'CUTTING', 'TOW', 'S-TWINE', 'GANGARAMPUR 6', 'GANGARAMPUR 7', 'JANGLI 6', 'JANGLI 7','REJECTION 7','REJECTION 8'];
 const weavingCriteria = [
   'WARP BREAKAGE SINGLE',
   'WARP BREAKAGE MULTIPLE',
