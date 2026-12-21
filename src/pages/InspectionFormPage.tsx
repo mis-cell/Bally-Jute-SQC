@@ -79,6 +79,7 @@ export const InspectionFormPage: React.FC = () => {
       behavior: 'auto',
     });
   }, [location.pathname, location.search]);
+
   // Form-wise Session Storage
   const getFormSessionKey = (formCode: string) =>
     `SQC_FORM_FIELDS_${normalizeFormKey(formCode)}`;
@@ -115,173 +116,171 @@ export const InspectionFormPage: React.FC = () => {
   };
 
   // Form-wise General Inspection Context Session Key
-const getGeneralInfoSessionKey = (formCode: string) =>
-  `SQC_GENERAL_INFO_${normalizeFormKey(formCode)}`;
+  const getGeneralInfoSessionKey = (formCode: string) =>
+    `SQC_GENERAL_INFO_${normalizeFormKey(formCode)}`;
 
-// Save General Inspection Context
-const saveGeneralInfoToSession = (
-  formCode: string,
-  info: Record<string, any>
-) => {
-  try {
-    sessionStorage.setItem(
-      getGeneralInfoSessionKey(formCode),
-      JSON.stringify(info)
-    );
-  } catch (error) {
-    console.error('General Info Session Save Error:', error);
-  }
-};
+  // Save General Inspection Context
+  const saveGeneralInfoToSession = (
+    formCode: string,
+    info: Record<string, any>
+  ) => {
+    try {
+      sessionStorage.setItem(
+        getGeneralInfoSessionKey(formCode),
+        JSON.stringify(info)
+      );
+    } catch (error) {
+      console.error('General Info Session Save Error:', error);
+    }
+  };
 
-// Restore General Inspection Context
-const getGeneralInfoFromSession = (
-  formCode: string
-): Record<string, any> => {
-  try {
-    const saved = sessionStorage.getItem(
-      getGeneralInfoSessionKey(formCode)
-    );
+  // Restore General Inspection Context
+  const getGeneralInfoFromSession = (
+    formCode: string
+  ): Record<string, any> => {
+    try {
+      const saved = sessionStorage.getItem(
+        getGeneralInfoSessionKey(formCode)
+      );
 
-    return saved ? JSON.parse(saved) : {};
-  } catch (error) {
-    console.error('General Info Session Read Error:', error);
-    return {};
-  }
-};
+      return saved ? JSON.parse(saved) : {};
+    } catch (error) {
+      console.error('General Info Session Read Error:', error);
+      return {};
+    }
+  };
 
-  
+  const handleEnterAsTabUpDown = (
+    e: React.KeyboardEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) => {
+    if (e.key !== 'Enter') return;
 
-const handleEnterAsTabUpDown = (
-  e: React.KeyboardEvent<
-    HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-  >
-) => {
-  if (e.key !== 'Enter') return;
+    e.preventDefault();
 
-  e.preventDefault();
+    const current = e.currentTarget;
 
-  const current = e.currentTarget;
+    const currentCell = current.closest('td');
+    const currentRow = current.closest('tr');
 
-  // Find the current table cell and row
-  const currentCell = current.closest('td');
-  const currentRow = current.closest('tr');
+    if (currentCell && currentRow) {
+      const columnIndex = Array.from(currentRow.children).indexOf(currentCell);
 
-  if (currentCell && currentRow) {
-    const columnIndex = Array.from(currentRow.children).indexOf(currentCell);
+      const table = current.closest('table');
+      const rows: HTMLTableRowElement[] = table
+        ? Array.from(table.querySelectorAll<HTMLTableRowElement>('tbody tr'))
+        : [];
 
-    // Get all rows in the same table
-    const table = current.closest('table');
-    const rows: HTMLTableRowElement[] = table
-      ? Array.from(table.querySelectorAll<HTMLTableRowElement>('tbody tr'))
-      : [];
+      const currentRowIndex = rows.indexOf(currentRow);
 
-    const currentRowIndex = rows.indexOf(currentRow);
+      for (let i = currentRowIndex + 1; i < rows.length; i++) {
+        const nextCell = rows[i].children[columnIndex];
 
-    // Move down to the next row, same column
-    for (let i = currentRowIndex + 1; i < rows.length; i++) {
-      const nextCell = rows[i].children[columnIndex];
+        const nextField = nextCell?.querySelector<
+          HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+        >(
+          'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
+        );
 
-      const nextField = nextCell?.querySelector<
+        if (
+          nextField &&
+          !('readOnly' in nextField && nextField.readOnly) &&
+          nextField.offsetParent !== null
+        ) {
+          nextField.focus();
+
+          if (
+            nextField instanceof HTMLInputElement &&
+            nextField.type !== 'date' &&
+            nextField.type !== 'time'
+          ) {
+            nextField.select();
+          }
+
+          return;
+        }
+      }
+
+      return;
+    }
+
+    const container = document.getElementById('inspection-entry-page');
+    if (!container) return;
+
+    const fields = Array.from(
+      container.querySelectorAll<
         HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
       >(
         'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
-      );
+      )
+    ).filter(
+      field =>
+        field.tabIndex !== -1 &&
+        !('readOnly' in field && field.readOnly) &&
+        field.offsetParent !== null
+    );
+
+    const currentIndex = fields.indexOf(current);
+    const nextField = fields[currentIndex + 1];
+
+    if (nextField) {
+      nextField.focus();
 
       if (
-        nextField &&
-        !('readOnly' in nextField && nextField.readOnly) &&
-        nextField.offsetParent !== null
+        nextField instanceof HTMLInputElement &&
+        nextField.type !== 'date' &&
+        nextField.type !== 'time'
       ) {
-        nextField.focus();
-
-        if (
-          nextField instanceof HTMLInputElement &&
-          nextField.type !== 'date' &&
-          nextField.type !== 'time'
-        ) {
-          nextField.select();
-        }
-
-        return;
+        nextField.select();
       }
     }
+  };
 
-    return;
-  }
-
-  // Outside table: move to the next visible field
-  const container = document.getElementById('inspection-entry-page');
-  if (!container) return;
-
-  const fields = Array.from(
-    container.querySelectorAll<
+  const handleEnterAsTab = (
+    e: React.KeyboardEvent<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >(
-      'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
-    )
-  ).filter(
-    field =>
-      field.tabIndex !== -1 &&
-      !('readOnly' in field && field.readOnly) &&
-      field.offsetParent !== null
-  );
+    >
+  ) => {
+    if (e.key !== 'Enter') return;
 
-  const currentIndex = fields.indexOf(current);
-  const nextField = fields[currentIndex + 1];
+    e.preventDefault();
 
-  if (nextField) {
-    nextField.focus();
+    const container = document.getElementById('inspection-entry-page');
+    if (!container) return;
 
-    if (
-      nextField instanceof HTMLInputElement &&
-      nextField.type !== 'date' &&
-      nextField.type !== 'time'
-    ) {
-      nextField.select();
+    const fields = Array.from(
+      container.querySelectorAll<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >(
+        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
+      )
+    ).filter(
+      field =>
+        field.tabIndex !== -1 &&
+        !('readOnly' in field && field.readOnly) &&
+        field.offsetParent !== null
+    );
+
+    const currentIndex = fields.indexOf(e.currentTarget);
+
+    if (currentIndex === -1) return;
+
+    const nextField = fields[currentIndex + 1];
+
+    if (nextField) {
+      nextField.focus();
+
+      if (
+        nextField instanceof HTMLInputElement &&
+        nextField.type !== 'date' &&
+        nextField.type !== 'time'
+      ) {
+        nextField.select();
+      }
     }
-  }
-};
+  };
 
-  
-const handleEnterAsTab = (
-  e: React.KeyboardEvent<
-    HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-  >
-) => {
-  if (e.key !== 'Enter') return;
-
-  e.preventDefault();
-
-  const container = document.getElementById('inspection-entry-page');
-  if (!container) return;
-
-  const fields = Array.from(
-    container.querySelectorAll<
-      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >(
-      'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
-    )
-  ).filter(
-    field =>
-      field.tabIndex !== -1 &&
-      !('readOnly' in field && field.readOnly) &&
-      field.offsetParent !== null
-  );
-
-  const currentIndex = fields.indexOf(e.currentTarget);
-
-  if (currentIndex === -1) return;
-
-  const nextField = fields[currentIndex + 1];
-
-  if (nextField) {
-    nextField.focus();
-    
-    if (nextField instanceof HTMLInputElement && nextField.type !== 'date' && nextField.type !== 'time') {
-      nextField.select();
-    }
-  }
-};
   const spreaderCriteria = [
     'MECHANICAL',
     'PIN SHEARING',
@@ -308,7 +307,7 @@ const handleEnterAsTab = (
     'ROLL FORMA ROD JAM',
     'R/WISE LOSS %',
     'R/W UTILISATION %'
-  ]
+  ];
 
   const weavingCriteria = [
     'WARP BREAKAGE SINGLE',
@@ -339,6 +338,7 @@ const handleEnterAsTab = (
     'MISCELLANEOUS',
     'SHIFT CHANGE'
   ];
+
   const spinningCriteria = [
     'ENDS BREAKAGE',
     'MECHANICAL',
@@ -356,6 +356,7 @@ const handleEnterAsTab = (
     'MISCELLANEOUS',
     'SHIFT CHANGE'
   ];
+
   const drawingCriteria = [
     'MECHANICAL',
     'ELECTRICAL',
@@ -377,6 +378,7 @@ const handleEnterAsTab = (
     'PROCESS JAM',
     'SHIFT CHANGE'
   ];
+
   const drawHeadFinisherBRCriteria = [
     'MECHANICAL',
     'PICKING',
@@ -410,9 +412,10 @@ const handleEnterAsTab = (
     'M/C. STOP DUE TO ROOT CUTTING',
     'CAN SHORTAGE',
     'SHIFT CHANGE'
-  ]; 
+  ];
 
   const allInspections = useRealtimeData(() => dataService.getInspections());
+
   const [activeViewTab, setActiveViewTab] = useState<'form' | 'log'>('form');
   const [logSearch, setLogSearch] = useState<string>('');
   const [onlyMyEntries, setOnlyMyEntries] = useState<boolean>(false);
@@ -421,17 +424,21 @@ const handleEnterAsTab = (
 
   const getFormCodeAliases = (code: string): string[] => {
     const upper = String(code || '').toUpperCase().trim();
+
     if (upper === 'FORM-09' || upper === 'FORM-09 A' || upper === 'FORM-09A') {
       return ['FORM-09', 'FORM-09 A', 'FORM-09A'];
     }
+
     if (upper === 'FORM-37' || upper === 'FORM-09 B' || upper === 'FORM-09B') {
       return ['FORM-37', 'FORM-09 B', 'FORM-09B'];
     }
+
     return [upper];
   };
 
   const formLogs = useMemo(() => {
     const validCodes = getFormCodeAliases(formMeta.code);
+
     return allInspections
       .filter(rec => {
         const recCode = String(rec.formCode || rec.formId || '').toUpperCase().trim();
@@ -442,14 +449,18 @@ const handleEnterAsTab = (
 
   const filteredFormLogs = useMemo(() => {
     const q = logSearch.trim().toLowerCase();
+
     return formLogs.filter(rec => {
       if (onlyMyEntries) {
         const isMine =
           rec.inspectorId === currentUser.id ||
           rec.inspectorName?.toLowerCase() === currentUser.displayName.toLowerCase();
+
         if (!isMine) return false;
       }
+
       if (!q) return true;
+
       return (
         rec.inspectionNo.toLowerCase().includes(q) ||
         (rec.inspectorName || '').toLowerCase().includes(q) ||
@@ -460,23 +471,77 @@ const handleEnterAsTab = (
     });
   }, [formLogs, logSearch, onlyMyEntries, currentUser.id, currentUser.displayName]);
 
+  // --------------------------------------------------
+  // EDIT PERMISSION CHECK
+  // --------------------------------------------------
+
+  const canEditInspectionRecord = (rec: InspectionRecord): boolean => {
+    if (rec.status === 'Approved') return false;
+
+    if (!hasPermission('CREATE') && !hasPermission('EDIT_DRAFT')) {
+      return false;
+    }
+
+    if (
+      rec.status === 'Submitted' &&
+      (
+        currentUser.role === 'SQC Inspector / User' ||
+        currentUser.role === 'Inspector' ||
+        currentUser.role === 'Viewer / Auditor' ||
+        currentUser.role === 'Auditor'
+      )
+    ) {
+      return false;
+    }
+
+    return true;
+  };
+
+  // --------------------------------------------------
+  // EDIT EXISTING INSPECTION
+  // --------------------------------------------------
+
+  const handleEditInspection = (rec: InspectionRecord) => {
+    if (!canEditInspectionRecord(rec)) {
+      setSaveFeedback({
+        type: 'warning',
+        title: 'Edit Permission Restricted',
+        message: 'You do not have permission to edit this inspection record.',
+      });
+      return;
+    }
+
+    setInspectingLogRecord(null);
+    setActiveViewTab('form');
+
+    navigate(`/inspection/${rec.id}`);
+  };
+
   const handleConfirmDeleteLog = async () => {
     if (!deleteLogTarget) return;
+
     const removedId = deleteLogTarget.id;
     const removedNo = deleteLogTarget.inspectionNo;
+
     const removed = await dataService.deleteInspection(removedId, currentUser);
+
     setDeleteLogTarget(null);
+
     if (inspectingLogRecord?.id === removedId) {
       setInspectingLogRecord(null);
     }
+
     if (removed.success) {
       setSaveFeedback({
         type: 'success',
         title: 'Entry Deleted',
         message: `Removed ${removedNo} from local registry and PostgreSQL.`,
       });
+
       if (id === removedId) {
-        navigate(`/new-inspection?form=${encodeURIComponent(formMeta.code)}`, { replace: true });
+        navigate(`/new-inspection?form=${encodeURIComponent(formMeta.code)}`, {
+          replace: true
+        });
       }
     } else {
       setSaveFeedback({
@@ -495,6 +560,7 @@ const handleEnterAsTab = (
             <h3 className="text-xs font-bold text-[#EA5551] uppercase tracking-wider">
               {formMeta.title} - Individual Form Log ({filteredFormLogs.length} Records)
             </h3>
+
             <p className="text-[11px] text-[#806B68] mt-0.5">
               View all submitted inspection entries for this form. Double-click any row to inspect complete details or delete entries.
             </p>
@@ -503,6 +569,7 @@ const handleEnterAsTab = (
           <div className="flex items-center gap-2 flex-wrap">
             <div className="relative">
               <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#806B68]" />
+
               <input
                 type="text"
                 value={logSearch}
@@ -519,6 +586,7 @@ const handleEnterAsTab = (
                 onChange={e => setOnlyMyEntries(e.target.checked)}
                 className="rounded border-[#F5D0CB] text-[#EA5551] focus:ring-[#EA5551]"
               />
+
               <span>My Entries Only</span>
             </label>
           </div>
@@ -527,7 +595,11 @@ const handleEnterAsTab = (
         {filteredFormLogs.length === 0 ? (
           <div className="py-12 text-center bg-[#FFFFFF] rounded-xl border border-dashed border-[#F5D0CB]">
             <ClipboardList size={32} className="mx-auto text-[#EA5551] mb-2 opacity-60" />
-            <h4 className="text-xs font-bold text-[#EA5551]">No Inspection Logs Found</h4>
+
+            <h4 className="text-xs font-bold text-[#EA5551]">
+              No Inspection Logs Found
+            </h4>
+
             <p className="text-[11px] text-[#806B68] mt-1">
               No entries have been recorded yet for {formMeta.code} matching your filter criteria. Switch to "Entry Sheet" above to record a new inspection.
             </p>
@@ -546,12 +618,15 @@ const handleEnterAsTab = (
                   <th className="py-2.5 px-3 text-right">Actions</th>
                 </tr>
               </thead>
+
               <tbody className="divide-y divide-[#F5D0CB]/50">
                 {filteredFormLogs.map(rec => {
                   const isMine =
                     rec.inspectorId === currentUser.id ||
                     rec.inspectorName?.toLowerCase() === currentUser.displayName.toLowerCase();
+
                   const canDelete = currentUser.role === 'Admin' || isMine;
+                  const canEdit = canEditInspectionRecord(rec);
 
                   return (
                     <tr
@@ -563,52 +638,79 @@ const handleEnterAsTab = (
                       <td className="py-2.5 px-3 font-mono font-bold text-[#EA5551]">
                         {rec.inspectionNo}
                       </td>
+
                       <td className="py-2.5 px-3 text-[#393334]">
                         <div>{rec.inspectionDate}</div>
                         <div className="text-[10px] text-[#806B68]">{rec.shiftName}</div>
                       </td>
+
                       <td className="py-2.5 px-3 font-semibold text-[#393334]">
                         {rec.inspectorName || '—'}
                       </td>
+
                       <td className="py-2.5 px-3 text-[#393334]">
-                        <div className="font-medium truncate max-w-[180px]">{rec.qualityName}</div>
+                        <div className="font-medium truncate max-w-[180px]">
+                          {rec.qualityName}
+                        </div>
+
                         <div className="text-[10px] font-mono text-[#806B68]">
                           {rec.machineNo || rec.loomNo || 'General'}
                         </div>
                       </td>
+
                       <td className="py-2.5 px-3 text-center">
                         <StatusBadge status={rec.status} />
                       </td>
+
                       <td className="py-2.5 px-3 text-center">
                         <ResultBadge result={rec.result} />
                       </td>
-                      <td className="py-2.5 px-3 text-right space-x-2">
-                        <button
-                          type="button"
-                          onClick={e => {
-                            e.stopPropagation();
-                            setInspectingLogRecord(rec);
-                          }}
-                          className="px-2 py-1 bg-white border border-[#F5D0CB] text-[#EA5551] rounded hover:bg-[#FFEAE6] font-semibold inline-flex items-center gap-1"
-                          title="View complete entry details"
-                        >
-                          <Eye size={12} />
-                          <span>View</span>
-                        </button>
-                        {canDelete && (
+
+                      <td className="py-2.5 px-3 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={e => {
                               e.stopPropagation();
-                              setDeleteLogTarget(rec);
+                              setInspectingLogRecord(rec);
                             }}
-                            className="px-2 py-1 bg-rose-50 border border-rose-200 text-rose-700 rounded hover:bg-rose-100 font-semibold inline-flex items-center gap-1"
-                            title="Permanently delete this entry"
+                            className="px-2 py-1 bg-white border border-[#F5D0CB] text-[#EA5551] rounded hover:bg-[#FFEAE6] font-semibold inline-flex items-center gap-1"
+                            title="View complete entry details"
                           >
-                            <Trash2 size={12} />
-                            <span>Delete</span>
+                            <Eye size={12} />
+                            <span>View</span>
                           </button>
-                        )}
+
+                          {canEdit && (
+                            <button
+                              type="button"
+                              onClick={e => {
+                                e.stopPropagation();
+                                handleEditInspection(rec);
+                              }}
+                              className="px-2 py-1 bg-[#FFF1EE] border border-[#F5D0CB] text-[#EA5551] rounded hover:bg-[#FFEAE6] font-semibold inline-flex items-center gap-1"
+                              title="Edit this inspection record"
+                            >
+                              <Edit2 size={12} />
+                              <span>Edit</span>
+                            </button>
+                          )}
+
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={e => {
+                                e.stopPropagation();
+                                setDeleteLogTarget(rec);
+                              }}
+                              className="px-2 py-1 bg-rose-50 border border-rose-200 text-rose-700 rounded hover:bg-rose-100 font-semibold inline-flex items-center gap-1"
+                              title="Permanently delete this entry"
+                            >
+                              <Trash2 size={12} />
+                              <span>Delete</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -625,13 +727,14 @@ const handleEnterAsTab = (
   const [generalInfo, setGeneralInfo] = useState({
     inspectionNo: '',
     inspectionDate: new Date().toISOString().split('T')[0],
-    inspectionTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    inspectionTime: new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit'
+    }),
     shiftId: 'Shift-A',
     shiftName: 'Shift A (06:00 - 14:00)',
     qualityId: qualities.find(q => q.code === '15')?.id || 'q-15',
     qualityName: qualities.find(q => q.code === '15')?.name || 'NA',
-    /* qualityId: qualities[0]?.id || 'q-1',
-    qualityName: qualities[0]?.name || 'Standard Quality', */
     departmentId: formMeta.departmentCode,
     departmentName: formMeta.department,
     machineNo: '',
@@ -642,28 +745,30 @@ const handleEnterAsTab = (
     if (id || !selectedFormCode) return;
 
     saveGeneralInfoToSession(selectedFormCode, generalInfo);
-
   }, [generalInfo, selectedFormCode, id]);
 
-  // Read any feedback passed through navigation state after creating a record
+  // Read any feedback passed through navigation state
   useEffect(() => {
     const navState = location.state as { saveFeedback?: SaveFeedbackState } | null;
+
     if (navState?.saveFeedback) {
       setSaveFeedback(navState.saveFeedback);
     }
   }, [location.state]);
 
-  // Load existing record (localStorage or PostgreSQL) or prepare new form from ?form=
+  // Load existing record or prepare new form
   useEffect(() => {
     let isCancelled = false;
 
     const populateFromRecord = (rec: InspectionRecord) => {
       const normalizedKey = normalizeFormKey(rec.formCode || rec.formId);
+
       setExistingRecord(rec);
       setSelectedFormCode(normalizedKey);
       setFormData(rec.formData || {});
       setReadingRows(Array.isArray(rec.readingRows) ? rec.readingRows : []);
       setRemarks(rec.remarks || '');
+
       setGeneralInfo({
         inspectionNo: rec.inspectionNo,
         inspectionDate: rec.inspectionDate || new Date().toISOString().split('T')[0],
@@ -672,8 +777,6 @@ const handleEnterAsTab = (
         shiftName: rec.shiftName || 'Shift A (06:00 - 14:00)',
         qualityId: rec.qualityId || qualities.find(q => q.code === '15')?.id || 'q-15',
         qualityName: rec.qualityName || qualities.find(q => q.code === '15')?.name || 'NA',
-        /* qualityId: rec.qualityId || qualities[0]?.id || 'q-1',
-        qualityName: rec.qualityName || qualities[0]?.name || 'Standard Quality', */
         departmentId: rec.departmentId || resolveFormByCode(normalizedKey).departmentCode,
         departmentName: rec.departmentName || resolveFormByCode(normalizedKey).department,
         machineNo: rec.machineNo || '',
@@ -683,14 +786,17 @@ const handleEnterAsTab = (
 
     if (id) {
       const localRec = dataService.getInspectionById(id);
+
       if (localRec) {
         populateFromRecord(localRec);
       } else {
         setIsLoadingRecord(true);
+
         postgresService
           .fetchInspectionById(id)
           .then(pgRec => {
             if (isCancelled) return;
+
             if (pgRec) {
               dataService.saveInspection(pgRec, currentUser, true);
               populateFromRecord(pgRec);
@@ -709,11 +815,14 @@ const handleEnterAsTab = (
     } else {
       const qCode = searchParams.get('form') || 'FORM-01';
       const normalizedKey = normalizeFormKey(qCode);
+
       setExistingRecord(null);
       setRemarks('');
+
       if (!(location.state as any)?.saveFeedback) {
         setSaveFeedback(null);
       }
+
       setSelectedFormCode(normalizedKey);
     }
 
@@ -728,7 +837,6 @@ const handleEnterAsTab = (
 
     const meta = resolveFormByCode(selectedFormCode);
 
-    // First initialize default values
     const initFields: Record<string, any> = {};
 
     meta.fields.forEach(f => {
@@ -737,7 +845,6 @@ const handleEnterAsTab = (
       }
     });
 
-    // Restore previously saved values for this particular form
     const savedFields = getFormFieldsFromSession(meta.code);
 
     const restoredFields = {
@@ -746,20 +853,14 @@ const handleEnterAsTab = (
     };
 
     setFormData(restoredFields);
-    /* if (id) return;
-
-    const meta = resolveFormByCode(selectedFormCode);
-    const initFields: Record<string, any> = {};
-    meta.fields.forEach(f => {
-      if (f.defaultValue !== undefined) initFields[f.key] = f.defaultValue;
-    });
-    setFormData(initFields); */
 
     const initRows: Record<string, any>[] = [];
+
     for (let i = 1; i <= meta.defaultRowCount; i++) {
       const row: Record<string, any> = {
         sampleNo: i
       };
+
       meta.columns.forEach(c => {
         if (c.defaultValue !== undefined) {
           row[c.key] = c.defaultValue;
@@ -767,48 +868,50 @@ const handleEnterAsTab = (
           row[c.key] = c.options[0];
         } else if (c.type === 'readonly') {
           row[c.key] = row[c.key] ?? i;
-        } else if (c.type === 'text' && (c.key === 'rollNo' || c.key === 'bagNo' || c.key === 'pieceNo')) {
+        } else if (
+          c.type === 'text' &&
+          (c.key === 'rollNo' || c.key === 'bagNo' || c.key === 'pieceNo')
+        ) {
           row[c.key] = String(i);
         } else if (row[c.key] === undefined) {
           row[c.key] = '';
         }
       });
+
       initRows.push(row);
     }
+
     setReadingRows(initRows);
 
-    /* setGeneralInfo(prev => ({
-      ...prev,
-      inspectionNo: dataService.generateInspectionNumber(meta.code),
-      departmentId: meta.departmentCode,
-      departmentName: meta.department,
-    }));*/
     const savedGeneralInfo = getGeneralInfoFromSession(meta.code);
 
     setGeneralInfo(prev => ({
       ...prev,
       ...savedGeneralInfo,
-
-      // Always generate a fresh inspection number
       inspectionNo: dataService.generateInspectionNumber(meta.code),
-
-      // Always respect current form metadata
       departmentId: meta.departmentCode,
       departmentName: meta.department,
     }));
-  }, [selectedFormCode, id]); 
-  
+  }, [selectedFormCode, id]);
 
   // Recalculate metrics and computed rows on each change
   const { calculationResult, computedRows } = useMemo(() => {
     try {
       const clonedRows = readingRows.map(r => ({ ...r }));
       const result = formMeta.calculate(formData, clonedRows);
-      return { calculationResult: result, computedRows: clonedRows };
+
+      return {
+        calculationResult: result,
+        computedRows: clonedRows
+      };
     } catch (e) {
       console.warn('Calculation error:', e);
+
       return {
-        calculationResult: { metrics: {}, result: 'WARNING' as InspectionResult },
+        calculationResult: {
+          metrics: {},
+          result: 'WARNING' as InspectionResult
+        },
         computedRows: readingRows,
       };
     }
@@ -817,22 +920,29 @@ const handleEnterAsTab = (
   const isApproved = existingRecord?.status === 'Approved';
   const isSubmitted = existingRecord?.status === 'Submitted';
   const canEditRole = hasPermission('CREATE') || hasPermission('EDIT_DRAFT');
+
   const isReadOnly =
     !canEditRole ||
     isApproved ||
-    (isSubmitted &&
-      (currentUser.role === 'SQC Inspector / User' ||
+    (
+      isSubmitted &&
+      (
+        currentUser.role === 'SQC Inspector / User' ||
         currentUser.role === 'Inspector' ||
         currentUser.role === 'Viewer / Auditor' ||
-        currentUser.role === 'Auditor'));
+        currentUser.role === 'Auditor'
+      )
+    );
 
   // Row operations
   const handleAddRow = () => {
     const baseRows = computedRows.length > 0 ? computedRows : readingRows;
     const newIdx = baseRows.length + 1;
+
     const row: Record<string, any> = {
       sampleNo: newIdx,
     };
+
     formMeta.columns.forEach(c => {
       if (c.defaultValue !== undefined) {
         row[c.key] = c.defaultValue;
@@ -840,67 +950,93 @@ const handleEnterAsTab = (
         row[c.key] = c.options[0];
       } else if (c.type === 'readonly') {
         row[c.key] = row[c.key] ?? newIdx;
-      } else if (c.type === 'text' && (c.key === 'rollNo' || c.key === 'bagNo' || c.key === 'pieceNo')) {
+      } else if (
+        c.type === 'text' &&
+        (c.key === 'rollNo' || c.key === 'bagNo' || c.key === 'pieceNo')
+      ) {
         row[c.key] = String(newIdx);
       } else if (row[c.key] === undefined) {
         row[c.key] = '';
       }
     });
+
     setReadingRows([...baseRows, row]);
   };
 
   const handleRemoveRow = (idx: number) => {
     const baseRows = computedRows.length > 0 ? computedRows : readingRows;
+
     if (baseRows.length <= 1) return;
+
     const next = [...baseRows];
     next.splice(idx, 1);
+
     setReadingRows(next);
   };
 
   const handleRowChange = (idx: number, key: string, val: any) => {
     const baseRows = computedRows.length > 0 ? computedRows : readingRows;
     const next = baseRows.map(r => ({ ...r }));
+
     if (!next[idx]) return;
+
     next[idx][key] = val;
     setReadingRows(next);
   };
 
   const handleFieldChange = (key: string, val: any) => {
-    setFormData(prev => ({ ...prev, [key]: val }));
+    setFormData(prev => ({
+      ...prev,
+      [key]: val
+    }));
   };
 
   // Validate required header fields before final submission
   const validateForSubmit = (): string | null => {
     const missingFields: string[] = [];
+
     formMeta.fields.forEach(f => {
       if (f.required) {
         const val = formData[f.key] ?? f.defaultValue;
-        if (val === undefined || val === null || String(val).trim() === '') {
+
+        if (
+          val === undefined ||
+          val === null ||
+          String(val).trim() === ''
+        ) {
           missingFields.push(f.label);
         }
       }
     });
+
     if (missingFields.length > 0) {
       return `Please fill required header field(s): ${missingFields.join(', ')}.`;
     }
+
     if (!readingRows || readingRows.length === 0) {
       return 'At least one sample reading row is required before submitting.';
     }
+
     return null;
   };
 
-  // Core save & sync handler for both Draft and Submitted
+  // --------------------------------------------------
+  // CORE SAVE & UPDATE HANDLER
+  // --------------------------------------------------
+
   const buildAndSyncRecord = async (targetStatus: 'Draft' | 'Submitted') => {
     if (isSaving) return;
 
     if (targetStatus === 'Submitted') {
       const validationErr = validateForSubmit();
+
       if (validationErr) {
         setSaveFeedback({
           type: 'error',
           title: 'Required Information Missing',
           message: validationErr,
         });
+
         return;
       }
     }
@@ -911,49 +1047,102 @@ const handleEnterAsTab = (
     try {
       const baseRows = computedRows.length > 0 ? computedRows : readingRows;
       const computedRowsToSave = baseRows.map(r => ({ ...r }));
+
       const finalCalc = formMeta.calculate(formData, computedRowsToSave);
+
       setReadingRows(computedRowsToSave);
 
       const nowIso = new Date().toISOString();
+
       const baseRecord: InspectionRecord = {
         id: existingRecord?.id || `rec-${Date.now()}`,
+
         inspectionNo:
-          generalInfo.inspectionNo || dataService.generateInspectionNumber(formMeta.code),
+          generalInfo.inspectionNo ||
+          dataService.generateInspectionNumber(formMeta.code),
+
         formId: formMeta.code,
         formCode: formMeta.code,
         formTitle: formMeta.title,
+
         departmentId: generalInfo.departmentId || formMeta.departmentCode,
         departmentName: generalInfo.departmentName || formMeta.department,
+
         shiftId: generalInfo.shiftId,
         shiftName: generalInfo.shiftName,
+
         qualityId: generalInfo.qualityId,
         qualityName: generalInfo.qualityName,
+
         machineNo: generalInfo.machineNo,
         loomNo: generalInfo.loomNo,
+
         inspectorId: existingRecord?.inspectorId || currentUser.id,
         inspectorName: existingRecord?.inspectorName || currentUser.displayName,
+
         inspectionDate: generalInfo.inspectionDate,
         inspectionTime: generalInfo.inspectionTime,
+
         status: targetStatus as InspectionStatus,
+
         result: finalCalc.result,
         summaryMetrics: finalCalc.metrics,
+
         formData,
         readingRows: computedRowsToSave,
         remarks,
+
         version: existingRecord ? existingRecord.version + 1 : 1,
+
         createdBy: existingRecord?.createdBy || currentUser.displayName,
         createdAt: existingRecord?.createdAt || nowIso,
+
         updatedBy: currentUser.displayName,
         updatedAt: nowIso,
       };
 
       let finalRecord: InspectionRecord;
+
       if (targetStatus === 'Submitted') {
-        const saved = dataService.saveInspection({ ...baseRecord, status: 'Draft' }, currentUser, true);
-        const submitted = dataService.submitInspection(saved.id, currentUser, true);
-        finalRecord = submitted || { ...saved, status: 'Submitted' };
+
+        // Existing submitted record: update without creating a new record
+        if (existingRecord?.status === 'Submitted') {
+          finalRecord = dataService.saveInspection(
+            {
+              ...baseRecord,
+              status: 'Submitted',
+            },
+            currentUser,
+            true
+          );
+        } else {
+          // New record or existing Draft: save and submit
+          const saved = dataService.saveInspection(
+            {
+              ...baseRecord,
+              status: 'Draft',
+            },
+            currentUser,
+            true
+          );
+
+          const submitted = dataService.submitInspection(
+            saved.id,
+            currentUser,
+            true
+          );
+
+          finalRecord = submitted || {
+            ...saved,
+            status: 'Submitted'
+          };
+        }
       } else {
-        finalRecord = dataService.saveInspection(baseRecord, currentUser, true);
+        finalRecord = dataService.saveInspection(
+          baseRecord,
+          currentUser,
+          true
+        );
       }
 
       setExistingRecord(finalRecord);
@@ -966,16 +1155,18 @@ const handleEnterAsTab = (
 
       const pgRes = await postgresService.syncInspectionToPostgres(finalRecord);
 
-      /* setExistingRecord(finalRecord);
-
-      const pgRes = await postgresService.syncInspectionToPostgres(finalRecord); */
       const feedback: SaveFeedbackState = pgRes.success
         ? {
             type: 'success',
             title:
               targetStatus === 'Submitted'
-                ? 'Submitted & Saved to PostgreSQL'
-                : 'Draft Saved to PostgreSQL',
+                ? existingRecord
+                  ? 'Inspection Updated Successfully'
+                  : 'Submitted & Saved to PostgreSQL'
+                : existingRecord
+                  ? 'Inspection Updated Successfully'
+                  : 'Draft Saved to PostgreSQL',
+
             message: `${finalRecord.inspectionNo} saved cleanly to PostgreSQL (inspections${
               pgRes.formTable ? ` + ${pgRes.formTable}` : ''
             }).`,
@@ -990,15 +1181,21 @@ const handleEnterAsTab = (
 
       setSaveFeedback(feedback);
 
+      // New record: navigate to its generated ID.
+      // Existing record: remain on the same edit page.
       if (!id) {
         navigate(`/inspection/${finalRecord.id}`, {
           replace: true,
-          state: { saveFeedback: feedback },
-          
+          state: {
+            saveFeedback: feedback
+          },
         });
+
         setActiveViewTab('log');
-        setExistingRecord(finalRecord);
+      } else {
+        setActiveViewTab('log');
       }
+
     } catch (err: any) {
       setSaveFeedback({
         type: 'error',
@@ -1013,37 +1210,29 @@ const handleEnterAsTab = (
   const handleStartNewInspection = () => {
     const meta = formMeta;
 
-    // Reset existing record
     setExistingRecord(null);
 
-    // Reset form header fields
     const initFields: Record<string, any> = {};
+
     meta.fields.forEach(field => {
       if (field.defaultValue !== undefined) {
         initFields[field.key] = field.defaultValue;
       }
     });
 
-    // Restore previous values for the selected form
     const savedFields = getFormFieldsFromSession(meta.code);
 
     setFormData({
       ...initFields,
       ...savedFields
     });
-    /* const initFields: Record<string, any> = {};
-    meta.fields.forEach(field => {
-      if (field.defaultValue !== undefined) {
-        initFields[field.key] = field.defaultValue;
-      }
-    });
-    setFormData(initFields); */
 
-    // Initialize fresh reading rows
     const initRows: Record<string, any>[] = [];
 
     for (let i = 1; i <= meta.defaultRowCount; i++) {
-      const row: Record<string, any> = { sampleNo: i };
+      const row: Record<string, any> = {
+        sampleNo: i
+      };
 
       meta.columns.forEach(col => {
         if (col.type === 'select' && col.options?.length) {
@@ -1066,27 +1255,9 @@ const handleEnterAsTab = (
     setReadingRows(initRows);
     setRemarks('');
 
-    // Reset common inspection information
     const now = new Date();
     const defaultQuality = qualities.find(q => q.code === '15');
 
-    /* setGeneralInfo({
-      inspectionNo: dataService.generateInspectionNumber(meta.code),
-      inspectionDate: now.toISOString().split('T')[0],
-      inspectionTime: now.toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-      shiftId: 'Shift-A',
-      shiftName: 'Shift A (06:00 - 14:00)',
-      qualityId: defaultQuality?.id || 'q-15',
-      qualityName: defaultQuality?.name || 'NA',
-      departmentId: meta.departmentCode,
-      departmentName: meta.department,
-      machineNo: '',
-      loomNo: '',
-    }); */
-    // Restore previously saved General Inspection Context
     const savedGeneralInfo = getGeneralInfoFromSession(meta.code);
 
     setGeneralInfo({
@@ -1103,11 +1274,15 @@ const handleEnterAsTab = (
         }),
 
       shiftId: savedGeneralInfo.shiftId || 'Shift-A',
+
       shiftName:
         savedGeneralInfo.shiftName || 'Shift A (06:00 - 14:00)',
 
-      qualityId: savedGeneralInfo.qualityId || defaultQuality?.id || 'q-15',
-      qualityName: savedGeneralInfo.qualityName || defaultQuality?.name || 'NA',
+      qualityId:
+        savedGeneralInfo.qualityId || defaultQuality?.id || 'q-15',
+
+      qualityName:
+        savedGeneralInfo.qualityName || defaultQuality?.name || 'NA',
 
       departmentId: meta.departmentCode,
       departmentName: meta.department,
@@ -1120,7 +1295,6 @@ const handleEnterAsTab = (
     setShowSubmitConfirmModal(false);
     setActiveViewTab('form');
 
-    // Remove previous record ID from the URL
     navigate(`/new-inspection?form=${encodeURIComponent(meta.code)}`, {
       replace: true,
     });
@@ -1129,16 +1303,20 @@ const handleEnterAsTab = (
   const handleSaveDraft = () => {
     void buildAndSyncRecord('Draft');
   };
+
   const handleSubmitInspectionClick = () => {
     const validationErr = validateForSubmit();
+
     if (validationErr) {
       setSaveFeedback({
         type: 'error',
         title: 'Required Information Missing',
         message: validationErr,
       });
+
       return;
     }
+
     setShowSubmitConfirmModal(true);
   };
 
@@ -1150,9 +1328,12 @@ const handleEnterAsTab = (
   // Approver actions
   const handleConfirmWorkflow = async () => {
     if (!existingRecord) return;
+
     setIsSaving(true);
+
     try {
       let updated: InspectionRecord | null = null;
+
       if (approvalActionModal === 'approve') {
         updated = dataService.approveInspection(
           existingRecord.id,
@@ -1178,7 +1359,9 @@ const handleEnterAsTab = (
 
       if (updated) {
         setExistingRecord(updated);
+
         const pgRes = await postgresService.syncInspectionToPostgres(updated);
+
         setSaveFeedback(
           pgRes.success
             ? {
@@ -1204,14 +1387,19 @@ const handleEnterAsTab = (
 
   // Enforce per-form permissions
   const isPermitted = canAccessForm(formMeta.code);
+
   if (!isPermitted) {
     return (
       <div className="bg-white rounded-2xl p-8 border border-[#F5D0CB] text-center max-w-lg mx-auto my-12 shadow-sm space-y-4">
         <div className="w-14 h-14 bg-[#FFFFFF] text-[#EA5551] rounded-2xl flex items-center justify-center mx-auto border border-[#F5D0CB]">
           <Lock size={26} />
         </div>
+
         <div>
-          <h2 className="text-base font-bold text-[#393334]">Form Access Restricted</h2>
+          <h2 className="text-base font-bold text-[#393334]">
+            Form Access Restricted
+          </h2>
+
           <p className="text-xs text-[#806B68] mt-1.5 leading-relaxed">
             Your user account is not currently authorized to access or submit inspections for{' '}
             <strong className="text-[#393334]">
@@ -1219,11 +1407,13 @@ const handleEnterAsTab = (
             </strong>
             .
           </p>
+
           <p className="text-[11px] text-[#806B68] mt-1">
             Please ask an SQC Administrator to assign permission for this form in the{' '}
             <strong>Users &amp; Form Permissions</strong> panel.
           </p>
         </div>
+
         <div className="pt-2">
           <button
             onClick={() => navigate('/inspections')}
@@ -1240,6 +1430,7 @@ const handleEnterAsTab = (
     return (
       <div className="bg-white rounded-xl p-10 border border-[#F5D0CB] text-center max-w-md mx-auto my-12 shadow-sm flex flex-col items-center gap-3">
         <Loader2 size={28} className="animate-spin text-[#EA5551]" />
+
         <p className="text-xs font-semibold text-[#EA5551]">
           Loading inspection record from PostgreSQL...
         </p>
@@ -1249,6 +1440,7 @@ const handleEnterAsTab = (
 
   return (
     <div id="inspection-entry-page" className="space-y-5">
+
       {/* Save / PostgreSQL Sync Status Banner */}
       {saveFeedback && (
         <div
@@ -1274,11 +1466,15 @@ const handleEnterAsTab = (
                 }
               />
             )}
+
             <div>
               <p className="font-bold">{saveFeedback.title}</p>
-              <p className="text-[11px] mt-0.5 opacity-90">{saveFeedback.message}</p>
+              <p className="text-[11px] mt-0.5 opacity-90">
+                {saveFeedback.message}
+              </p>
             </div>
           </div>
+
           <button
             type="button"
             onClick={() => setSaveFeedback(null)}
@@ -1292,6 +1488,7 @@ const handleEnterAsTab = (
 
       {/* Header bar */}
       <div className="bg-white rounded-xl p-4 border border-[#F5D0CB] shadow-sm flex flex-col gap-4">
+
         {/* Header Section */}
         <div className="flex items-start gap-3">
           <button
@@ -1309,9 +1506,15 @@ const handleEnterAsTab = (
                 {formMeta.code}
               </span>
 
-              <h2 className="text-base font-bold text-[#EA5551]">{formMeta.title}</h2>
+              <h2 className="text-base font-bold text-[#EA5551]">
+                {id
+                  ? `Edit Inspection - ${formMeta.title}`
+                  : formMeta.title}
+              </h2>
 
-              {existingRecord && <StatusBadge status={existingRecord.status} />}
+              {existingRecord && (
+                <StatusBadge status={existingRecord.status} />
+              )}
             </div>
 
             <p className="text-xs text-[#EA5551] mt-2">
@@ -1324,7 +1527,7 @@ const handleEnterAsTab = (
 
         {/* Action Toolbar */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-3 border-t border-[#F5D0CB]">
-          {/* Segmented Switcher: Entry Sheet vs Individual Form Log */}
+
           <div className="flex items-center gap-2">
             <div className="inline-flex items-center gap-1 p-1 bg-[#FFEAE6] rounded-lg border border-[#F5D0CB]">
               <button
@@ -1339,6 +1542,7 @@ const handleEnterAsTab = (
               >
                 New Inspection
               </button>
+
               <button
                 id="tab-individual-log"
                 type="button"
@@ -1349,129 +1553,61 @@ const handleEnterAsTab = (
                     : 'text-[#EA5551] hover:bg-[#FFF1EE]'
                 }`}
               >
-                 Inspection Records ({formLogs.length})
+                Inspection Records ({formLogs.length})
               </button>
             </div>
-
-            {/* {!id && Object.keys(FORM_REGISTRY).length > 1 && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-[#EA5551] font-semibold whitespace-nowrap">
-                  Form:
-                </span>
-                <select
-                  id="select-active-form-code"
-                  value={selectedFormCode}
-                  onChange={e =>
-                    navigate(`/new-inspection?form=${encodeURIComponent(e.target.value)}`)
-                  }
-                  aria-label="Select Active Form Code"
-                  className="text-xs bg-white border border-[#F5D0CB] rounded-lg px-2.5 py-1.5 font-semibold text-[#EA5551] focus:outline-none focus:ring-1 focus:ring-[#EA5551] max-w-[340px]"
-                >
-                  {Object.entries(FORM_REGISTRY)
-                    .filter(([, meta]) => canAccessForm(meta.code))
-                    .map(([key, f]) => (
-                      <option key={key} value={key}>
-                        {f.code} - {f.title}
-                      </option>
-                    ))}
-                </select>
-              </div>
-            )} */}
           </div>
 
           {/* Right: Action Buttons */}
           <div className="flex items-center gap-2 flex-wrap">
-            {!isReadOnly && activeViewTab != 'log' && (
+            {!isReadOnly && activeViewTab !== 'log' && (
               <>
-                {/* <button
-                  id="save-draft-btn"
-                  type="button"
-                  disabled={isSaving}
-                  onClick={handleSaveDraft}
-                  className="px-3.5 py-2 rounded-lg border border-[#EA5551] bg-white text-[#EA5551] hover:bg-[#FFEAE6] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
-                >
-                  {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                  <span>Save Draft</span>
-                </button> */}
-
                 <button
                   id="submit-inspection-btn"
                   type="button"
                   disabled={isSaving}
-                  
                   onClick={handleSubmitInspectionClick}
                   className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#EA5551] to-[#D46764] text-white hover:from-[#EA5551] hover:to-[#EA5551] text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all disabled:opacity-50"
                 >
-                  {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                  <span>{isSaving ? 'Saving Inspection...' : 'Save Inspection'}</span>
+                  {isSaving ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : id ? (
+                    <Save size={14} />
+                  ) : (
+                    <Send size={14} />
+                  )}
+
+                  <span>
+                    {isSaving
+                      ? 'Saving Inspection...'
+                      : id
+                      ? 'Update Inspection'
+                      : 'Save Inspection'}
+                  </span>
                 </button>
               </>
             )}
-
-            {/* Approver Actions */}
-            {/* {isSubmitted && hasPermission('APPROVE') && (
-              <div className="flex items-center gap-2 pl-2 border-l border-[#F5D0CB]">
-                <button
-                  id="btn-approve-inspection"
-                  type="button"
-                  disabled={isSaving}
-                  onClick={() => {
-                    setApprovalActionModal('approve');
-                    setWorkflowRemarks('Conforms to SQC standards. Approved for production lot.');
-                  }}
-                  className="px-3 py-2 rounded-lg bg-[#EA5551] text-white text-xs font-bold hover:bg-[#EA5551] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
-                >
-                  <CheckCircle2 size={14} />
-                  <span>Approve1</span>
-                </button>
-
-                <button
-                  id="btn-return-inspection"
-                  type="button"
-                  disabled={isSaving}
-                  onClick={() => {
-                    setApprovalActionModal('return');
-                    setWorkflowRemarks('Please verify the reading deviation.');
-                  }}
-                  className="px-3 py-2 rounded-lg bg-[#D46764] text-white text-xs font-bold hover:bg-[#EA5551] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
-                >
-                  <RotateCcw size={14} />
-                  <span>Return</span>
-                </button>
-
-                <button
-                  id="btn-reject-inspection"
-                  type="button"
-                  disabled={isSaving}
-                  onClick={() => {
-                    setApprovalActionModal('reject');
-                    setWorkflowRemarks('Readings severely out of specification limit.');
-                  }}
-                  className="px-3 py-2 rounded-lg bg-[#EA5551] text-white text-xs font-bold hover:bg-[#B93E3A] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
-                >
-                  <XCircle size={14} />
-                  <span>Reject</span>
-                </button>
-              </div>
-            )} */}
           </div>
         </div>
       </div>
 
       {/* Lock Notice if approved */}
-      {isApproved && (
+      {isApproved && existingRecord && (
         <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-3 text-xs text-emerald-950 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Lock size={16} className="text-emerald-700" />
+
             <div>
               <span className="font-bold">Permanent Inspection Lock:</span> Approved by{' '}
               <strong>{existingRecord.approvedBy}</strong> on{' '}
               {new Date(existingRecord.approvedAt || '').toLocaleString()}.
+
               {existingRecord.approvalRemarks && (
                 <span> Remarks: &quot;{existingRecord.approvalRemarks}&quot;</span>
               )}
             </div>
           </div>
+
           <span className="text-[10px] bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded font-mono font-bold">
             Record Ver. {existingRecord.version}
           </span>
@@ -1488,13 +1624,17 @@ const handleEnterAsTab = (
                 <Info size={14} />
                 <span>Controlled Factory Standard Specification</span>
               </div>
-              <p className="text-[#806B68] mt-1 font-medium">{formMeta.sourceStandardText}</p>
+
+              <p className="text-[#806B68] mt-1 font-medium">
+                {formMeta.sourceStandardText}
+              </p>
             </div>
 
             <div className="bg-white px-3 py-2 rounded-lg border border-[#F5D0CB] text-right min-w-[200px] shadow-sm">
               <span className="text-[10px] text-[#806B68] uppercase tracking-wider block">
                 Live Evaluation
               </span>
+
               <div className="flex items-center justify-end gap-2 mt-0.5">
                 <ResultBadge result={calculationResult.result} />
               </div>
@@ -1509,7 +1649,10 @@ const handleEnterAsTab = (
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
               <div>
-                <label className="block text-[11px] font-bold text-[#EA5551] mb-1">Inspection #</label>
+                <label className="block text-[11px] font-bold text-[#EA5551] mb-1">
+                  Inspection #
+                </label>
+
                 <input
                   type="text"
                   readOnly
@@ -1522,17 +1665,26 @@ const handleEnterAsTab = (
                 <label className="block text-[11px] font-bold text-[#EA5551] mb-1">
                   Inspection Date
                 </label>
+
                 <input
                   type="date"
                   disabled={isReadOnly}
                   value={generalInfo.inspectionDate}
-                  onChange={e => setGeneralInfo({ ...generalInfo, inspectionDate: e.target.value })}
+                  onChange={e =>
+                    setGeneralInfo({
+                      ...generalInfo,
+                      inspectionDate: e.target.value
+                    })
+                  }
                   className="w-full bg-white border border-[#F5D0CB] rounded-md px-2.5 py-1.5 text-xs text-[#EA5551] font-semibold focus:outline-none focus:ring-1 focus:ring-[#EA5551] focus:border-[#D46764] disabled:bg-[#FFEAE6] disabled:text-[#EA5551]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#EA5551] mb-1">Shift</label>
+                <label className="block text-[11px] font-bold text-[#EA5551] mb-1">
+                  Shift
+                </label>
+
                 <select
                   disabled={isReadOnly}
                   value={generalInfo.shiftId}
@@ -1556,6 +1708,7 @@ const handleEnterAsTab = (
                 <label className="block text-[11px] font-bold text-[#EA5551] mb-1">
                   Quality Master
                 </label>
+
                 <select
                   disabled={isReadOnly}
                   value={generalInfo.qualityId}
@@ -1581,18 +1734,27 @@ const handleEnterAsTab = (
                 <label className="block text-[11px] font-bold text-[#EA5551] mb-1">
                   Machine / Frame (if any)
                 </label>
+
                 <input
                   type="text"
                   disabled={isReadOnly}
                   value={generalInfo.machineNo}
                   placeholder="e.g. Card-01 / Frame-4"
-                  onChange={e => setGeneralInfo({ ...generalInfo, machineNo: e.target.value })}
+                  onChange={e =>
+                    setGeneralInfo({
+                      ...generalInfo,
+                      machineNo: e.target.value
+                    })
+                  }
                   className="w-full bg-white border border-[#F5D0CB] rounded-md px-2.5 py-1.5 text-xs text-[#EA5551] font-semibold placeholder:text-[#806B68] focus:outline-none focus:ring-1 focus:ring-[#EA5551] focus:border-[#D46764] disabled:bg-[#FFEAE6] disabled:text-[#EA5551]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#EA5551] mb-1">Inspector</label>
+                <label className="block text-[11px] font-bold text-[#EA5551] mb-1">
+                  Inspector
+                </label>
+
                 <input
                   type="text"
                   readOnly
@@ -1604,75 +1766,6 @@ const handleEnterAsTab = (
           </div>
 
           {/* Form Specific Header Parameters */}
-          {/* {formMeta.fields.length > 0 && (
-            <div className="bg-white rounded-xl p-4 border border-[#FDE8E4] shadow-sm">
-              <h3 className="text-xs font-bold text-[#EA5551] uppercase tracking-wider mb-3 border-b border-[#FDE8E4] pb-2">
-                2. {formMeta.title} – Header Parameters
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                {formMeta.fields.map(field => (
-                  <div key={field.key}>
-                    <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">
-                      {field.label}{' '}
-                      {field.unit && <span className="text-[#EA5551]">({field.unit})</span>}
-                      {field.required && <span className="text-[#BE123C] ml-0.5">*</span>}
-                    </label>
-
-                    {field.type === 'select' ? (
-                      <select
-                        disabled={isReadOnly}
-                        value={formData[field.key] ?? field.defaultValue ?? ''}
-                        onChange={e => handleFieldChange(field.key, e.target.value)}
-                        aria-label={field.label}
-                        className="w-full bg-white border border-[#F5D0CB] rounded-md px-2.5 py-1.5 text-xs text-[#EA5551] font-medium focus:outline-none focus:ring-1 focus:ring-[#EA5551] focus:border-[#D46764] disabled:bg-[#FFEAE6] disabled:text-[#EA5551]"
-                      >
-                        {field.options?.map(opt => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        type={
-                          field.type === 'number'
-                            ? 'number'
-                            : field.type === 'date'
-                            ? 'date'
-                            : field.type === 'time'
-                            ? 'time'
-                            : 'text'
-                        }
-                        step={field.type === 'number' ? 'any' : undefined}
-                        readOnly={field.type === 'readonly'}
-                        disabled={isReadOnly}
-                        value={formData[field.key] ?? field.defaultValue ?? ''}
-                        onChange={e => {
-                          if (field.type === 'number') {
-                            const raw = e.target.value;
-                            if (raw === '') {
-                              handleFieldChange(field.key, '');
-                            } else {
-                              const parsed = parseFloat(raw);
-                              handleFieldChange(field.key, Number.isNaN(parsed) ? '' : parsed);
-                            }
-                          } else {
-                            handleFieldChange(field.key, e.target.value);
-                          }
-                        }}
-                        className="w-full bg-white border border-[#F5D0CB] rounded-md px-2.5 py-1.5 text-xs text-[#EA5551] font-medium placeholder:text-[#806B68] focus:outline-none focus:ring-1 focus:ring-[#EA5551] focus:border-[#D46764] disabled:bg-[#FFEAE6] disabled:text-[#EA5551]"
-                      />
-                    )}
-
-                    {field.helpText && (
-                      <p className="text-[10px] text-[#806B68] mt-0.5">{field.helpText}</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )} */}
           {formMeta.fields.length > 0 && (
             <div className="bg-white rounded-xl p-4 border border-[#FDE8E4] shadow-sm">
               <h3 className="text-xs font-bold text-[#EA5551] uppercase tracking-wider mb-3 border-b border-[#FDE8E4] pb-2">
@@ -1684,15 +1777,22 @@ const handleEnterAsTab = (
                   <div key={field.key}>
                     <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">
                       {field.label}{' '}
-                      {field.unit && <span className="text-[#EA5551]">({field.unit})</span>}
-                      {field.required && <span className="text-[#BE123C] ml-0.5">*</span>}
+                      {field.unit && (
+                        <span className="text-[#EA5551]">({field.unit})</span>
+                      )}
+
+                      {field.required && (
+                        <span className="text-[#BE123C] ml-0.5">*</span>
+                      )}
                     </label>
 
                     {field.type === 'select' ? (
                       <select
                         disabled={isReadOnly}
                         value={formData[field.key] ?? field.defaultValue ?? ''}
-                        onChange={e => handleFieldChange(field.key, e.target.value)}
+                        onChange={e =>
+                          handleFieldChange(field.key, e.target.value)
+                        }
                         onKeyDown={handleEnterAsTab}
                         aria-label={field.label}
                         className="w-full bg-white border border-[#F5D0CB] rounded-md px-2.5 py-1.5 text-xs text-[#EA5551] font-medium focus:outline-none focus:ring-1 focus:ring-[#EA5551] focus:border-[#D46764] disabled:bg-[#FFEAE6] disabled:text-[#EA5551]"
@@ -1721,11 +1821,16 @@ const handleEnterAsTab = (
                         onChange={e => {
                           if (field.type === 'number') {
                             const raw = e.target.value;
+
                             if (raw === '') {
                               handleFieldChange(field.key, '');
                             } else {
                               const parsed = parseFloat(raw);
-                              handleFieldChange(field.key, Number.isNaN(parsed) ? '' : parsed);
+
+                              handleFieldChange(
+                                field.key,
+                                Number.isNaN(parsed) ? '' : parsed
+                              );
                             }
                           } else {
                             handleFieldChange(field.key, e.target.value);
@@ -1737,7 +1842,9 @@ const handleEnterAsTab = (
                     )}
 
                     {field.helpText && (
-                      <p className="text-[10px] text-[#806B68] mt-0.5">{field.helpText}</p>
+                      <p className="text-[10px] text-[#806B68] mt-0.5">
+                        {field.helpText}
+                      </p>
                     )}
                   </div>
                 ))}
@@ -1750,8 +1857,9 @@ const handleEnterAsTab = (
             <div className="p-3.5 bg-[#FFFFFF] border-b border-[#FDE8E4] flex items-center justify-between flex-wrap gap-2">
               <div>
                 <h3 className="text-xs font-bold text-[#EA5551] uppercase tracking-wider">
-                  3. Sample Readings &amp; Measurements({computedRows.length} Samples)
+                  3. Sample Readings &amp; Measurements ({computedRows.length} Samples)
                 </h3>
+
                 <p className="text-[11px] text-[#806B68]">
                   Unit: <strong className="text-[#EA5551]">{formMeta.sampleUnit}</strong>
                 </p>
@@ -1773,13 +1881,15 @@ const handleEnterAsTab = (
             <div className="overflow-x-auto">
               <table
                 className={`w-full table-fixed text-xs text-left ${
-                  formMeta.columns.length >= 15 ? 'min-w-[2200px]' : 'min-w-full'
+                  formMeta.columns.length >= 15
+                    ? 'min-w-[2200px]'
+                    : 'min-w-full'
                 }`}
               >
-              {/* <table className="w-full text-xs text-left"> */}
                 <thead>
                   <tr className="bg-[#FFEAE6] border-b border-[#FDE8E4] text-[#EA5551] font-semibold">
                     <th className="py-2.5 px-3 w-12 text-center">#</th>
+
                     {formMeta.columns.map(col => (
                       <th
                         key={col.key}
@@ -1787,78 +1897,87 @@ const handleEnterAsTab = (
                         className="py-2.5 px-3 font-semibold text-[#EA5551]"
                       >
                         {col.label}{' '}
-                        {col.unit && <span className="text-[#EA5551] font-normal">({col.unit})</span>}
+                        {col.unit && (
+                          <span className="text-[#EA5551] font-normal">
+                            ({col.unit})
+                          </span>
+                        )}
                       </th>
                     ))}
-                    {!isReadOnly && <th className="py-2.5 px-3 w-[100px] min-w-[100px] text-center">Action</th>}
+
+                    {!isReadOnly && (
+                      <th className="py-2.5 px-3 w-[100px] min-w-[100px] text-center">
+                        Action
+                      </th>
+                    )}
                   </tr>
                 </thead>
 
                 <tbody className="divide-y divide-[#FDE8E4]">
                   {computedRows.map((row, idx) => (
                     <tr key={idx} className="hover:bg-[#FFF1EE] transition-colors">
-                      <td className="py-2 px-3 text-center text-[#806B68] font-mono">{idx + 1}</td>
+                      <td className="py-2 px-3 text-center text-[#806B68] font-mono">
+                        {idx + 1}
+                      </td>
 
                       {formMeta.columns.map(col => (
                         <td key={col.key} className="py-1.5 px-2">
-
                           {col.type === 'readonly' ? (
                             <span className="font-mono text-[#EA5551] font-semibold px-2 py-1 block">
                               {row[col.key] !== undefined && row[col.key] !== ''
                                 ? row[col.key]
-                                : col.key === 'sampleNo' || col.key === 'rollNo' || col.key === 'bagNo' || col.key === 'pieceNo' || col.key === 'bagSampleNo'
-                                  ? idx + 1
-                                  : '-'}
+                                : col.key === 'sampleNo' ||
+                                  col.key === 'rollNo' ||
+                                  col.key === 'bagNo' ||
+                                  col.key === 'pieceNo' ||
+                                  col.key === 'bagSampleNo'
+                                ? idx + 1
+                                : '-'}
                             </span>
-
                           ) : col.type === 'select' ? (
-
                             <select
                               disabled={isReadOnly}
                               value={row[col.key] ?? col.options?.[0] ?? ''}
-                              onChange={e => handleRowChange(idx, col.key, e.target.value)}
+                              onChange={e =>
+                                handleRowChange(idx, col.key, e.target.value)
+                              }
                               aria-label={`${col.label} Row ${idx + 1}`}
                               className="w-full bg-white border border-[#F5D0CB] rounded px-2 py-1 text-xs text-[#393334] font-medium focus:border-[#EA5551] focus:ring-1 focus:ring-[#F5D0CB] outline-none"
                               onKeyDown={
-                                (formMeta.code === 'FORM-11'||formMeta.code === 'FORM-24'||formMeta.code === 'FORM-10')
+                                (
+                                  formMeta.code === 'FORM-11' ||
+                                  formMeta.code === 'FORM-24' ||
+                                  formMeta.code === 'FORM-10'
+                                )
                                   ? handleEnterAsTabUpDown
                                   : handleEnterAsTab
                               }
                             >
-
-                              {/* FORM-36: Dynamic Criteria Options */}
                               {formMeta.code === 'FORM-36' && col.key === 'criteria' ? (
-
-                                (formData.studyZone === 'Weaving'
-                                  ? weavingCriteria
-                                  : formData.studyZone === 'Spinning'
-                                  ? spinningCriteria
-                                  : formData.studyZone === 'Drawing'
-                                  ? drawingCriteria
-                                  : formData.studyZone === 'Spreader'
-                                  ? spreaderCriteria
-                                  : drawHeadFinisherBRCriteria
+                                (
+                                  formData.studyZone === 'Weaving'
+                                    ? weavingCriteria
+                                    : formData.studyZone === 'Spinning'
+                                    ? spinningCriteria
+                                    : formData.studyZone === 'Drawing'
+                                    ? drawingCriteria
+                                    : formData.studyZone === 'Spreader'
+                                    ? spreaderCriteria
+                                    : drawHeadFinisherBRCriteria
                                 ).map(opt => (
                                   <option key={opt} value={opt}>
                                     {opt}
                                   </option>
                                 ))
-
                               ) : (
-
-                                /* ALL OTHER FORMS: Existing Options */
                                 col.options?.map(opt => (
                                   <option key={opt} value={opt}>
                                     {opt}
                                   </option>
                                 ))
-
                               )}
-
                             </select>
-
                           ) : (
-
                             <input
                               type={col.type === 'number' ? 'number' : 'text'}
                               step="any"
@@ -1866,7 +1985,11 @@ const handleEnterAsTab = (
                               value={row[col.key] ?? ''}
                               placeholder={col.type === 'number' ? '0.00' : ''}
                               onKeyDown={
-                                (formMeta.code === 'FORM-11'||formMeta.code === 'FORM-24' || formMeta.code === 'FORM-10')
+                                (
+                                  formMeta.code === 'FORM-11' ||
+                                  formMeta.code === 'FORM-24' ||
+                                  formMeta.code === 'FORM-10'
+                                )
                                   ? handleEnterAsTabUpDown
                                   : handleEnterAsTab
                               }
@@ -1878,7 +2001,9 @@ const handleEnterAsTab = (
                                   handleRowChange(
                                     idx,
                                     col.key,
-                                    raw === '' || Number.isNaN(parsed as number) ? '' : parsed
+                                    raw === '' || Number.isNaN(parsed as number)
+                                      ? ''
+                                      : parsed
                                   );
                                 } else {
                                   handleRowChange(idx, col.key, e.target.value);
@@ -1886,11 +2011,10 @@ const handleEnterAsTab = (
                               }}
                               className="w-full bg-white border border-[#F5D0CB] rounded px-2 py-1 text-xs text-[#393334] font-medium font-mono focus:border-[#EA5551] focus:bg-[#FFF1EE] focus:ring-1 focus:ring-[#F5D0CB] outline-none"
                             />
-
                           )}
-
                         </td>
                       ))}
+
                       {!isReadOnly && (
                         <td className="py-1.5 px-2 text-center">
                           <button
@@ -1916,6 +2040,7 @@ const handleEnterAsTab = (
             <div className="flex items-center justify-between mb-3 border-b border-[#F5D0CB] pb-2">
               <div className="flex items-center gap-2">
                 <Sparkles size={16} className="text-[#EA5551]" />
+
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#EA5551]">
                   4. System-Calculated Statistical Outputs &amp; Acceptance Result
                 </h3>
@@ -1928,13 +2053,18 @@ const handleEnterAsTab = (
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
               {Object.entries(calculationResult.metrics).map(([key, val]) => (
-                <div key={key} className="bg-white p-2.5 rounded-lg border border-[#F5D0CB] shadow-sm">
+                <div
+                  key={key}
+                  className="bg-white p-2.5 rounded-lg border border-[#F5D0CB] shadow-sm"
+                >
                   <span className="text-[10px] text-[#806B68] font-semibold uppercase tracking-wider block">
                     {key.replace(/([A-Z])/g, ' $1').trim()}
                   </span>
 
                   <span className="text-base font-bold font-mono text-[#EA5551] mt-1 block">
-                    {typeof val === 'number' ? val.toLocaleString() : String(val)}
+                    {typeof val === 'number'
+                      ? val.toLocaleString()
+                      : String(val)}
                   </span>
                 </div>
               ))}
@@ -1942,8 +2072,12 @@ const handleEnterAsTab = (
 
             <div className="mt-4 pt-3 border-t border-[#F5D0CB] flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-[#EA5551] font-bold">Evaluation Verdict:</span>
+                <span className="text-[#EA5551] font-bold">
+                  Evaluation Verdict:
+                </span>
+
                 <ResultBadge result={calculationResult.result} />
+
                 <span className="text-[#806B68] text-[11px]">
                   {calculationResult.result === 'PASS'
                     ? 'All sampled readings conform to SQC tolerances.'
@@ -1972,21 +2106,22 @@ const handleEnterAsTab = (
               onChange={e => setRemarks(e.target.value)}
               placeholder="Enter machine condition, lot notes, corrective actions taken..."
               className="w-full bg-white border border-[#F5D0CB] rounded-lg p-2.5 text-xs text-[#393334] placeholder:text-[#806B68] focus:border-[#EA5551] focus:ring-1 focus:ring-[#F5D0CB] outline-none disabled:bg-[#FFF1EE] disabled:text-[#806B68]"
-            ></textarea>
+            />
           </div>
         </>
       )}
 
-      
-
-      {/* Inline Submit Confirmation Modal (No native window.confirm) */}
+      {/* Inline Submit Confirmation Modal */}
       {showSubmitConfirmModal && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl max-w-md w-full p-5 shadow-2xl border border-[#F5D0CB] space-y-4">
             <div className="flex items-center justify-between border-b border-[#FFF1EE] pb-2">
               <h4 className="text-sm font-bold text-[#EA5551]">
-                Confirm Submit Inspection Report
+                {id
+                  ? 'Confirm Update Inspection Report'
+                  : 'Confirm Submit Inspection Report'}
               </h4>
+
               <button
                 type="button"
                 onClick={() => setShowSubmitConfirmModal(false)}
@@ -1995,10 +2130,13 @@ const handleEnterAsTab = (
                 ✕
               </button>
             </div>
+
             <p className="text-xs text-slate-600 leading-relaxed">
-             {/*  Submit <strong className="font-mono text-[#EA5551]">{generalInfo.inspectionNo}</strong>{' '} */}
-              {/* (<strong>{formMeta.code}</strong>) a */}Are you want to save this inspection data?
+              {id
+                ? 'Are you sure you want to update this inspection data?'
+                : 'Are you want to save this inspection data?'}
             </p>
+
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
@@ -2007,13 +2145,17 @@ const handleEnterAsTab = (
               >
                 Cancel
               </button>
+
               <button
                 type="button"
                 onClick={handleConfirmSubmit}
                 className="px-4 py-1.5 bg-[#EA5551] hover:bg-[#EA5551] text-white text-xs font-bold rounded-lg shadow-xs inline-flex items-center gap-1.5"
               >
                 <Send size={13} />
-                <span>Confirm &amp; Save Data</span>
+
+                <span>
+                  {id ? 'Confirm & Update' : 'Confirm & Save Data'}
+                </span>
               </button>
             </div>
           </div>
@@ -2028,6 +2170,7 @@ const handleEnterAsTab = (
               <h4 className="text-sm font-bold text-slate-900 capitalize">
                 Confirm Action: {approvalActionModal} Inspection
               </h4>
+
               <button
                 type="button"
                 onClick={() => setApprovalActionModal(null)}
@@ -2041,13 +2184,14 @@ const handleEnterAsTab = (
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Approver Remarks / Correction Instructions:
               </label>
+
               <textarea
                 rows={3}
                 value={workflowRemarks}
                 onChange={e => setWorkflowRemarks(e.target.value)}
                 className="w-full border border-slate-300 rounded-lg p-2 text-xs"
                 placeholder="Enter approval or rejection comments..."
-              ></textarea>
+              />
             </div>
 
             <div className="flex justify-end gap-2">
@@ -2058,6 +2202,7 @@ const handleEnterAsTab = (
               >
                 Cancel
               </button>
+
               <button
                 type="button"
                 onClick={handleConfirmWorkflow}
@@ -2087,16 +2232,20 @@ const handleEnterAsTab = (
                   <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#EA5551] text-white font-bold">
                     {inspectingLogRecord.formCode}
                   </span>
+
                   <h4 className="text-sm font-bold truncate">
                     Entry Verification — {inspectingLogRecord.inspectionNo}
                   </h4>
                 </div>
+
                 <p className="text-[11px] text-white/85 mt-0.5">
                   Submitted by <strong>{inspectingLogRecord.inspectorName}</strong> ·{' '}
-                  {inspectingLogRecord.inspectionDate} {inspectingLogRecord.inspectionTime || ''} ·{' '}
+                  {inspectingLogRecord.inspectionDate}{' '}
+                  {inspectingLogRecord.inspectionTime || ''} ·{' '}
                   {inspectingLogRecord.shiftName}
                 </p>
               </div>
+
               <button
                 type="button"
                 onClick={() => setInspectingLogRecord(null)}
@@ -2109,19 +2258,35 @@ const handleEnterAsTab = (
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#FFF8F6] p-3 rounded-xl border border-[#F5D0CB]">
                 <div>
-                  <span className="text-[10px] font-bold text-[#806B68] uppercase block">Department</span>
-                  <span className="font-bold text-[#393334]">{inspectingLogRecord.departmentName}</span>
+                  <span className="text-[10px] font-bold text-[#806B68] uppercase block">
+                    Department
+                  </span>
+
+                  <span className="font-bold text-[#393334]">
+                    {inspectingLogRecord.departmentName}
+                  </span>
                 </div>
+
                 <div>
-                  <span className="text-[10px] font-bold text-[#806B68] uppercase block">Quality Master</span>
-                  <span className="font-bold text-[#393334]">{inspectingLogRecord.qualityName}</span>
+                  <span className="text-[10px] font-bold text-[#806B68] uppercase block">
+                    Quality Master
+                  </span>
+
+                  <span className="font-bold text-[#393334]">
+                    {inspectingLogRecord.qualityName}
+                  </span>
                 </div>
+
                 <div>
-                  <span className="text-[10px] font-bold text-[#806B68] uppercase block">Machine / Loom</span>
+                  <span className="text-[10px] font-bold text-[#806B68] uppercase block">
+                    Machine / Loom
+                  </span>
+
                   <span className="font-bold text-[#393334] font-mono">
                     {inspectingLogRecord.machineNo || inspectingLogRecord.loomNo || '—'}
                   </span>
                 </div>
+
                 <div className="flex items-center gap-2">
                   <StatusBadge status={inspectingLogRecord.status} />
                   <ResultBadge result={inspectingLogRecord.result} />
@@ -2133,16 +2298,24 @@ const handleEnterAsTab = (
                   <h5 className="text-[11px] font-bold text-[#EA5551] uppercase tracking-wider mb-2">
                     Entered Header Parameters
                   </h5>
+
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
                     {formMeta.fields.map(field => {
                       const val = inspectingLogRecord.formData?.[field.key];
+
                       return (
-                        <div key={field.key} className="p-2.5 rounded-lg bg-white border border-[#F5D0CB]">
+                        <div
+                          key={field.key}
+                          className="p-2.5 rounded-lg bg-white border border-[#F5D0CB]"
+                        >
                           <span className="text-[10px] text-[#806B68] block">
                             {field.label} {field.unit ? `(${field.unit})` : ''}
                           </span>
+
                           <span className="font-bold text-[#393334] font-mono mt-0.5 block">
-                            {val !== undefined && val !== '' ? String(val) : '—'}
+                            {val !== undefined && val !== ''
+                              ? String(val)
+                              : '—'}
                           </span>
                         </div>
                       );
@@ -2155,11 +2328,13 @@ const handleEnterAsTab = (
                 <h5 className="text-[11px] font-bold text-[#EA5551] uppercase tracking-wider mb-2">
                   Entered Sample Readings ({inspectingLogRecord.readingRows?.length || 0} Rows)
                 </h5>
+
                 <div className="overflow-x-auto border border-[#F5D0CB] rounded-xl">
                   <table className="w-full text-xs text-left">
                     <thead>
                       <tr className="bg-[#FFF8F6] border-b border-[#F5D0CB] text-[#EA5551] font-semibold">
                         <th className="py-2 px-3 w-10 text-center">#</th>
+
                         {formMeta.columns.map(col => (
                           <th key={col.key} className="py-2 px-3">
                             {col.label} {col.unit ? `(${col.unit})` : ''}
@@ -2167,13 +2342,22 @@ const handleEnterAsTab = (
                         ))}
                       </tr>
                     </thead>
+
                     <tbody className="divide-y divide-[#F5D0CB]/50">
                       {(inspectingLogRecord.readingRows || []).map((r, rIdx) => (
                         <tr key={rIdx} className="hover:bg-[#FFF8F6]">
-                          <td className="py-1.5 px-3 text-center font-mono text-[#806B68]">{rIdx + 1}</td>
+                          <td className="py-1.5 px-3 text-center font-mono text-[#806B68]">
+                            {rIdx + 1}
+                          </td>
+
                           {formMeta.columns.map(col => (
-                            <td key={col.key} className="py-1.5 px-3 font-mono text-[#393334] font-medium">
-                              {r[col.key] !== undefined && r[col.key] !== '' ? String(r[col.key]) : '—'}
+                            <td
+                              key={col.key}
+                              className="py-1.5 px-3 font-mono text-[#393334] font-medium"
+                            >
+                              {r[col.key] !== undefined && r[col.key] !== ''
+                                ? String(r[col.key])
+                                : '—'}
                             </td>
                           ))}
                         </tr>
@@ -2189,14 +2373,21 @@ const handleEnterAsTab = (
                     <h5 className="text-[11px] font-bold text-[#EA5551] uppercase tracking-wider mb-2">
                       Calculated Statistical Outputs
                     </h5>
+
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                       {Object.entries(inspectingLogRecord.summaryMetrics).map(([k, v]) => (
-                        <div key={k} className="p-2.5 rounded-lg bg-[#FFF8F6] border border-[#F5D0CB]">
+                        <div
+                          key={k}
+                          className="p-2.5 rounded-lg bg-[#FFF8F6] border border-[#F5D0CB]"
+                        >
                           <span className="text-[10px] text-[#806B68] uppercase block">
                             {k.replace(/([A-Z])/g, ' $1').trim()}
                           </span>
+
                           <span className="font-mono font-bold text-[#EA5551] text-sm mt-0.5 block">
-                            {typeof v === 'number' ? v.toLocaleString() : String(v)}
+                            {typeof v === 'number'
+                              ? v.toLocaleString()
+                              : String(v)}
                           </span>
                         </div>
                       ))}
@@ -2208,8 +2399,11 @@ const handleEnterAsTab = (
             <div className="px-5 py-3 bg-[#FFF8F6] border-t border-[#F5D0CB] flex items-center justify-between">
               <span className="text-[11px] text-[#806B68]">
                 Version {inspectingLogRecord.version} · Updated{' '}
-                {new Date(inspectingLogRecord.updatedAt || inspectingLogRecord.createdAt).toLocaleString()}
+                {new Date(
+                  inspectingLogRecord.updatedAt || inspectingLogRecord.createdAt
+                ).toLocaleString()}
               </span>
+
               <button
                 type="button"
                 onClick={() => setInspectingLogRecord(null)}
@@ -2230,10 +2424,14 @@ const handleEnterAsTab = (
               <AlertTriangle size={18} />
               <span>Confirm Entry Deletion</span>
             </div>
+
             <p className="text-xs text-slate-600">
               Are you sure you want to permanently delete inspection entry{' '}
-              <strong className="text-slate-900">{deleteLogTarget.inspectionNo}</strong>?
+              <strong className="text-slate-900">
+                {deleteLogTarget.inspectionNo}
+              </strong>?
             </p>
+
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
@@ -2242,6 +2440,7 @@ const handleEnterAsTab = (
               >
                 Cancel
               </button>
+
               <button
                 type="button"
                 onClick={handleConfirmDeleteLog}
