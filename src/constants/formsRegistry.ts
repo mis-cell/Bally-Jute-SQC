@@ -2077,6 +2077,10 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       const totalobservedlt = rows.reduce((sum, r) => sum + (Number(r.observedLength) || 0), 0);
       const avgObservedLength = avgoblenth.length> 0 ? totalobservedlt/avgoblenth.length : 0;
 
+      const avgavgmois = rows.map(r => Number(r.avgMois) || 0).filter(v => v > 0);
+      const totalavgavgmois = rows.reduce((sum, r) => sum + (Number(r.avgMois) || 0), 0);
+      const avgAvgMoisture = avgavgmois.length> 0 ? totalavgavgmois/avgavgmois.length : 0;
+
       const avgcnvg = rows.map(r => Number(r.convertedGsm) || 0).filter(v => v > 0);
       const totalcnvg = rows.reduce((sum, r) => sum + (Number(r.convertedGsm) || 0), 0);
       const avgCovertedGsm = avgcnvg.length> 0 ? totalcnvg/avgcnvg.length : 0;
@@ -2131,6 +2135,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       return {
         metrics: {
           avgObservedLength: Number(avgObservedLength.toFixed(2)),
+          AvgMoisture: Number(avgAvgMoisture.toFixed(2)),
           avgConvertedGsm: Number(avgCovertedGsm.toFixed(2)),
           avgObservedHYlt: Number(avgobservedHYlt.toFixed(2)),
           avgConvertedHYlt: Number(avgconvertedHYlt.toFixed(2)),
