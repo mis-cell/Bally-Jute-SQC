@@ -259,7 +259,7 @@ export const LoginPage: React.FC = () => {
                 id="login-submit-btn"
                 type="submit"
                 disabled={isLoading}
-                className="w-full flex justify-center items-center gap-2 py-2.5 px-4 rounded-xl shadow-md text-xs font-bold text-[#FFFDF8] bg-gradient-to-r from-[#8B0A12] via-[#75070E] to-[#5C080E] hover:from-[#68050B] hover:to-[#4E0308] border border-[#D4AF37]/50 disabled:opacity-50 transition-all cursor-pointer"
+                className="w-full flex justify-center items-center gap-2 py-2.5 px-4 rounded-xl shadow-md text-xs font-bold text-white bg-gradient-to-r from-[#4B5563] via-[#292929] to-[#111111] hover:from-[#374151] hover:to-[#000000] border border-[#9CA3AF]/50 disabled:opacity-50 transition-all cursor-pointer"
               >
                 {isLoading ? (
                   <>

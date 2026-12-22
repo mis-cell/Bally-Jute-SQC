@@ -252,17 +252,14 @@ export const LoginPage: React.FC = () => {
                 id="login-submit-btn"
                 type="submit"
                 disabled={isLoading}
-                className="w-full flex justify-center items-center gap-2.5 py-3 px-5 rounded-[14px] text-[15px] font-bold text-[#FFFFFF] bg-gradient-to-b from-[#EA5551] via-[#EA5551] to-[#D46764] hover:from-[#D46764] hover:to-[#EA5551] shadow-[0_6px_14px_rgba(234,85,81,0.32)] disabled:opacity-50 transition-all cursor-pointer whitespace-nowrap"
+                className="w-full flex justify-center items-center gap-2.5 py-3 px-5 rounded-xl text-sm font-bold tracking-wide text-black bg-[#EA5551] border border-[#D94440] shadow-[0_4px_14px_rgba(234,85,81,0.20)] hover:bg-[#F06A65] hover:border-[#D94440] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isLoading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-[#FFE0DA] border-t-transparent rounded-full animate-spin" />
-                    <span>Signing in...</span>
-                  </>
+                  <span>Signing in...</span>
                 ) : (
                   <>
                     <span>Sign In to SQC</span>
-                    <ArrowRight size={17} strokeWidth={2.2} />
+                    <ArrowRight size={17} strokeWidth={2.3} />
                   </>
                 )}
               </button>
