@@ -1905,7 +1905,7 @@ export const ReportsPage: React.FC = () => {
 
                                       <tr class="average-row">
 
-                                        <td colspan="5" style="text-align:right;">
+                                        <td colspan="4" style="text-align:right;">
                                           Average
                                         </td>
 
