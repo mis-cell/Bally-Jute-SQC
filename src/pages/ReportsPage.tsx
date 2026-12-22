@@ -229,6 +229,7 @@ export const ReportsPage: React.FC = () => {
 
           return `
             <style>
+
               /* ==========================================
                 FORM-01 REPORT
                 COMPACT A4 PORTRAIT
@@ -242,6 +243,7 @@ export const ReportsPage: React.FC = () => {
               }
 
               /* Form title and standard: equal 50% width */
+
               .form01-report .form01-header {
                 display: grid;
                 grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -288,6 +290,7 @@ export const ReportsPage: React.FC = () => {
               }
 
               /* Shift section */
+
               .form01-report .shift-section {
                 width: 100%;
                 margin-bottom: 10px;
@@ -296,6 +299,7 @@ export const ReportsPage: React.FC = () => {
               }
 
               /* Shift heading */
+
               .form01-report .shift-heading {
                 font-size: 12px;
                 font-weight: bold;
@@ -306,6 +310,7 @@ export const ReportsPage: React.FC = () => {
               }
 
               /* Main table */
+
               .form01-report table {
                 width: 100%;
                 border-collapse: collapse;
@@ -345,6 +350,7 @@ export const ReportsPage: React.FC = () => {
               }
 
               /* Column widths */
+
               .form01-report th.selector-column,
               .form01-report td.selector-column {
                 width: 25%;
@@ -384,6 +390,7 @@ export const ReportsPage: React.FC = () => {
               ========================================== */
 
               @media print {
+
                 @page {
                   size: A4 portrait;
                   margin: 7mm;
@@ -461,14 +468,31 @@ export const ReportsPage: React.FC = () => {
                   font-weight: 800 !important;
                 }
 
+                /* Allow shift sections to continue on next page */
+
                 .form01-report .shift-section {
                   page-break-inside: auto !important;
                   break-inside: auto !important;
                 }
 
+                /* Keep heading with following content */
+
                 .form01-report .shift-heading {
                   page-break-after: avoid !important;
                   break-after: avoid !important;
+                }
+
+                /* Repeat table header on next page */
+
+                .form01-report thead {
+                  display: table-header-group !important;
+                }
+
+                /* Keep individual table rows together */
+
+                .form01-report tr {
+                  page-break-inside: avoid !important;
+                  break-inside: avoid !important;
                 }
 
                 .form01-report,
@@ -478,11 +502,13 @@ export const ReportsPage: React.FC = () => {
                   print-color-adjust: exact !important;
                 }
               }
+
             </style>
 
             <div class="form-section form01-report">
 
               <!-- FORM TITLE + STANDARD ON SAME LINE -->
+
               <div class="form01-header">
 
                 <h2 class="form01-title">
@@ -509,6 +535,7 @@ export const ReportsPage: React.FC = () => {
               </div>
 
               <!-- SHIFT-WISE REPORT -->
+
               ${
                 Object.entries(shiftGroups)
                   .map(([shiftId, shiftRecords]) => `
@@ -518,6 +545,7 @@ export const ReportsPage: React.FC = () => {
                       <table>
 
                         <!-- TABLE HEADER -->
+
                         <thead>
                           <tr>
                             <th class="selector-column">
@@ -547,6 +575,7 @@ export const ReportsPage: React.FC = () => {
                         </thead>
 
                         <!-- TABLE DATA -->
+
                         <tbody>
 
                           ${
@@ -808,6 +837,7 @@ export const ReportsPage: React.FC = () => {
 
               .form03-report th,
               .form03-report td {
+                font-size: 10px;
                 border: 1px solid #000;
                 padding: 5px 3px;
                 text-align: center;
@@ -825,7 +855,7 @@ export const ReportsPage: React.FC = () => {
               }
 
               .form03-report th {
-                font-size: 9px;
+                font-size: 10px;
                 font-weight: 800;
                 vertical-align: middle;
                 text-align: center;
@@ -896,7 +926,18 @@ export const ReportsPage: React.FC = () => {
                 PRINT SETTINGS
               ========================================== */
 
+              
+              .form03-report th.quality-column,
+              .form03-report td.quality-column {
+                font-weight: bold !important;
+              }
+
               @media print {
+                .form03-report th.quality-column,
+                .form03-report td.quality-column {
+                  font-weight: bold !important;
+                }
+
 
                 @page {
                   size: A4 portrait;
@@ -964,7 +1005,7 @@ export const ReportsPage: React.FC = () => {
                 .form03-report td {
                   border: 1px solid #000 !important;
                   padding: 5px 3px !important;
-                  font-size: 8.5px !important;
+                  font-size: 9px !important;
                   color: #000 !important;
                   line-height: 1.25 !important;
                   vertical-align: middle !important;
@@ -980,7 +1021,7 @@ export const ReportsPage: React.FC = () => {
                 }
 
                 .form03-report th {
-                  font-size: 8.5px !important;
+                  font-size: 9px !important;
                   font-weight: 800 !important;
                 }
 
@@ -1539,6 +1580,7 @@ export const ReportsPage: React.FC = () => {
 
               .form05a-report th,
               .form05a-report td {
+                font-size: 10px;
                 border: 1px solid #000;
                 padding: 5px 3px;
                 text-align: center;
@@ -1556,7 +1598,7 @@ export const ReportsPage: React.FC = () => {
               }
 
               .form05a-report th {
-                font-size: 9px;
+                font-size: 10px;
                 font-weight: 800;
                 vertical-align: middle;
                 text-align: center;
@@ -1633,7 +1675,18 @@ export const ReportsPage: React.FC = () => {
                 PRINT SETTINGS
               ========================================== */
 
+              
+              .form05a-report th.quality-column,
+              .form05a-report td.quality-column {
+                font-weight: bold !important;
+              }
+
               @media print {
+                .form05a-report th.quality-column,
+                .form05a-report td.quality-column {
+                  font-weight: bold !important;
+                }
+
 
                 @page {
                   size: A4 portrait;
@@ -1694,7 +1747,7 @@ export const ReportsPage: React.FC = () => {
                 .form05a-report td {
                   border: 1px solid #000 !important;
                   padding: 5px 3px !important;
-                  font-size: 8.5px !important;
+                  font-size: 9px !important;
                   color: #000 !important;
                   line-height: 1.25 !important;
                   vertical-align: middle !important;
@@ -1710,7 +1763,7 @@ export const ReportsPage: React.FC = () => {
                 }
 
                 .form05a-report th {
-                  font-size: 8.5px !important;
+                  font-size: 9px !important;
                   font-weight: 800 !important;
                 }
 
@@ -2260,6 +2313,7 @@ export const ReportsPage: React.FC = () => {
 
               .form-05b-report th,
               .form-05b-report td {
+                font-size: 10px;
                 border: 1px solid #000;
                 padding: 5px 3px;
                 text-align: center;
@@ -2276,7 +2330,7 @@ export const ReportsPage: React.FC = () => {
               }
 
               .form-05b-report th {
-                font-size: 9px;
+                font-size: 10px;
                 font-weight: 800;
                 vertical-align: middle;
                 text-align: center;
@@ -2331,7 +2385,18 @@ export const ReportsPage: React.FC = () => {
                 PRINT SETTINGS
               ========================================== */
 
+              
+              .form-05b-report th.quality-column,
+              .form-05b-report td.quality-column {
+                font-weight: bold !important;
+              }
+
               @media print {
+                .form-05b-report th.quality-column,
+                .form-05b-report td.quality-column {
+                  font-weight: bold !important;
+                }
+
 
                 @page {
                   size: A4 portrait;
@@ -2407,7 +2472,7 @@ export const ReportsPage: React.FC = () => {
                 .form-05b-report td {
                   border: 1px solid #000 !important;
                   padding: 5px 3px !important;
-                  font-size: 8.5px !important;
+                  font-size: 9px !important;
                   color: #000 !important;
                   line-height: 1.25 !important;
                   vertical-align: middle !important;
@@ -2422,7 +2487,7 @@ export const ReportsPage: React.FC = () => {
                 }
 
                 .form-05b-report th {
-                  font-size: 8.5px !important;
+                  font-size: 9px !important;
                   font-weight: 800 !important;
                 }
 
@@ -2856,6 +2921,7 @@ export const ReportsPage: React.FC = () => {
 
               .form06-report th,
               .form06-report td {
+                font-size: 10px;
                 border: 1px solid #000;
                 padding: 5px 3px;
                 text-align: center;
@@ -2870,7 +2936,7 @@ export const ReportsPage: React.FC = () => {
               }
 
               .form06-report th {
-                font-size: 9px;
+                font-size: 10px;
                 font-weight: 800;
               }
 
@@ -2932,7 +2998,18 @@ export const ReportsPage: React.FC = () => {
 
               /* PRINT SETTINGS */
 
+              
+              .form06-report th.quality-column,
+              .form06-report td.quality-column {
+                font-weight: bold !important;
+              }
+
               @media print {
+                .form06-report th.quality-column,
+                .form06-report td.quality-column {
+                  font-weight: bold !important;
+                }
+
 
                 @page {
                   size: A4 portrait;
@@ -2990,7 +3067,7 @@ export const ReportsPage: React.FC = () => {
                 .form06-report td {
                   border: 1px solid #000 !important;
                   padding: 5px 2px !important;
-                  font-size: 8px !important;
+                  font-size: 9px !important;
                   color: #000 !important;
                   line-height: 1.2 !important;
                   vertical-align: middle !important;
@@ -3003,12 +3080,12 @@ export const ReportsPage: React.FC = () => {
                 }
 
                 .form06-report th {
-                  font-size: 8px !important;
+                  font-size: 9px !important;
                   font-weight: 800 !important;
                 }
 
                 .form06-report td {
-                  font-size: 8px !important;
+                  font-size: 9px !important;
                   font-weight: 600 !important;
                 }
 
@@ -6395,7 +6472,6 @@ export const ReportsPage: React.FC = () => {
           // --------------------------------------------------
 
           const formatValue = (value: any) => {
-
             if (
               value === null ||
               value === undefined ||
@@ -6438,7 +6514,6 @@ export const ReportsPage: React.FC = () => {
           // --------------------------------------------------
 
           const toNumber = (value: any): number | null => {
-
             if (
               value === null ||
               value === undefined ||
@@ -6457,7 +6532,6 @@ export const ReportsPage: React.FC = () => {
           // --------------------------------------------------
 
           const getAverageMR = (form14Item: any): number | null => {
-
             const summaryMR = toNumber(
               form14Item?.summaryMetrics?.avgBeamMR
             );
@@ -6491,7 +6565,6 @@ export const ReportsPage: React.FC = () => {
           // --------------------------------------------------
 
           const getMatchedForm14Record = (form13Item: any): any | null => {
-
             const beamNo = String(
               form13Item?.formData?.beamNo ?? ''
             ).trim();
@@ -6501,7 +6574,6 @@ export const ReportsPage: React.FC = () => {
             }
 
             const matchedRecord = form14Records.find((form14Item: any) => {
-
               const machineNo = String(
                 form14Item?.machineNo ??
                 form14Item?.formData?.machineNo ??
@@ -6531,7 +6603,6 @@ export const ReportsPage: React.FC = () => {
           // --------------------------------------------------
 
           const getMatchedAverageMR = (form13Item: any): string => {
-
             const matchedRecord = getMatchedForm14Record(form13Item);
 
             if (!matchedRecord) {
@@ -6550,7 +6621,6 @@ export const ReportsPage: React.FC = () => {
           // --------------------------------------------------
 
           const getMatchedForm14Result = (form13Item: any): string => {
-
             const matchedRecord = getMatchedForm14Record(form13Item);
 
             if (!matchedRecord) {
@@ -6570,7 +6640,6 @@ export const ReportsPage: React.FC = () => {
           // --------------------------------------------------
 
           const shiftGroups = records.reduce((acc, item) => {
-
             const shiftId = item.shiftId || 'Unassigned';
 
             if (!acc[shiftId]) {
@@ -6580,7 +6649,6 @@ export const ReportsPage: React.FC = () => {
             acc[shiftId].push(item);
 
             return acc;
-
           }, {} as Record<string, typeof records>);
 
           // --------------------------------------------------
@@ -6588,7 +6656,6 @@ export const ReportsPage: React.FC = () => {
           // --------------------------------------------------
 
           const formatShiftName = (shiftId: string) => {
-
             return String(shiftId)
               .replace(/^Shift:\s*/i, '')
               .replace(/\s*\([^)]*\)\s*$/, '')
@@ -6614,6 +6681,13 @@ export const ReportsPage: React.FC = () => {
                 box-sizing: border-box;
                 font-family: Arial, Helvetica, sans-serif;
                 color: #000;
+              }
+
+              /* FIRST FORM SECTION - PAGE BREAK FIX */
+
+              .form-section.first-form-section {
+                page-break-before: auto !important;
+                break-before: auto !important;
               }
 
               /* HEADER */
@@ -6737,10 +6811,7 @@ export const ReportsPage: React.FC = () => {
                 font-weight: 600;
               }
 
-              /* ==========================================
-                COLUMN WIDTHS - 8 COLUMNS
-                TOTAL = 100%
-              ========================================== */
+              /* COLUMN WIDTHS - 8 COLUMNS */
 
               .form13-report th.quality-column,
               .form13-report td.quality-column {
@@ -6785,9 +6856,7 @@ export const ReportsPage: React.FC = () => {
                 font-weight: bold;
               }
 
-              /* ==========================================
-                PRINT SETTINGS
-              ========================================== */
+              /* PRINT SETTINGS */
 
               @media print {
 
@@ -6970,8 +7039,6 @@ export const ReportsPage: React.FC = () => {
                                 return `
                                   <tr>
 
-                                    <!-- QUALITY -->
-
                                     <td class="quality-column">
                                       ${formatValue(
                                         String(item.qualityName ?? '')
@@ -6979,43 +7046,29 @@ export const ReportsPage: React.FC = () => {
                                       )}
                                     </td>
 
-                                    <!-- BEAM NO -->
-
                                     <td class="beam-column">
                                       ${formatValue(formData.beamNo)}
                                     </td>
-
-                                    <!-- ZONE -->
 
                                     <td class="zone-column">
                                       ${formatValue(formData.zone)}
                                     </td>
 
-                                    <!-- STANDARD ENDS -->
-
                                     <td class="standard-column">
                                       ${formatValue(row?.standard)}
                                     </td>
-
-                                    <!-- OBSERVED ENDS -->
 
                                     <td class="observed-column">
                                       ${formatValue(row?.observed)}
                                     </td>
 
-                                    <!-- ACTION TAKEN -->
-
                                     <td class="action-column">
                                       ${formatValue(row?.actiontaken)}
                                     </td>
 
-                                    <!-- FORM-14 AVG MR% -->
-
                                     <td class="mr-column">
                                       ${formatValue(getMatchedAverageMR(item))}
                                     </td>
-
-                                    <!-- FORM-14 RESULT -->
 
                                     <td class="result-column">
                                       ${getMatchedForm14Result(item)}
@@ -25594,27 +25647,51 @@ if (formCode === 'FORM-24') {
                 print-color-adjust: exact;
               }
 
-              /* Allow sections to continue on next page */
+              /*
+                EACH FORM STARTS ON A NEW PAGE
+
+                The current form can continue across multiple pages.
+                The next form always starts on a fresh page.
+              */
+
               .form-section {
+                break-before: page;
+                page-break-before: always;
+
                 break-inside: auto;
                 page-break-inside: auto;
+
                 overflow: visible !important;
+                margin-bottom: 30px;
               }
 
-              .shift-section {
-                break-inside: auto;
-                page-break-inside: auto;
-                overflow: visible !important;
-              }
+              /*
+                Keep form headings with their content
+              */
 
-              /* Keep headings with their content */
               h2,
               .shift-heading {
                 break-after: avoid;
                 page-break-after: avoid;
               }
 
-              /* Repeat table headings on every page */
+              /*
+                Shift sections can continue across pages
+              */
+
+              .shift-section {
+                width: 100%;
+
+                break-inside: auto;
+                page-break-inside: auto;
+
+                overflow: visible !important;
+              }
+
+              /*
+                Repeat table headings on every page
+              */
+
               thead {
                 display: table-header-group;
               }
@@ -25623,14 +25700,22 @@ if (formCode === 'FORM-24') {
                 display: table-footer-group;
               }
 
-              /* Prevent individual rows from being cut */
+              /*
+                Prevent individual table rows from splitting
+              */
+
               tr {
                 break-inside: avoid;
                 page-break-inside: avoid;
               }
 
-              /* Allow long tables to continue across pages */
+              /*
+                Allow long tables to continue onto next pages
+              */
+
               table {
+                width: 100%;
+
                 break-inside: auto;
                 page-break-inside: auto;
               }
@@ -25641,10 +25726,15 @@ if (formCode === 'FORM-24') {
                 page-break-inside: avoid;
               }
 
+              /*
+                Keep total rows together
+              */
+
               .total {
                 break-before: avoid;
                 page-break-before: avoid;
               }
+
             }
 
           </style>
@@ -25655,6 +25745,7 @@ if (formCode === 'FORM-24') {
           <!-- COMMON HEADER FOR ALL FORMS -->
 
           <h1>Bally Jute S.Q.C. Report</h1>
+
           <!-- FORM-WISE TITLE AND REPORT BODY -->
 
           ${formSections}
@@ -25735,14 +25826,14 @@ if (formCode === 'FORM-24') {
         <div className="flex items-center gap-2">
           <button
             onClick={handlePrint}
-            className="px-3 py-1.5 border border-[#F5D0CB] bg-[#FFFFFF] hover:bg-[#FFF1EE] text-[#EA5551] text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3 py-1.5 border border-gray-400 bg-gray-200 hover:bg-gray-300 text-black text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Printer size={14} />
             <span>Print From Report</span>
           </button>
           <button
             onClick={handleSummeryPrint}
-            className="px-3.5 py-1.5 bg-gradient-to-r from-[#EA5551] to-[#D46764] hover:from-[#D46764] hover:to-[#EA5551] text-[#FFFFFF] text-xs font-bold rounded-lg inline-flex items-center gap-1.5 shadow-xs border border-[#FFE0DA]/40 whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3 py-1.5 border border-gray-400 bg-gray-200 hover:bg-gray-300 text-black text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Printer size={14} />
             <span>Print Summery Report</span>

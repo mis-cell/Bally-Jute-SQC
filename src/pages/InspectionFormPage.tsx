@@ -1567,7 +1567,7 @@ export const InspectionFormPage: React.FC = () => {
                   type="button"
                   disabled={isSaving}
                   onClick={handleSubmitInspectionClick}
-                  className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#EA5551] to-[#D46764] text-white hover:from-[#EA5551] hover:to-[#EA5551] text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all disabled:opacity-50"
+                  className="px-3 py-1.5 border border-gray-400 bg-gray-200 hover:bg-gray-300 text-black text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {isSaving ? (
                     <Loader2 size={14} className="animate-spin" />
