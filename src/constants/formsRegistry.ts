@@ -1236,11 +1236,15 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       // Average observed Weight
       const avgobservedCountLbs = allobservedCountLbs.length > 0 ? allobservedCountLbs.reduce((sum, v) => sum + v, 0) / allobservedCountLbs.length : 0;
 
-      //observed Weight
+      //observed moisture
       const allobservedMoisture = rows.map(r => Number(r.observedMoisture)).filter(v => Number.isFinite(v) && v > 0);
-      // Average observed Weight
+      // Average observed moisture
       const avgobservedMoisture = allobservedMoisture.length > 0 ? allobservedMoisture.reduce((sum, v) => sum + v, 0) / allobservedMoisture.length : 0;
       
+      //observed count
+      const allobservedCount = rows.map(r => Number(r.observedCountLbs)).filter(v => Number.isFinite(v) && v > 0);
+      // Average observed count
+      const avgobservedCount = allobservedCount.length > 0 ? allobservedCount.reduce((sum, v) => sum + v, 0) / allobservedCount.length : 0;
       
       //cv percent Converted Weight
       const convertedWeights = rows.map(r => Number(r.convertedWeightYds)).filter(v => Number.isFinite(v) && v > 0);
@@ -1325,6 +1329,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       return {
         metrics: {
           avgObsWt: avgObservedWt.toFixed(2),
+          avgObservedCount: avgobservedCount.toFixed(2),
           avgMR: avgobservedMoisture.toFixed(2),
           avgConvertedWt: Number(avgConvertedWeightYds.toFixed(2)),
           convertedWtRange: minConvertedWt +' - '+maxConvertedWt,

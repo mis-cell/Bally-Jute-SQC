@@ -5865,11 +5865,11 @@ export const ReportsPage: React.FC = () => {
 
             return [
               {
-                label: 'Avg Obs Wt',
+                label: 'Avg Obs Count',
                 value: getMetric(sm, [
-                  'avgObsWt',
-                  'avgObservedWt',
-                  'averageObservedWt',
+                  'avgObservedCount',
+                  'avgObservedCount',
+                  'avgObservedCount',
                 ]),
               },
               {
@@ -6323,7 +6323,7 @@ export const ReportsPage: React.FC = () => {
                               </th>
 
                               <th class="metric-column">
-                                Avg Obs Wt
+                                Avg Obs Count
                               </th>
 
                               <th class="metric-column">
@@ -13199,8 +13199,8 @@ export const ReportsPage: React.FC = () => {
             const normalizedKey = normalizeMetricKey(key);
 
             return (
-              key !== 'sampleNo' &&
-              key !== 'remarks' &&
+              normalizedKey !== 'sampleno' &&
+              normalizedKey !== 'remarks' &&
               !excludedMetricKeys.includes(normalizedKey)
             );
           });
@@ -13255,7 +13255,7 @@ export const ReportsPage: React.FC = () => {
             const normalizedKey = normalizeMetricKey(key);
 
             return (
-              key !== 'sampleCount' &&
+              normalizedKey !== 'samplecount' &&
               !excludedMetricKeys.includes(normalizedKey)
             );
           });
@@ -13311,7 +13311,10 @@ export const ReportsPage: React.FC = () => {
           const criteriaText =
             'Pass / Fail decision should be made by the SQC Head for each inspection.';
 
-          // Group records by shift
+          // ==========================================
+          // GROUP RECORDS BY SHIFT
+          // ==========================================
+
           const shiftGroups = records.reduce((acc, item) => {
             const shiftId = item.shiftId || 'Unassigned';
 
@@ -13328,6 +13331,88 @@ export const ReportsPage: React.FC = () => {
           const displayFormTitle = formTitle
             .replace(/^Selection\s*[–-]\s*/i, '')
             .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+          // ==========================================
+          // HELPER: GET READING VALUE
+          // ==========================================
+
+          const getReadingValue = (
+            reading: any,
+            key: string
+          ) => {
+            const actualKey = Object.keys(reading || {}).find(
+              readingKey =>
+                normalizeMetricKey(readingKey) ===
+                normalizeMetricKey(key)
+            );
+
+            return actualKey
+              ? reading?.[actualKey] ?? ''
+              : '';
+          };
+
+          // ==========================================
+          // HELPER: GET SUMMARY VALUE
+          // ==========================================
+
+          const getSummaryValue = (
+            summaryMetrics: any,
+            key: string
+          ) => {
+            const actualKey = Object.keys(summaryMetrics || {}).find(
+              summaryKey =>
+                normalizeMetricKey(summaryKey) ===
+                normalizeMetricKey(key)
+            );
+
+            return actualKey
+              ? summaryMetrics?.[actualKey] ?? ''
+              : '';
+          };
+
+          // ==========================================
+          // HELPER: GET TEMPERATURE
+          // ==========================================
+
+          const getTemperature = (item: any) => {
+            const formData = item?.formData || {};
+
+            const temperatureKey = Object.keys(formData).find(
+              key => [
+                'temperature',
+                'temp',
+                'ambienttemperature'
+              ].includes(normalizeMetricKey(key))
+            );
+
+            return temperatureKey
+              ? formData[temperatureKey] ?? ''
+              : '';
+          };
+
+          // ==========================================
+          // HELPER: GET HUMIDITY
+          // ==========================================
+
+          const getHumidity = (item: any) => {
+            const formData = item?.formData || {};
+
+            const humidityKey = Object.keys(formData).find(
+              key => [
+                'relativehumidity',
+                'humidity',
+                'rh'
+              ].includes(normalizeMetricKey(key))
+            );
+
+            return humidityKey
+              ? formData[humidityKey] ?? ''
+              : '';
+          };
+
+          // ==========================================
+          // REPORT HTML
+          // ==========================================
 
           return `
 
@@ -13347,11 +13432,9 @@ export const ReportsPage: React.FC = () => {
                 font-family: Arial, Helvetica, sans-serif;
                 color: #000;
 
-                /* Prevent unwanted first-page blank */
                 page-break-before: auto;
                 break-before: auto;
 
-                /* Natural page flow */
                 page-break-inside: auto;
                 break-inside: auto;
               }
@@ -13386,7 +13469,6 @@ export const ReportsPage: React.FC = () => {
 
               /* ==========================================
                 SHIFT SECTION
-                Allow natural page breaking
                 ========================================== */
 
               .form-05a-report .shift-section {
@@ -13402,15 +13484,44 @@ export const ReportsPage: React.FC = () => {
                 break-before: auto !important;
               }
 
-              /* Shift heading */
-              .form-05a-report .shift-heading {
-                font-size: 14px;
-                font-weight: 900;
+              /* ==========================================
+                SHIFT HEADING + ENVIRONMENT DETAILS
+                ========================================== */
+
+              .form-05a-report .shift-info-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                width: 100%;
+                gap: 12px;
                 margin: 7px 0;
+                color: #000;
 
                 page-break-after: avoid;
                 break-after: avoid;
+              }
 
+              .form-05a-report .shift-heading {
+                font-size: 14px;
+                font-weight: 900;
+                margin: 0;
+                color: #000;
+                white-space: nowrap;
+              }
+
+              .form-05a-report .shift-environment {
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 18px;
+                flex-wrap: wrap;
+                font-size: 13px;
+                font-weight: 900;
+                color: #000;
+              }
+
+              .form-05a-report .shift-environment span {
+                white-space: nowrap;
                 color: #000;
               }
 
@@ -13431,7 +13542,7 @@ export const ReportsPage: React.FC = () => {
                 break-inside: auto;
               }
 
-              /* Repeat headers on subsequent pages */
+              /* Repeat headers */
               .form-05a-report thead {
                 display: table-header-group;
               }
@@ -13510,7 +13621,6 @@ export const ReportsPage: React.FC = () => {
                   font-family: Arial, Helvetica, sans-serif !important;
                   color: #000 !important;
 
-                  /* Critical pagination fix */
                   page-break-before: auto !important;
                   break-before: auto !important;
 
@@ -13543,16 +13653,12 @@ export const ReportsPage: React.FC = () => {
                   color: #000 !important;
                 }
 
-                /* ======================================
-                  SHIFT SECTION PAGINATION FIX
-                  ====================================== */
-
+                /* Shift section */
                 .form-05a-report .shift-section {
                   width: 100% !important;
                   max-width: 100% !important;
                   margin-bottom: 9px !important;
 
-                  /* Do not move entire shift to page 2 */
                   page-break-inside: auto !important;
                   break-inside: auto !important;
 
@@ -13560,19 +13666,44 @@ export const ReportsPage: React.FC = () => {
                   break-before: auto !important;
                 }
 
-                /* Shift heading */
-                .form-05a-report .shift-heading {
-                  font-size: 13px !important;
-                  font-weight: 900 !important;
+                /* Shift and environment on same line */
+                .form-05a-report .shift-info-row {
+                  display: flex !important;
+                  justify-content: space-between !important;
+                  align-items: center !important;
+                  width: 100% !important;
+                  gap: 8px !important;
                   margin: 6px 0 5px !important;
 
                   page-break-after: avoid !important;
                   break-after: avoid !important;
+                }
 
+                .form-05a-report .shift-heading {
+                  font-size: 13px !important;
+                  font-weight: 900 !important;
+                  margin: 0 !important;
+                  white-space: nowrap !important;
                   color: #000 !important;
                 }
 
-                /* A4 table sizing */
+                .form-05a-report .shift-environment {
+                  display: flex !important;
+                  justify-content: flex-end !important;
+                  align-items: center !important;
+                  gap: 15px !important;
+                  flex-wrap: nowrap !important;
+                  font-size: 12px !important;
+                  font-weight: 900 !important;
+                  color: #000 !important;
+                }
+
+                .form-05a-report .shift-environment span {
+                  white-space: nowrap !important;
+                  color: #000 !important;
+                }
+
+                /* Table sizing */
                 .form-05a-report table {
                   width: 100% !important;
                   max-width: 100% !important;
@@ -13581,12 +13712,11 @@ export const ReportsPage: React.FC = () => {
                   border-spacing: 0 !important;
                   font-size: 11px !important;
 
-                  /* Allow table to continue on next page */
                   page-break-inside: auto !important;
                   break-inside: auto !important;
                 }
 
-                /* Repeat table headers */
+                /* Repeat headers */
                 .form-05a-report thead {
                   display: table-header-group !important;
                 }
@@ -13595,7 +13725,7 @@ export const ReportsPage: React.FC = () => {
                   display: table-row-group !important;
                 }
 
-                /* Keep individual rows together */
+                /* Keep rows together */
                 .form-05a-report tr {
                   page-break-inside: avoid !important;
                   break-inside: avoid !important;
@@ -13671,178 +13801,202 @@ export const ReportsPage: React.FC = () => {
               <!-- SHIFT-WISE REPORT -->
               ${
                 Object.entries(shiftGroups)
-                  .map(([shiftId, shiftRecords]) => `
+                  .map(([shiftId, shiftRecords]) => {
 
-                    <div class="shift-section">
+                    // Get environment values from first record of shift
+                    const shiftTemperature = getTemperature(
+                      shiftRecords[0]
+                    );
 
-                      <h3 class="shift-heading">
-                        Shift: ${escapeHtml(shiftId)}
-                      </h3>
+                    const shiftHumidity = getHumidity(
+                      shiftRecords[0]
+                    );
 
-                      <table class="form-05a-table">
+                    return `
 
-                        <thead>
-                          <tr>
-                            <th rowspan="2">Machine No</th>
-                            <th rowspan="2">Temperature</th>
-                            <th rowspan="2">Humidity</th>
+                      <div class="shift-section">
 
-                            ${
-                              maxReadingCount > 0 &&
-                              orderedReadingMetricKeys.length > 0
-                                ? `
-                                  <th colspan="${
-                                    maxReadingCount *
-                                    orderedReadingMetricKeys.length
-                                  }">
-                                    Readings
-                                  </th>
-                                `
-                                : ''
-                            }
+                        <!-- SHIFT + TEMPERATURE + HUMIDITY -->
+                        <div class="shift-info-row">
 
-                            ${
-                              orderedSummaryMetricKeys.length > 0
-                                ? `
-                                  <th colspan="${orderedSummaryMetricKeys.length}">
-                                    Summary
-                                  </th>
-                                `
-                                : ''
-                            }
+                          <h3 class="shift-heading">
+                            Shift: ${escapeHtml(shiftId)}
+                          </h3>
 
-                            ${
-                              hasRemarksColumn
-                                ? `<th rowspan="2">Remarks</th>`
-                                : ''
-                            }
-                          </tr>
+                          <div class="shift-environment">
 
-                          <tr>
-                            ${
-                              Array.from(
-                                { length: maxReadingCount },
-                                () =>
-                                  orderedReadingMetricKeys.map(key => `
-                                    <th>
-                                      ${escapeHtml(formatMetricName(key))}
+                            <span>
+                              Temperature:
+                              ${escapeHtml(shiftTemperature)}
+                            </span>
+
+                            <span>
+                              Humidity:
+                              ${escapeHtml(shiftHumidity)}
+                            </span>
+
+                          </div>
+
+                        </div>
+
+                        <!-- SHIFT TABLE -->
+                        <table class="form-05a-table">
+
+                          <thead>
+
+                            <!-- MAIN HEADER -->
+                            <tr>
+
+                              <th rowspan="2">
+                                Machine No
+                              </th>
+                              <th rowspan="2">
+                                Quality
+                              </th>
+
+                              ${
+                                maxReadingCount > 0 &&
+                                orderedReadingMetricKeys.length > 0
+                                  ? `
+                                    <th colspan="${
+                                      maxReadingCount *
+                                      orderedReadingMetricKeys.length
+                                    }">
+                                      Readings
                                     </th>
-                                  `).join('')
-                              ).join('')
-                            }
+                                  `
+                                  : ''
+                              }
+
+                              ${
+                                orderedSummaryMetricKeys.length > 0
+                                  ? `
+                                    <th colspan="${orderedSummaryMetricKeys.length}">
+                                      Summary
+                                    </th>
+                                  `
+                                  : ''
+                              }
+
+                              ${
+                                hasRemarksColumn
+                                  ? `<th rowspan="2">Remarks</th>`
+                                  : ''
+                              }
+
+                            </tr>
+
+                            <!-- SECOND HEADER -->
+                            <tr>
+
+                              ${
+                                Array.from(
+                                  { length: maxReadingCount },
+                                  () =>
+                                    orderedReadingMetricKeys.map(key => `
+                                      <th>
+                                        ${escapeHtml(formatMetricName(key))}
+                                      </th>
+                                    `).join('')
+                                ).join('')
+                              }
+
+                              ${
+                                orderedSummaryMetricKeys.map(key => `
+                                  <th>
+                                    ${escapeHtml(formatMetricName(key))}
+                                  </th>
+                                `).join('')
+                              }
+
+                            </tr>
+
+                          </thead>
+
+                          <tbody>
 
                             ${
-                              orderedSummaryMetricKeys.map(key => `
-                                <th>
-                                  ${escapeHtml(formatMetricName(key))}
-                                </th>
-                              `).join('')
-                            }
-                          </tr>
-                        </thead>
+                              shiftRecords.map(item => `
 
-                        <tbody>
-                          ${
-                            shiftRecords.map(item => `
+                                <tr>
 
-                              <tr>
+                                  <!-- MACHINE NUMBER -->
+                                  <td>
+                                    ${escapeHtml(
+                                      item.formData?.machineNo ?? ''
+                                    )}
+                                  </td>
+                                  <!-- MACHINE NUMBER -->
+                                  <td>
+                                    ${escapeHtml(
+                                      item.formData?.quality ?? ''
+                                    )}
+                                  </td>
 
-                                <td>
-                                  ${escapeHtml(
-                                    item.formData?.machineNo ?? ''
-                                  )}
-                                </td>
+                                  <!-- READING VALUES -->
+                                  ${
+                                    Array.from(
+                                      { length: maxReadingCount },
+                                      (_, index) => {
+                                        const reading =
+                                          item.readingRows?.[index];
 
-                                <td>
-                                  ${escapeHtml(
-                                    item.formData?.temperature ?? ''
-                                  )}
-                                </td>
-
-                                <td>
-                                  ${escapeHtml(
-                                    item.formData?.roomHumidity ?? ''
-                                  )}
-                                </td>
-
-                                ${
-                                  Array.from(
-                                    { length: maxReadingCount },
-                                    (_, index) => {
-                                      const reading =
-                                        item.readingRows?.[index];
-
-                                      return orderedReadingMetricKeys.map(key => {
-                                        const actualKey =
-                                          Object.keys(reading || {}).find(
-                                            readingKey =>
-                                              normalizeMetricKey(readingKey) ===
-                                              normalizeMetricKey(key)
-                                          );
-
-                                        return `
+                                        return orderedReadingMetricKeys.map(key => `
                                           <td>
                                             ${escapeHtml(
-                                              actualKey
-                                                ? reading?.[actualKey] ?? ''
-                                                : ''
+                                              getReadingValue(reading, key)
                                             )}
                                           </td>
-                                        `;
-                                      }).join('');
-                                    }
-                                  ).join('')
-                                }
+                                        `).join('');
+                                      }
+                                    ).join('')
+                                  }
 
-                                ${
-                                  orderedSummaryMetricKeys.map(key => {
-                                    const actualKey =
-                                      Object.keys(item.summaryMetrics || {}).find(
-                                        summaryKey =>
-                                          normalizeMetricKey(summaryKey) ===
-                                          normalizeMetricKey(key)
-                                      );
-
-                                    return `
+                                  <!-- SUMMARY VALUES -->
+                                  ${
+                                    orderedSummaryMetricKeys.map(key => `
                                       <td>
                                         ${escapeHtml(
-                                          actualKey
-                                            ? item.summaryMetrics?.[actualKey] ?? ''
-                                            : ''
+                                          getSummaryValue(
+                                            item.summaryMetrics,
+                                            key
+                                          )
                                         )}
                                       </td>
-                                    `;
-                                  }).join('')
-                                }
+                                    `).join('')
+                                  }
 
-                                ${
-                                  hasRemarksColumn
-                                    ? `
-                                      <td>
-                                        ${escapeHtml(
-                                          (item.readingRows || [])
-                                            .map(reading =>
-                                              reading?.remarks ?? ''
-                                            )
-                                            .filter(Boolean)
-                                            .join(', ')
-                                        )}
-                                      </td>
-                                    `
-                                    : ''
-                                }
+                                  <!-- REMARKS -->
+                                  ${
+                                    hasRemarksColumn
+                                      ? `
+                                        <td>
+                                          ${escapeHtml(
+                                            (item.readingRows || [])
+                                              .map(reading =>
+                                                reading?.remarks ?? ''
+                                              )
+                                              .filter(Boolean)
+                                              .join(', ')
+                                          )}
+                                        </td>
+                                      `
+                                      : ''
+                                  }
 
-                              </tr>
+                                </tr>
 
-                            `).join('')
-                          }
-                        </tbody>
+                              `).join('')
+                            }
 
-                      </table>
+                          </tbody>
 
-                    </div>
+                        </table>
 
-                  `).join('')
+                      </div>
+
+                    `;
+                  }).join('')
               }
 
             </div>
@@ -18119,11 +18273,11 @@ export const ReportsPage: React.FC = () => {
 
             return [
               {
-                label: 'Avg Obs Wt',
+                label: 'Avg Obs Count',
                 value: getMetric(sm, [
-                  'avgObsWt',
-                  'avgObservedWt',
-                  'averageObservedWt',
+                  'avgObservedCount',
+                  'avgObservedCount',
+                  'avgObservedCount',
                 ]),
               },
               {
@@ -24135,22 +24289,11 @@ export const ReportsPage: React.FC = () => {
                                   </div>
 
                                 </div>
-
-                                <!-- READING TABLE -->
-
-                                <div class="reading-heading">
-                                  Cutting Length Reading
-                                </div>
-
                                 <table class="reading-table">
 
                                   <thead>
 
                                     <tr>
-
-                                      <th rowspan="2">
-                                        Place
-                                      </th>
 
                                       <th colspan="5">
                                         Observed Cut Length (cm)
@@ -24192,11 +24335,6 @@ export const ReportsPage: React.FC = () => {
                                               return `
 
                                                 <tr>
-
-                                                  <td>
-                                                    ${standardPlace}
-                                                  </td>
-
                                                   ${
                                                     cutLengthSubColumns
                                                       .map((_, columnIndex) => `
