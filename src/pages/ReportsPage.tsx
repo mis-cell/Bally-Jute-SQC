@@ -4327,728 +4327,792 @@ export const ReportsPage: React.FC = () => {
           `;
         }
         // FORM-9B: SHIFT-WISE REPORT
-        if (
-          formCode === 'FORM-9B' ||
-          formCode === 'FORM-09 B' ||
-          formCode === 'FORM-09B'
-        ) {
+if (
+  formCode === 'FORM-9B' ||
+  formCode === 'FORM-09 B' ||
+  formCode === 'FORM-09B'
+) {
 
-          // --------------------------------------------------
-          // FORM-09B: REPORT DATE
-          // --------------------------------------------------
+  // --------------------------------------------------
+  // FORM-09B: REPORT DATE
+  // --------------------------------------------------
 
-          const firstRecord = records[0];
-          const reportDate = firstRecord?.inspectionDate || '';
+  const firstRecord = records[0];
+  const reportDate = firstRecord?.inspectionDate || '';
 
-          // --------------------------------------------------
-          // GET ALL DYNAMIC SUMMARY METRIC KEYS
-          // --------------------------------------------------
+  // --------------------------------------------------
+  // GET ALL DYNAMIC SUMMARY METRIC KEYS
+  // --------------------------------------------------
 
-          const allSummaryMetricKeys = Array.from(
-            new Set(
-              records.flatMap(item =>
-                Object.keys(item.summaryMetrics || {})
-              )
-            )
-          ).filter(key => key !== 'sampleCount');
+  const allSummaryMetricKeys = Array.from(
+    new Set(
+      records.flatMap(item =>
+        Object.keys(item.summaryMetrics || {})
+      )
+    )
+  ).filter(key => key !== 'sampleCount');
 
-          // --------------------------------------------------
-          // FIND REQUIRED SUMMARY METRIC KEYS
-          // --------------------------------------------------
+  // --------------------------------------------------
+  // FIND REQUIRED SUMMARY METRIC KEYS
+  // --------------------------------------------------
 
-          const observedWeightKey = allSummaryMetricKeys.find(key =>
-            /avg.*observed.*weight|observed.*weight.*avg/i.test(key)
-          );
+  const observedWeightKey = allSummaryMetricKeys.find(key =>
+    /avg.*observed.*weight|observed.*weight.*avg/i.test(key)
+  );
 
-          const convertedLbsKey = allSummaryMetricKeys.find(key =>
-            /avg.*converted.*lbs|converted.*lbs.*avg/i.test(key)
-          );
+  const convertedLbsKey = allSummaryMetricKeys.find(key =>
+    /avg.*converted.*lbs|converted.*lbs.*avg/i.test(key)
+  );
 
-          const cvKey = allSummaryMetricKeys.find(key =>
-            /cv/i.test(key)
-          );
+  const cvKey = allSummaryMetricKeys.find(key =>
+    /cv/i.test(key)
+  );
 
-          const standardSliverWeightKey = allSummaryMetricKeys.find(key =>
-            /standard.*sliver.*weight|std.*sliver.*weight/i.test(key)
-          );
+  const standardSliverWeightKey = allSummaryMetricKeys.find(key =>
+    /standard.*sliver.*weight|std.*sliver.*weight/i.test(key)
+  );
 
-          // --------------------------------------------------
-          // SAFELY CONVERT VALUES TO NUMBERS
-          // --------------------------------------------------
+  // --------------------------------------------------
+  // SAFELY CONVERT VALUES TO NUMBERS
+  // --------------------------------------------------
 
-          const toNumber = (value: any): number => {
+  const toNumber = (value: any): number => {
 
-            if (
-              value === null ||
-              value === undefined ||
-              value === ''
-            ) {
-              return NaN;
-            }
+    if (
+      value === null ||
+      value === undefined ||
+      value === ''
+    ) {
+      return NaN;
+    }
 
-            const number = Number(value);
+    const number = Number(value);
 
-            return Number.isFinite(number) ? number : NaN;
-          };
+    return Number.isFinite(number) ? number : NaN;
+  };
 
-          // --------------------------------------------------
-          // CALCULATE AVERAGE
-          // --------------------------------------------------
+  // --------------------------------------------------
+  // CALCULATE AVERAGE
+  // --------------------------------------------------
 
-          const calculateAverage = (values: any[]) => {
+  const calculateAverage = (values: any[]) => {
 
-            const validValues = values
-              .map(toNumber)
-              .filter(value => Number.isFinite(value));
+    const validValues = values
+      .map(toNumber)
+      .filter(value => Number.isFinite(value));
 
-            if (validValues.length === 0) return '';
+    if (validValues.length === 0) return '';
 
-            return (
-              validValues.reduce((sum, value) => sum + value, 0) /
-              validValues.length
-            ).toFixed(2);
-          };
+    return (
+      validValues.reduce((sum, value) => sum + value, 0) /
+      validValues.length
+    ).toFixed(2);
+  };
 
-          // --------------------------------------------------
-          // FORM-09B PASS / FAIL FUNCTION
-          // --------------------------------------------------
+  // --------------------------------------------------
+  // GET SUMMARY METRIC VALUE
+  // --------------------------------------------------
 
-          const getForm09BResult = (
-            qualityValue: any,
-            convertedValue: any,
-            cvValue: any
-          ): 'PASS' | 'FAIL' => {
+  const getMetricValue = (item: any, key?: string) => {
 
-            const quality = String(qualityValue || '')
-              .trim()
-              .toUpperCase();
+    if (!key) return '';
 
-            const avgConverted = toNumber(convertedValue);
-            const cvPercent = toNumber(cvValue);
+    return item.summaryMetrics?.[key] ?? '';
+  };
 
-            let minAvg = 0;
-            let maxAvg = 0;
+  // --------------------------------------------------
+  // FORM-09B PASS / FAIL FUNCTION
+  // --------------------------------------------------
 
-            const maxCv = 5;
+  const getForm09BResult = (
+    qualityValue: any,
+    convertedValue: any,
+    cvValue: any
+  ): 'PASS' | 'FAIL' => {
 
-            if (['V/L', 'T BAG'].includes(quality)) {
+    const quality = String(qualityValue || '')
+      .trim()
+      .toUpperCase();
 
-              minAvg = 158;
-              maxAvg = 162;
+    const avgConverted = toNumber(convertedValue);
+    const cvPercent = toNumber(cvValue);
 
-            } else if (
-              ['12 LBS', '16 LBS', '10 LBS'].includes(quality)
-            ) {
+    let minAvg = 0;
+    let maxAvg = 0;
 
-              minAvg = 160;
-              maxAvg = 170;
+    const maxCv = 5;
 
-            } else if (
-              ['CUTTING', 'SKG WEFT', 'TOW', 'S-TWINE'].includes(quality)
-            ) {
+    if (['V/L', 'T BAG'].includes(quality)) {
 
-              minAvg = 165;
-              maxAvg = 175;
+      minAvg = 158;
+      maxAvg = 162;
 
-            }
+    } else if (
+      ['12 LBS', '16 LBS', '10 LBS'].includes(quality)
+    ) {
 
-            let result: 'PASS' | 'FAIL' = 'FAIL';
+      minAvg = 160;
+      maxAvg = 170;
 
-            if (
-              minAvg !== 0 &&
-              Number.isFinite(avgConverted) &&
-              Number.isFinite(cvPercent)
-            ) {
+    } else if (
+      ['CUTTING', 'SKG WEFT', 'TOW', 'S-TWINE'].includes(quality)
+    ) {
 
-              const roundedAvg = Number(avgConverted.toFixed(2));
+      minAvg = 165;
+      maxAvg = 175;
+    }
 
-              if (
-                roundedAvg >= minAvg &&
-                roundedAvg <= maxAvg &&
-                cvPercent <= maxCv
-              ) {
-                result = 'PASS';
+    let result: 'PASS' | 'FAIL' = 'FAIL';
+
+    if (
+      minAvg !== 0 &&
+      Number.isFinite(avgConverted) &&
+      Number.isFinite(cvPercent)
+    ) {
+
+      const roundedAvg = Number(avgConverted.toFixed(2));
+
+      if (
+        roundedAvg >= minAvg &&
+        roundedAvg <= maxAvg &&
+        cvPercent <= maxCv
+      ) {
+        result = 'PASS';
+      }
+    }
+
+    return result;
+  };
+
+  // --------------------------------------------------
+  // CALCULATE AVG OBSERVED WEIGHT LBS / 14400 YDS
+  // --------------------------------------------------
+
+  const calculateObservedWeightLbs = (
+    averageObservedWeight: any,
+    averageStandardTestLength: any
+  ): string => {
+
+    const observedWeight = toNumber(averageObservedWeight);
+    const standardTestLength = toNumber(averageStandardTestLength);
+
+    if (
+      !Number.isFinite(observedWeight) ||
+      !Number.isFinite(standardTestLength) ||
+      standardTestLength <= 0
+    ) {
+      return '';
+    }
+
+    const result =
+      (observedWeight * 14400) /
+      (453.6 * standardTestLength);
+
+    return Number.isFinite(result)
+      ? result.toFixed(2)
+      : '';
+  };
+
+  // --------------------------------------------------
+  // GROUP RECORDS BY SHIFT
+  // --------------------------------------------------
+
+  const shiftGroups = records.reduce((acc, item) => {
+
+    const shiftId = item.shiftId || 'Unassigned';
+
+    if (!acc[shiftId]) {
+      acc[shiftId] = [];
+    }
+
+    acc[shiftId].push(item);
+
+    return acc;
+
+  }, {} as Record<string, typeof records>);
+
+  // --------------------------------------------------
+  // CLEAN FORM TITLE
+  // --------------------------------------------------
+
+  const displayFormTitle = formTitle
+    .replace(/^Selection\s*[–-]\s*/i, '')
+    .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+  // --------------------------------------------------
+  // INSPECTION CRITERIA
+  // --------------------------------------------------
+
+  const passFailCriteria =
+    `Avg Converted Lbs Per 100 Yds must be 158–162 for V/L and T BAG, 160–170 for 12/16/10 LBS, and 165–175 for CUTTING, SKG WEFT, TOW and S-TWINE; CV Percent must be ≤ 5.`;
+
+  // --------------------------------------------------
+  // DISPLAY SHIFT NAME
+  // --------------------------------------------------
+
+  const formatShiftName = (shiftId: string) => {
+
+    return String(shiftId)
+      .replace(/^Shift:\s*/i, '')
+      .replace(/\s*\([^)]*\)\s*$/, '')
+      .trim();
+  };
+
+  // --------------------------------------------------
+  // SAFE VALUE FORMATTING
+  // --------------------------------------------------
+
+  const formatValue = (value: any) => {
+
+    if (
+      value === null ||
+      value === undefined ||
+      value === ''
+    ) {
+      return '-';
+    }
+
+    return escapeHtml(value);
+  };
+
+  // --------------------------------------------------
+  // RETURN COMPLETE REPORT
+  // --------------------------------------------------
+
+  return `
+
+    <style>
+
+      /* GENERAL REPORT */
+
+      .form09b-report {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #000;
+      }
+
+      /* HEADER */
+
+      .form09b-report .form09b-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 0 0 8px;
+        padding: 5px 7px;
+        border: none;
+        border-bottom: 1px solid #000;
+      }
+
+      .form09b-report .form09b-title {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        font-size: 12px;
+        font-weight: bold;
+        text-align: center;
+        margin: 0;
+        padding: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .form09b-report .form09b-standard {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        font-size: 9px;
+        font-weight: bold;
+        text-align: center;
+        overflow-wrap: anywhere;
+        padding-left: 8px;
+      }
+
+      /* DATE */
+
+      .form09b-report .form09b-date {
+        text-align: right;
+        font-size: 9px;
+        font-weight: bold;
+        margin: -3px 0 6px;
+      }
+
+      /* SHIFT SECTION */
+
+      .form09b-report .form09b-shift-section {
+        width: 100%;
+        margin-bottom: 10px;
+        page-break-inside: auto;
+        break-inside: auto;
+      }
+
+      .form09b-report .form09b-shift-heading {
+        font-size: 12px;
+        font-weight: bold;
+        margin: 5px 0;
+        padding: 4px 6px;
+        border-left: 3px solid #000;
+        background: #f2f2f2;
+      }
+
+      /* MAIN TABLE */
+
+      .form09b-report table {
+        width: 100%;
+        max-width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 9px;
+        margin-bottom: 5px;
+      }
+
+      .form09b-report thead {
+        display: table-header-group;
+      }
+
+      .form09b-report tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      .form09b-report th,
+      .form09b-report td {
+        border: 1px solid #000;
+        padding: 5px 3px;
+        text-align: center;
+        vertical-align: middle;
+        box-sizing: border-box;
+        color: #000;
+        line-height: 1.25;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-wrap: break-word;
+        word-break: normal;
+      }
+
+      .form09b-report th {
+        font-size: 9px;
+        font-weight: 800;
+      }
+
+      .form09b-report td {
+        font-size: 9px;
+        font-weight: 600;
+      }
+
+      /* COLUMN WIDTHS */
+
+      .form09b-report .quality-column {
+        width: 12%;
+        font-weight: bold;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+      }
+
+      .form09b-report .observed-weight-column {
+        width: 15%;
+      }
+
+      .form09b-report .observed-lbs-column {
+        width: 17%;
+      }
+
+      .form09b-report .mr-column {
+        width: 10%;
+      }
+
+      .form09b-report .converted-column {
+        width: 19%;
+      }
+
+      .form09b-report .cv-column {
+        width: 10%;
+      }
+
+      .form09b-report .sliver-column {
+        width: 15%;
+      }
+
+      .form09b-report .result-column {
+        width: 14%;
+        font-weight: bold;
+      }
+
+      /* AVERAGE ROW */
+
+      .form09b-report .average-row {
+        font-weight: bold;
+        background-color: #f2f2f2;
+      }
+
+      .form09b-report .average-row td {
+        font-size: 9px;
+        font-weight: 800;
+        color: #000;
+        border-top: 2px solid #000;
+        border-bottom: 2px solid #000;
+      }
+
+      /* PRINT SETTINGS */
+
+      @media print {
+
+        @page {
+          size: A4 portrait;
+          margin: 7mm;
+        }
+
+        .form09b-report {
+          width: 100% !important;
+          max-width: 100% !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          font-family: Arial, Helvetica, sans-serif !important;
+        }
+
+        .form09b-report .form09b-header {
+          display: grid !important;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+          width: 100% !important;
+          margin-bottom: 6px !important;
+          padding: 4px 6px !important;
+          border: none !important;
+          border-bottom: 1px solid #000 !important;
+        }
+
+        .form09b-report .form09b-title {
+          font-size: 11px !important;
+        }
+
+        .form09b-report .form09b-standard {
+          font-size: 8px !important;
+        }
+
+        .form09b-report .form09b-date {
+          font-size: 9px !important;
+          margin: -2px 0 5px !important;
+        }
+
+        .form09b-report .form09b-shift-heading {
+          font-size: 11px !important;
+          margin: 5px 0 4px !important;
+          padding: 3px 5px !important;
+          page-break-after: avoid !important;
+          break-after: avoid !important;
+        }
+
+        .form09b-report table {
+          width: 100% !important;
+          max-width: 100% !important;
+          table-layout: fixed !important;
+          border-collapse: collapse !important;
+          margin-bottom: 5px !important;
+        }
+
+        .form09b-report th,
+        .form09b-report td {
+          border: 1px solid #000 !important;
+          padding: 4px 2px !important;
+          font-size: 8px !important;
+          color: #000 !important;
+          line-height: 1.2 !important;
+          vertical-align: middle !important;
+          text-align: center !important;
+          box-sizing: border-box !important;
+          white-space: normal !important;
+          overflow-wrap: anywhere !important;
+          word-wrap: break-word !important;
+          word-break: normal !important;
+        }
+
+        .form09b-report th {
+          font-size: 8px !important;
+          font-weight: 800 !important;
+        }
+
+        .form09b-report td {
+          font-size: 8px !important;
+          font-weight: 600 !important;
+        }
+
+        .form09b-report .quality-column {
+          width: 12% !important;
+          font-weight: 800 !important;
+          white-space: normal !important;
+          overflow-wrap: anywhere !important;
+          word-break: break-word !important;
+        }
+
+        .form09b-report .result-column {
+          font-weight: 800 !important;
+        }
+
+        .form09b-report .average-row,
+        .form09b-report .average-row td {
+          font-size: 8px !important;
+          font-weight: 800 !important;
+          color: #000 !important;
+          background-color: #f2f2f2 !important;
+          border-top: 2px solid #000 !important;
+          border-bottom: 2px solid #000 !important;
+        }
+
+        .form09b-report .form09b-shift-section {
+          page-break-inside: auto !important;
+          break-inside: auto !important;
+        }
+
+        .form09b-report,
+        .form09b-report * {
+          color: #000 !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+
+      }
+
+    </style>
+
+    <div class="form-section form09b-report">
+
+      <!-- HEADER -->
+
+      <div class="form09b-header">
+
+        <h2 class="form09b-title">
+          ${formatValue(displayFormTitle)}
+        </h2>
+
+        <div class="form09b-standard">
+          Standard:
+          ${formatValue(passFailCriteria)}
+        </div>
+
+      </div>
+
+      <!-- SHIFT-WISE REPORT -->
+
+      ${
+        Object.entries(shiftGroups)
+          .map(([shiftId, shiftRecords]) => {
+
+            // ------------------------------------------
+            // GROUP RECORDS BY QUALITY
+            // ------------------------------------------
+
+            const qualityGroups = shiftRecords.reduce((acc, item) => {
+
+              const quality = String(
+                item.formData?.quality || 'Unassigned'
+              ).trim().toUpperCase();
+
+              if (!acc[quality]) {
+                acc[quality] = [];
               }
 
-            }
+              acc[quality].push(item);
 
-            return result;
-          };
+              return acc;
 
-          // --------------------------------------------------
-          // GROUP RECORDS BY SHIFT
-          // --------------------------------------------------
+            }, {} as Record<string, typeof records>);
 
-          const shiftGroups = records.reduce((acc, item) => {
+            // ------------------------------------------
+            // SHIFT REPORT
+            // ------------------------------------------
 
-            const shiftId = item.shiftId || 'Unassigned';
+            return `
 
-            if (!acc[shiftId]) {
-              acc[shiftId] = [];
-            }
+              <div class="form09b-shift-section">
 
-            acc[shiftId].push(item);
+                <table>
 
-            return acc;
+                  <thead>
+
+                    <tr>
 
-          }, {} as Record<string, typeof records>);
+                      <th class="quality-column">
+                        Quality
+                      </th>
+
+                      <th class="observed-weight-column">
+                        Avg Obs Wt (Gm)
+                      </th>
+
+                      <th class="observed-lbs-column">
+                        Avg Obs Wt LBS/14400 YDS
+                      </th>
+
+                      <th class="mr-column">
+                        MR%
+                      </th>
+
+                      <th class="converted-column">
+                        Avg Converted LBS per 14400 Yds
+                      </th>
+
+                      <th class="cv-column">
+                        CV%
+                      </th>
+
+                      <th class="sliver-column">
+                        Std. Sliver Wt
+                      </th>
+
+                      <th class="result-column">
+                        Result
+                      </th>
+
+                    </tr>
+
+                  </thead>
+
+                  <tbody>
+
+                    ${
+                      Object.entries(qualityGroups)
+                        .map(([quality, qualityRecords]) => {
+
+                          // --------------------------------
+                          // CALCULATE QUALITY AVERAGES
+                          // --------------------------------
+
+                          const averageObservedWeight =
+                            calculateAverage(
+                              qualityRecords.map(item =>
+                                getMetricValue(item, observedWeightKey)
+                              )
+                            );
 
-          // --------------------------------------------------
-          // CLEAN FORM TITLE
-          // --------------------------------------------------
-
-          const displayFormTitle = formTitle
-            .replace(/^Selection\s*[–-]\s*/i, '')
-            .replace(/^[^-–]+?\s*[–-]\s*/, '');
-
-          // --------------------------------------------------
-          // INSPECTION CRITERIA
-          // --------------------------------------------------
-
-          const passFailCriteria =
-            `Avg Converted Lbs Per 100 Yds must be 158–162 for V/L and T BAG, 160–170 for 12/16/10 LBS, and 165–175 for CUTTING, SKG WEFT, TOW and S-TWINE; CV Percent must be ≤ 5.`;
-
-          // --------------------------------------------------
-          // DISPLAY SHIFT NAME
-          // --------------------------------------------------
-
-          const formatShiftName = (shiftId: string) => {
-
-            return String(shiftId)
-              .replace(/^Shift:\s*/i, '')
-              .replace(/\s*\([^)]*\)\s*$/, '')
-              .trim();
-
-          };
-
-          // --------------------------------------------------
-          // SAFE VALUE FORMATTING
-          // --------------------------------------------------
-
-          const formatValue = (value: any) => {
-
-            if (
-              value === null ||
-              value === undefined ||
-              value === ''
-            ) {
-              return '-';
-            }
-
-            return escapeHtml(value);
-
-          };
-
-          // --------------------------------------------------
-          // GET SUMMARY METRIC VALUE
-          // --------------------------------------------------
-
-          const getMetricValue = (item: any, key?: string) => {
-
-            if (!key) return '';
-
-            return item.summaryMetrics?.[key] ?? '';
-
-          };
-
-          // --------------------------------------------------
-          // RETURN COMPLETE REPORT
-          // --------------------------------------------------
-
-          return `
-
-            <style>
-
-              /* GENERAL REPORT */
-
-              .form09b-report {
-                width: 100%;
-                max-width: 100%;
-                box-sizing: border-box;
-                font-family: Arial, Helvetica, sans-serif;
-                color: #000;
-              }
-
-              /* HEADER */
-
-              .form09b-report .form09b-header {
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-                align-items: center;
-                width: 100%;
-                box-sizing: border-box;
-                margin: 0 0 8px;
-                padding: 5px 7px;
-                border: none;
-                border-bottom: 1px solid #000;
-              }
-
-              .form09b-report .form09b-title {
-                width: 100%;
-                min-width: 0;
-                box-sizing: border-box;
-                font-size: 12px;
-                font-weight: bold;
-                text-align: center;
-                margin: 0;
-                padding: 0;
-                overflow-wrap: anywhere;
-              }
-
-              .form09b-report .form09b-standard {
-                width: 100%;
-                min-width: 0;
-                box-sizing: border-box;
-                font-size: 9px;
-                font-weight: bold;
-                text-align: center;
-                overflow-wrap: anywhere;
-                padding-left: 8px;
-              }
-
-              /* DATE */
-
-              .form09b-report .form09b-date {
-                text-align: right;
-                font-size: 9px;
-                font-weight: bold;
-                margin: -3px 0 6px;
-              }
-
-              /* SHIFT SECTION */
-
-              .form09b-report .form09b-shift-section {
-                width: 100%;
-                margin-bottom: 10px;
-                page-break-inside: auto;
-                break-inside: auto;
-              }
-
-              .form09b-report .form09b-shift-heading {
-                font-size: 12px;
-                font-weight: bold;
-                margin: 5px 0;
-                padding: 4px 6px;
-                border-left: 3px solid #000;
-                background: #f2f2f2;
-              }
-
-              /* MAIN TABLE */
-
-              .form09b-report table {
-                width: 100%;
-                max-width: 100%;
-                border-collapse: collapse;
-                table-layout: fixed;
-                font-size: 9px;
-                margin-bottom: 5px;
-              }
-
-              .form09b-report thead {
-                display: table-header-group;
-              }
-
-              .form09b-report tr {
-                page-break-inside: avoid;
-                break-inside: avoid;
-              }
-
-              .form09b-report th,
-              .form09b-report td {
-                border: 1px solid #000;
-                padding: 5px 3px;
-                text-align: center;
-                vertical-align: middle;
-                box-sizing: border-box;
-                color: #000;
-                line-height: 1.25;
-                white-space: normal;
-                overflow-wrap: anywhere;
-                word-wrap: break-word;
-                word-break: normal;
-              }
-
-              .form09b-report th {
-                font-size: 9px;
-                font-weight: 800;
-              }
-
-              .form09b-report td {
-                font-size: 9px;
-                font-weight: 600;
-              }
-
-              /* COLUMN WIDTHS */
-
-              .form09b-report .quality-column {
-                width: 17%;
-                font-weight: bold;
-              }
-
-              .form09b-report .observed-weight-column {
-                width: 15%;
-              }
-
-              .form09b-report .mr-column {
-                width: 10%;
-              }
-
-              .form09b-report .converted-column {
-                width: 19%;
-              }
-
-              .form09b-report .cv-column {
-                width: 10%;
-              }
-
-              .form09b-report .sliver-column {
-                width: 15%;
-              }
-
-              .form09b-report .result-column {
-                width: 14%;
-                font-weight: bold;
-              }
-
-              /* AVERAGE ROW */
-
-              .form09b-report .average-row {
-                font-weight: bold;
-                background-color: #f2f2f2;
-              }
-
-              .form09b-report .average-row td {
-                font-size: 9px;
-                font-weight: 800;
-                color: #000;
-                border-top: 2px solid #000;
-                border-bottom: 2px solid #000;
-              }
-
-              /* PRINT SETTINGS */
-
-              @media print {
-
-                @page {
-                  size: A4 portrait;
-                  margin: 7mm;
-                }
-
-                .form09b-report {
-                  width: 100% !important;
-                  max-width: 100% !important;
-                  margin: 0 !important;
-                  padding: 0 !important;
-                  font-family: Arial, Helvetica, sans-serif !important;
-                }
-
-                .form09b-report .form09b-header {
-                  display: grid !important;
-                  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-                  width: 100% !important;
-                  margin-bottom: 6px !important;
-                  padding: 4px 6px !important;
-                  border: none !important;
-                  border-bottom: 1px solid #000 !important;
-                }
-
-                .form09b-report .form09b-title {
-                  font-size: 11px !important;
-                }
-
-                .form09b-report .form09b-standard {
-                  font-size: 8px !important;
-                }
-
-                .form09b-report .form09b-date {
-                  font-size: 9px !important;
-                  margin: -2px 0 5px !important;
-                }
-
-                .form09b-report .form09b-shift-heading {
-                  font-size: 11px !important;
-                  margin: 5px 0 4px !important;
-                  padding: 3px 5px !important;
-                  page-break-after: avoid !important;
-                  break-after: avoid !important;
-                }
-
-                .form09b-report table {
-                  width: 100% !important;
-                  max-width: 100% !important;
-                  table-layout: fixed !important;
-                  border-collapse: collapse !important;
-                  margin-bottom: 5px !important;
-                }
-
-                .form09b-report th,
-                .form09b-report td {
-                  border: 1px solid #000 !important;
-                  padding: 4px 2px !important;
-                  font-size: 8px !important;
-                  color: #000 !important;
-                  line-height: 1.2 !important;
-                  vertical-align: middle !important;
-                  text-align: center !important;
-                  box-sizing: border-box !important;
-                  white-space: normal !important;
-                  overflow-wrap: anywhere !important;
-                  word-wrap: break-word !important;
-                  word-break: normal !important;
-                }
-
-                .form09b-report th {
-                  font-size: 8px !important;
-                  font-weight: 800 !important;
-                }
-
-                .form09b-report td {
-                  font-size: 8px !important;
-                  font-weight: 600 !important;
-                }
-
-                .form09b-report .quality-column,
-                .form09b-report .result-column {
-                  font-weight: 800 !important;
-                }
-
-                .form09b-report .average-row,
-                .form09b-report .average-row td {
-                  font-size: 8px !important;
-                  font-weight: 800 !important;
-                  color: #000 !important;
-                  background-color: #f2f2f2 !important;
-                  border-top: 2px solid #000 !important;
-                  border-bottom: 2px solid #000 !important;
-                }
-
-                .form09b-report .form09b-shift-section {
-                  page-break-inside: auto !important;
-                  break-inside: auto !important;
-                }
-
-                .form09b-report,
-                .form09b-report * {
-                  color: #000 !important;
-                  -webkit-print-color-adjust: exact !important;
-                  print-color-adjust: exact !important;
-                }
-
-              }
-
-            </style>
-
-            <div class="form-section form09b-report">
-
-              <!-- HEADER -->
-
-              <div class="form09b-header">
-
-                <h2 class="form09b-title">
-                  ${formatValue(displayFormTitle)}
-                </h2>
-
-                <div class="form09b-standard">
-                  Standard:
-                  ${formatValue(passFailCriteria)}
-                </div>
-
-              </div>
-
-              <!-- SHIFT-WISE REPORT -->
-
-              ${
-                Object.entries(shiftGroups)
-                  .map(([shiftId, shiftRecords]) => {
-
-                    // ------------------------------------------
-                    // GROUP RECORDS BY QUALITY
-                    // ------------------------------------------
-
-                    const qualityGroups = shiftRecords.reduce((acc, item) => {
-
-                      const quality = String(
-                        item.formData?.quality || 'Unassigned'
-                      ).trim().toUpperCase();
-
-                      if (!acc[quality]) {
-                        acc[quality] = [];
-                      }
-
-                      acc[quality].push(item);
-
-                      return acc;
-
-                    }, {} as Record<string, typeof records>);
-
-                    // ------------------------------------------
-                    // SHIFT REPORT
-                    // ------------------------------------------
-
-                    return `
-
-                      <div class="form09b-shift-section">
-
-                        <table>
-
-                          <thead>
-
-                            <tr>
-
-                              <th class="quality-column">
-                                Quality
-                              </th>
-
-                              <th class="observed-weight-column">
-                                Avg Observed Wt (gm)
-                              </th>
-
-                              <th class="mr-column">
-                                MR%
-                              </th>
-
-                              <th class="converted-column">
-                                Avg Converted LBS per 14400 Yds
-                              </th>
-
-                              <th class="cv-column">
-                                CV%
-                              </th>
-
-                              <th class="sliver-column">
-                                Std. Sliver Wt
-                              </th>
-
-                              <th class="result-column">
-                                Result
-                              </th>
+                          const averageMR =
+                            calculateAverage(
+                              qualityRecords.map(item =>
+                                item.formData?.observedMR
+                              )
+                            );
+
+                          const averageConverted =
+                            calculateAverage(
+                              qualityRecords.map(item =>
+                                getMetricValue(item, convertedLbsKey)
+                              )
+                            );
+
+                          const averageCv =
+                            calculateAverage(
+                              qualityRecords.map(item =>
+                                getMetricValue(item, cvKey)
+                              )
+                            );
+
+                          const averageSliverWeight =
+                            calculateAverage(
+                              qualityRecords.map(item =>
+                                getMetricValue(item, standardSliverWeightKey)
+                              )
+                            );
+
+                          // --------------------------------
+                          // AVERAGE STANDARD TEST LENGTH
+                          // FOR THE CURRENT QUALITY
+                          // --------------------------------
+
+                          const averageStandardTestLength =
+                            calculateAverage(
+                              qualityRecords.map(item =>
+                                item.formData?.standardTestLength
+                              )
+                            );
+
+                          // --------------------------------
+                          // CALCULATE AVG OBSERVED WEIGHT
+                          // LBS / 14400 YDS
+                          // --------------------------------
+
+                          const averageObservedWeightLbs =
+                            calculateObservedWeightLbs(
+                              averageObservedWeight,
+                              averageStandardTestLength
+                            );
+
+                          // --------------------------------
+                          // AVERAGE ROW PASS / FAIL RESULT
+                          // --------------------------------
+
+                          const averageResult =
+                            getForm09BResult(
+                              quality,
+                              averageConverted,
+                              averageCv
+                            );
+
+                          // --------------------------------
+                          // SHOW ONE AVERAGE ROW
+                          // FOR EACH QUALITY
+                          // --------------------------------
+
+                          const averageRow = qualityRecords.length >= 1 ? `
+
+                            <tr class="average-row">
+
+                              <td class="quality-column">
+                                ${formatValue(quality)}
+                              </td>
+
+                              <td class="observed-weight-column">
+                                ${formatValue(averageObservedWeight)}
+                              </td>
+
+                              <td class="observed-lbs-column">
+                                ${formatValue(averageObservedWeightLbs)}
+                              </td>
+
+                              <td class="mr-column">
+                                ${formatValue(averageMR)}
+                              </td>
+
+                              <td class="converted-column">
+                                ${formatValue(averageConverted)}
+                              </td>
+
+                              <td class="cv-column">
+                                ${formatValue(averageCv)}
+                              </td>
+
+                              <td class="sliver-column">
+                                ${formatValue(averageSliverWeight)}
+                              </td>
+
+                              <td class="result-column">
+                                ${formatValue(averageResult)}
+                              </td>
 
                             </tr>
 
-                          </thead>
+                          ` : '';
 
-                          <tbody>
+                          return averageRow;
 
-                            ${
-                              Object.entries(qualityGroups)
-                                .map(([quality, qualityRecords]) => {
+                        }).join('')
+                    }
 
-                                  // --------------------------------
-                                  // CALCULATE QUALITY AVERAGES
-                                  // --------------------------------
+                  </tbody>
 
-                                  const averageObservedWeight =
-                                    calculateAverage(
-                                      qualityRecords.map(item =>
-                                        getMetricValue(item, observedWeightKey)
-                                      )
-                                    );
+                </table>
 
-                                  const averageMR =
-                                    calculateAverage(
-                                      qualityRecords.map(item =>
-                                        item.formData?.observedMR
-                                      )
-                                    );
+              </div>
 
-                                  const averageConverted =
-                                    calculateAverage(
-                                      qualityRecords.map(item =>
-                                        getMetricValue(item, convertedLbsKey)
-                                      )
-                                    );
+            `;
 
-                                  const averageCv =
-                                    calculateAverage(
-                                      qualityRecords.map(item =>
-                                        getMetricValue(item, cvKey)
-                                      )
-                                    );
+          }).join('')
+      }
 
-                                  const averageSliverWeight =
-                                    calculateAverage(
-                                      qualityRecords.map(item =>
-                                        getMetricValue(item, standardSliverWeightKey)
-                                      )
-                                    );
+    </div>
 
-                                  // --------------------------------
-                                  // AVERAGE ROW PASS / FAIL RESULT
-                                  // --------------------------------
-
-                                  const averageResult =
-                                    getForm09BResult(
-                                      quality,
-                                      averageConverted,
-                                      averageCv
-                                    );
-
-                                  // --------------------------------
-                                  // SHOW ONLY ONE AVERAGE ROW
-                                  // FOR EACH QUALITY
-                                  // --------------------------------
-
-                                  const averageRow = qualityRecords.length >= 1 ? `
-
-                                    <tr class="average-row">
-
-                                      <td class="quality-column">
-                                        ${formatValue(quality)}
-                                      </td>
-
-                                      <td class="observed-weight-column">
-                                        ${formatValue(averageObservedWeight)}
-                                      </td>
-
-                                      <td class="mr-column">
-                                        ${formatValue(averageMR)}
-                                      </td>
-
-                                      <td class="converted-column">
-                                        ${formatValue(averageConverted)}
-                                      </td>
-
-                                      <td class="cv-column">
-                                        ${formatValue(averageCv)}
-                                      </td>
-
-                                      <td class="sliver-column">
-                                        ${formatValue(averageSliverWeight)}
-                                      </td>
-
-                                      <td class="result-column">
-                                        ${formatValue(averageResult)}
-                                      </td>
-
-                                    </tr>
-
-                                  ` : '';
-
-                                  // --------------------------------
-                                  // RETURN ONLY AVERAGE ROW
-                                  // NO INDIVIDUAL INSPECTION ROWS
-                                  // --------------------------------
-
-                                  return averageRow;
-
-                                }).join('')
-                            }
-
-                          </tbody>
-
-                        </table>
-
-                      </div>
-
-                    `;
-
-                  }).join('')
-              }
-
-            </div>
-
-          `;
-        }
+  `;
+}
         // FORM-10: SHIFT-WISE REPORT
         if (formCode === 'FORM-10') {
 
@@ -17387,14 +17451,14 @@ export const ReportsPage: React.FC = () => {
         ) {
 
           // --------------------------------------------------
-          // FORM-09B: Report Date
+          // FORM-09B: REPORT DATE
           // --------------------------------------------------
 
           const firstRecord = records[0];
           const reportDate = firstRecord?.inspectionDate || '';
 
           // --------------------------------------------------
-          // Maximum Reading Count
+          // MAXIMUM READING COUNT
           // --------------------------------------------------
 
           const maxReadingCount = Math.max(
@@ -17403,12 +17467,12 @@ export const ReportsPage: React.FC = () => {
           );
 
           // --------------------------------------------------
-          // Required Summary Column Order
+          // REQUIRED SUMMARY COLUMN ORDER
           // --------------------------------------------------
 
           const summaryColumnOrder = [
             {
-              label: 'Avg Observed Weight (gm)',
+              label: 'Avg Obs Wt (Gm)',
               pattern: /avg.*observed.*weight|observed.*weight.*avg/i
             },
             {
@@ -17430,7 +17494,7 @@ export const ReportsPage: React.FC = () => {
           ];
 
           // --------------------------------------------------
-          // Get All Dynamic Summary Metric Keys
+          // GET ALL DYNAMIC SUMMARY METRIC KEYS
           // --------------------------------------------------
 
           const allSummaryMetricKeys = Array.from(
@@ -17442,7 +17506,7 @@ export const ReportsPage: React.FC = () => {
           ).filter(key => key !== 'sampleCount');
 
           // --------------------------------------------------
-          // Arrange Summary Columns
+          // ARRANGE SUMMARY COLUMNS
           // --------------------------------------------------
 
           const summaryMetricKeys = [
@@ -17462,7 +17526,23 @@ export const ReportsPage: React.FC = () => {
           ];
 
           // --------------------------------------------------
-          // Format Summary Metric Names
+          // FIND AVG OBSERVED WEIGHT KEY
+          // --------------------------------------------------
+
+          const avgObservedWeightKey = summaryMetricKeys.find(key => {
+            const normalized = key
+              .replace(/([a-z])([A-Z])/g, '$1 $2')
+              .replace(/[_-]/g, ' ')
+              .toLowerCase();
+
+            return (
+              /avg.*observed.*weight/.test(normalized) ||
+              /observed.*weight.*avg/.test(normalized)
+            );
+          });
+
+          // --------------------------------------------------
+          // FORMAT SUMMARY METRIC NAMES
           // --------------------------------------------------
 
           const formatMetricName = (key: string) => {
@@ -17475,7 +17555,9 @@ export const ReportsPage: React.FC = () => {
               .trim();
 
             const customNames: Record<string, string> = {
-              'avg observed weight lbs': 'Avg Observed Weight (gm)',
+              'avg observed weight lbs': 'Avg Obs Wt (Gm)',
+              'avg observed weight gm': 'Avg Obs Wt (Gm)',
+              'avg observed weight g': 'Avg Obs Wt (Gm)',
               'avg converted lbs per100 yds': 'Avg Conv. Lbs',
               'avg converted lbs per 100 yds': 'Avg Conv. Lbs',
               'avg converted lbs': 'Avg Conv. Lbs',
@@ -17493,7 +17575,7 @@ export const ReportsPage: React.FC = () => {
           };
 
           // --------------------------------------------------
-          // Safely Convert Values to Numbers
+          // SAFELY CONVERT VALUES TO NUMBERS
           // --------------------------------------------------
 
           const toNumber = (value: any): number => {
@@ -17512,7 +17594,7 @@ export const ReportsPage: React.FC = () => {
           };
 
           // --------------------------------------------------
-          // Calculate Average
+          // CALCULATE AVERAGE
           // --------------------------------------------------
 
           const calculateAverage = (values: any[]) => {
@@ -17530,7 +17612,44 @@ export const ReportsPage: React.FC = () => {
           };
 
           // --------------------------------------------------
-          // Find CV and Converted Lbs Summary Keys
+          // CALCULATE AVG OBSERVED WEIGHT LBS / 14400 YDS
+          //
+          // Formula:
+          // (Avg Observed Weight Gm * 14400)
+          // / (453.6 * Standard Test Length)
+          // --------------------------------------------------
+
+          const calculateAvgObservedLbs = (item: typeof records[number]) => {
+
+            if (!avgObservedWeightKey) return '';
+
+            const avgObservedWeight = toNumber(
+              item.summaryMetrics?.[avgObservedWeightKey]
+            );
+
+            const standardTestLength = toNumber(
+              item.formData?.standardTestLength
+            );
+
+            if (
+              !Number.isFinite(avgObservedWeight) ||
+              !Number.isFinite(standardTestLength) ||
+              standardTestLength <= 0
+            ) {
+              return '';
+            }
+
+            const result =
+              (avgObservedWeight * 14400) /
+              (453.6 * standardTestLength);
+
+            return Number.isFinite(result)
+              ? result.toFixed(2)
+              : '';
+          };
+
+          // --------------------------------------------------
+          // FIND CV AND CONVERTED LBS SUMMARY KEYS
           // --------------------------------------------------
 
           const cvKey = summaryMetricKeys.find(key =>
@@ -17542,7 +17661,7 @@ export const ReportsPage: React.FC = () => {
           );
 
           // --------------------------------------------------
-          // Group Records by Shift
+          // GROUP RECORDS BY SHIFT
           // --------------------------------------------------
 
           const shiftGroups = records.reduce((acc, item) => {
@@ -17560,7 +17679,7 @@ export const ReportsPage: React.FC = () => {
           }, {} as Record<string, typeof records>);
 
           // --------------------------------------------------
-          // Clean Form Title
+          // CLEAN FORM TITLE
           // --------------------------------------------------
 
           const displayFormTitle = formTitle
@@ -17568,14 +17687,14 @@ export const ReportsPage: React.FC = () => {
             .replace(/^[^-–]+?\s*[–-]\s*/, '');
 
           // --------------------------------------------------
-          // Inspection Criteria
+          // INSPECTION CRITERIA
           // --------------------------------------------------
 
           const passFailCriteria =
             `Avg Converted Lbs Per 100 Yds must be 158–162 for V/L and T BAG, 160–170 for 12/16/10 LBS, and 165–175 for CUTTING, SKG WEFT, TOW and S-TWINE; CV Percent must be ≤ 5.`;
 
           // --------------------------------------------------
-          // Return Complete Report
+          // RETURN COMPLETE REPORT
           // --------------------------------------------------
 
           return `
@@ -17709,14 +17828,15 @@ export const ReportsPage: React.FC = () => {
               }
 
               /* =========================================
-                QUALITY COLUMN - OVERLAP FIX
+                QUALITY COLUMN
+                REDUCED WIDTH + AUTOMATIC WRAPPING
               ========================================= */
 
               .form09b-table .quality-heading,
               .form09b-table .quality-cell {
-                width: 105px;
-                min-width: 105px;
-                max-width: 105px;
+                width: 75px;
+                min-width: 75px;
+                max-width: 75px;
                 box-sizing: border-box;
                 white-space: normal !important;
                 overflow-wrap: anywhere !important;
@@ -17775,13 +17895,28 @@ export const ReportsPage: React.FC = () => {
               .form09b-table .summary-heading {
                 font-size: 11px;
                 font-weight: 900;
-                white-space: nowrap;
+                white-space: normal;
               }
 
               .form09b-table .observed-weight-heading {
                 font-size: 11px;
                 font-weight: 900;
-                white-space: nowrap;
+                white-space: normal;
+              }
+
+              /* CALCULATED SUMMARY COLUMN */
+
+              .form09b-table .calculated-summary-column {
+                width: 65px;
+                min-width: 65px;
+                max-width: 65px;
+                padding: 5px 2px;
+                font-size: 9px;
+                font-weight: 800;
+                line-height: 1.2;
+                white-space: normal;
+                overflow-wrap: break-word;
+                word-break: normal;
               }
 
               /* =========================================
@@ -17910,7 +18045,7 @@ export const ReportsPage: React.FC = () => {
                 .form09b-table th,
                 .form09b-table td {
                   padding: 4px 2px !important;
-                  font-size: 11px !important;
+                  font-size: 10px !important;
                   font-weight: 800 !important;
                   color: #000 !important;
                   border: 1px solid #000 !important;
@@ -17922,7 +18057,7 @@ export const ReportsPage: React.FC = () => {
                 }
 
                 .form09b-table th {
-                  font-size: 10.5px !important;
+                  font-size: 10px !important;
                   font-weight: 900 !important;
                   background: #eeeeee !important;
                   color: #000 !important;
@@ -17933,7 +18068,7 @@ export const ReportsPage: React.FC = () => {
                 /* NUMERIC CELLS */
 
                 .form09b-table .numeric-cell {
-                  font-size: 11px !important;
+                  font-size: 10px !important;
                   font-weight: 800 !important;
                   white-space: nowrap !important;
                   overflow-wrap: normal !important;
@@ -17951,16 +18086,16 @@ export const ReportsPage: React.FC = () => {
 
                 .form09b-table .quality-heading,
                 .form09b-table .quality-cell {
-                  width: 105px !important;
-                  min-width: 105px !important;
-                  max-width: 105px !important;
-                  font-size: 10px !important;
+                  width: 75px !important;
+                  min-width: 75px !important;
+                  max-width: 75px !important;
+                  font-size: 9px !important;
                   font-weight: 900 !important;
                   white-space: normal !important;
                   overflow-wrap: anywhere !important;
                   word-break: break-word !important;
                   line-height: 1.2 !important;
-                  padding: 4px 3px !important;
+                  padding: 4px 2px !important;
                   box-sizing: border-box !important;
                 }
 
@@ -17977,7 +18112,7 @@ export const ReportsPage: React.FC = () => {
                   width: 48px !important;
                   min-width: 48px !important;
                   white-space: nowrap !important;
-                  font-size: 10.5px !important;
+                  font-size: 9px !important;
                 }
 
                 /* SUMMARY COLUMNS */
@@ -17987,7 +18122,22 @@ export const ReportsPage: React.FC = () => {
                   min-width: 50px !important;
                   max-width: 50px !important;
                   padding: 4px 2px !important;
-                  font-size: 9.5px !important;
+                  font-size: 9px !important;
+                  font-weight: 800 !important;
+                  line-height: 1.2 !important;
+                  white-space: normal !important;
+                  overflow-wrap: break-word !important;
+                  word-break: normal !important;
+                }
+
+                /* CALCULATED SUMMARY COLUMN */
+
+                .form09b-table .calculated-summary-column {
+                  width: 60px !important;
+                  min-width: 60px !important;
+                  max-width: 60px !important;
+                  padding: 4px 2px !important;
+                  font-size: 8.5px !important;
                   font-weight: 800 !important;
                   line-height: 1.2 !important;
                   white-space: normal !important;
@@ -17997,9 +18147,9 @@ export const ReportsPage: React.FC = () => {
 
                 .form09b-table .summary-heading,
                 .form09b-table .observed-weight-heading {
-                  font-size: 10.5px !important;
+                  font-size: 9.5px !important;
                   font-weight: 900 !important;
-                  white-space: nowrap !important;
+                  white-space: normal !important;
                 }
 
                 /* AVERAGE ROW */
@@ -18077,7 +18227,10 @@ export const ReportsPage: React.FC = () => {
                 Object.entries(shiftGroups)
                   .map(([shiftId, shiftRecords]) => {
 
-                    // Group Records by Quality
+                    // --------------------------------------------------
+                    // GROUP RECORDS BY QUALITY
+                    // --------------------------------------------------
+
                     const qualityGroups = shiftRecords.reduce((acc, item) => {
 
                       const quality = item.formData?.quality || 'Unassigned';
@@ -18091,6 +18244,231 @@ export const ReportsPage: React.FC = () => {
                       return acc;
 
                     }, {} as Record<string, typeof records>);
+
+                    // --------------------------------------------------
+                    // STANDARD TEST LENGTH FOR OBSERVED WEIGHT HEADING
+                    // --------------------------------------------------
+
+                    const standardTestLength =
+                      shiftRecords[0]?.formData?.standardTestLength || '-';
+
+                    // --------------------------------------------------
+                    // SUMMARY COLUMN COUNT
+                    // Includes one additional calculated column
+                    // --------------------------------------------------
+
+                    const totalSummaryColumns =
+                      summaryMetricKeys.length + 1;
+
+                    // --------------------------------------------------
+                    // SUMMARY HEADERS
+                    // Insert calculated column immediately after
+                    // Avg Obs Wt (Gm)
+                    // --------------------------------------------------
+
+                    const summaryHeaders = summaryMetricKeys.map(key => {
+
+                      const originalHeader = `
+                        <th class="summary-column">
+                          ${escapeHtml(formatMetricName(key))}
+                        </th>
+                      `;
+
+                      if (key === avgObservedWeightKey) {
+                        return originalHeader + `
+                          <th class="calculated-summary-column">
+                            Avg Obs Wt LBS/14400 YDS
+                          </th>
+                        `;
+                      }
+
+                      return originalHeader;
+
+                    }).join('');
+
+                    // If no matching average observed weight key exists,
+                    // display the calculated column at the end.
+                    const extraCalculatedHeader = !avgObservedWeightKey
+                      ? `
+                        <th class="calculated-summary-column">
+                          Avg Obs Wt LBS/14400 YDS
+                        </th>
+                      `
+                      : '';
+
+                    // --------------------------------------------------
+                    // NORMAL DATA ROWS
+                    // --------------------------------------------------
+
+                    const qualityRows = Object.entries(qualityGroups)
+                      .map(([quality, qualityRecords]) => {
+
+                        const dataRows = qualityRecords.map(item => {
+
+                          const summaryCells = summaryMetricKeys.map(key => {
+
+                            const originalCell = `
+                              <td class="summary-column numeric-cell">
+                                ${escapeHtml(item.summaryMetrics?.[key])}
+                              </td>
+                            `;
+
+                            if (key === avgObservedWeightKey) {
+
+                              const calculatedValue =
+                                calculateAvgObservedLbs(item);
+
+                              return originalCell + `
+                                <td class="calculated-summary-column numeric-cell">
+                                  ${escapeHtml(calculatedValue)}
+                                </td>
+                              `;
+                            }
+
+                            return originalCell;
+
+                          }).join('');
+
+                          const extraCalculatedCell = !avgObservedWeightKey
+                            ? `
+                              <td class="calculated-summary-column numeric-cell">
+                                ${escapeHtml(calculateAvgObservedLbs(item))}
+                              </td>
+                            `
+                            : '';
+
+                          return `
+
+                            <tr>
+
+                              <td class="machine-cell">
+                                ${escapeHtml(item.formData?.machineNo)}
+                              </td>
+
+                              <td class="quality-cell">
+                                ${escapeHtml(item.formData?.quality || quality)}
+                              </td>
+
+                              ${
+                                Array.from(
+                                  { length: maxReadingCount },
+                                  (_, index) => `
+                                    <td class="observed-weight-column numeric-cell">
+                                      ${escapeHtml(
+                                        item.readingRows?.[index]?.observedWeightLbs
+                                      )}
+                                    </td>
+                                  `
+                                ).join('')
+                              }
+
+                              <td class="numeric-cell">
+                                ${escapeHtml(item.formData?.observedMR)}
+                              </td>
+
+                              ${summaryCells}
+
+                              ${extraCalculatedCell}
+
+                              <td class="result-cell">
+                                ${escapeHtml(item.result)}
+                              </td>
+
+                            </tr>
+
+                          `;
+
+                        }).join('');
+
+                        // --------------------------------------------------
+                        // AVERAGE ROW
+                        // --------------------------------------------------
+
+                        const averageRow = qualityRecords.length > 1 ? `
+
+                          <tr class="form09b-average-row">
+
+                            <td
+                              colspan="${3 + maxReadingCount}"
+                              class="form09b-average-label"
+                            >
+                              Average
+                            </td>
+
+                            ${
+                              summaryMetricKeys.map(key => {
+
+                                let averageValue = '';
+
+                                if (
+                                  key === cvKey ||
+                                  key === convertedLbsKey ||
+                                  key === avgObservedWeightKey
+                                ) {
+
+                                  averageValue = calculateAverage(
+                                    qualityRecords.map(item =>
+                                      item.summaryMetrics?.[key]
+                                    )
+                                  );
+
+                                }
+
+                                const originalCell = `
+                                  <td class="summary-column numeric-cell">
+                                    ${escapeHtml(averageValue)}
+                                  </td>
+                                `;
+
+                                if (key === avgObservedWeightKey) {
+
+                                  const calculatedAverage = calculateAverage(
+                                    qualityRecords.map(item =>
+                                      calculateAvgObservedLbs(item)
+                                    )
+                                  );
+
+                                  return originalCell + `
+                                    <td class="calculated-summary-column numeric-cell">
+                                      ${escapeHtml(calculatedAverage)}
+                                    </td>
+                                  `;
+                                }
+
+                                return originalCell;
+
+                              }).join('')
+                            }
+
+                            ${
+                              !avgObservedWeightKey
+                                ? `
+                                  <td class="calculated-summary-column numeric-cell">
+                                    ${escapeHtml(
+                                      calculateAverage(
+                                        qualityRecords.map(item =>
+                                          calculateAvgObservedLbs(item)
+                                        )
+                                      )
+                                    )}
+                                  </td>
+                                `
+                                : ''
+                            }
+
+                            <td></td>
+
+                          </tr>
+
+                        ` : '';
+
+                        return dataRows + averageRow;
+
+                      }).join('');
+
+                    // --------------------------------------------------
+                    // RETURN SHIFT SECTION
+                    // --------------------------------------------------
 
                     return `
 
@@ -18106,7 +18484,9 @@ export const ReportsPage: React.FC = () => {
 
                             <tr>
 
-                              <th rowspan="2">Machine No</th>
+                              <th rowspan="2">
+                                Machine No
+                              </th>
 
                               <th rowspan="2" class="quality-heading">
                                 Quality
@@ -18118,17 +18498,19 @@ export const ReportsPage: React.FC = () => {
                                     colspan="${maxReadingCount}"
                                     class="observed-weight-heading"
                                   >
-                                    Observed Wt (gm/5y)
+                                    Obs Wt (Gm/${escapeHtml(standardTestLength)})
                                   </th>
                                 ` : ''
                               }
 
-                              <th rowspan="2">MR %</th>
+                              <th rowspan="2">
+                                MR %
+                              </th>
 
                               ${
-                                summaryMetricKeys.length > 0 ? `
+                                totalSummaryColumns > 0 ? `
                                   <th
-                                    colspan="${summaryMetricKeys.length}"
+                                    colspan="${totalSummaryColumns}"
                                     class="summary-heading"
                                   >
                                     Summary
@@ -18136,7 +18518,9 @@ export const ReportsPage: React.FC = () => {
                                 ` : ''
                               }
 
-                              <th rowspan="2">Result</th>
+                              <th rowspan="2">
+                                Result
+                              </th>
 
                             </tr>
 
@@ -18153,13 +18537,9 @@ export const ReportsPage: React.FC = () => {
                                 ).join('')
                               }
 
-                              ${
-                                summaryMetricKeys.map(key => `
-                                  <th class="summary-column">
-                                    ${escapeHtml(formatMetricName(key))}
-                                  </th>
-                                `).join('')
-                              }
+                              ${summaryHeaders}
+
+                              ${extraCalculatedHeader}
 
                             </tr>
 
@@ -18167,105 +18547,7 @@ export const ReportsPage: React.FC = () => {
 
                           <tbody>
 
-                            ${
-                              Object.entries(qualityGroups)
-                                .map(([quality, qualityRecords]) => {
-
-                                  // Normal Data Rows
-                                  const dataRows = qualityRecords.map(item => `
-
-                                    <tr>
-
-                                      <td class="machine-cell">
-                                        ${escapeHtml(item.formData?.machineNo)}
-                                      </td>
-
-                                      <td class="quality-cell">
-                                        ${escapeHtml(item.formData?.quality || quality)}
-                                      </td>
-
-                                      ${
-                                        Array.from(
-                                          { length: maxReadingCount },
-                                          (_, index) => `
-                                            <td class="observed-weight-column numeric-cell">
-                                              ${escapeHtml(
-                                                item.readingRows?.[index]?.observedWeightLbs
-                                              )}
-                                            </td>
-                                          `
-                                        ).join('')
-                                      }
-
-                                      <td class="numeric-cell">
-                                        ${escapeHtml(item.formData?.observedMR)}
-                                      </td>
-
-                                      ${
-                                        summaryMetricKeys.map(key => `
-                                          <td class="summary-column numeric-cell">
-                                            ${escapeHtml(item.summaryMetrics?.[key])}
-                                          </td>
-                                        `).join('')
-                                      }
-
-                                      <td class="result-cell">
-                                        ${escapeHtml(item.result)}
-                                      </td>
-
-                                    </tr>
-
-                                  `).join('');
-
-                                  // Average Row
-                                  const averageRow = qualityRecords.length > 1 ? `
-
-                                    <tr class="form09b-average-row">
-
-                                      <td
-                                        colspan="${3 + maxReadingCount}"
-                                        class="form09b-average-label"
-                                      >
-                                        Average
-                                      </td>
-
-                                      ${
-                                        summaryMetricKeys.map(key => {
-
-                                          let averageValue = '';
-
-                                          if (
-                                            key === cvKey ||
-                                            key === convertedLbsKey
-                                          ) {
-
-                                            averageValue = calculateAverage(
-                                              qualityRecords.map(item =>
-                                                item.summaryMetrics?.[key]
-                                              )
-                                            );
-
-                                          }
-
-                                          return `
-                                            <td class="summary-column numeric-cell">
-                                              ${escapeHtml(averageValue)}
-                                            </td>
-                                          `;
-
-                                        }).join('')
-                                      }
-
-                                      <td></td>
-
-                                    </tr>
-
-                                  ` : '';
-
-                                  return dataRows + averageRow;
-
-                                }).join('')
-                            }
+                            ${qualityRows}
 
                           </tbody>
 
