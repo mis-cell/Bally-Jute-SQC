@@ -157,6 +157,7 @@ export const ReportsPage: React.FC = () => {
       'FORM-15',
       'FORM-17',
       'FORM-18',
+      'FORM-20',
       'FORM-24',
       'FORM-25'
     ];
@@ -8951,45 +8952,32 @@ export const ReportsPage: React.FC = () => {
           const firstRecord = records[0];
           const reportDate = firstRecord?.inspectionDate || '';
 
-          // --------------------------------------------------
+          // ==========================================
           // FORM-20
-          // Cutting - Cutting Length Checking at Cutting Machine
-          // A4 Portrait Print Layout
-          // Group records by Shift
-          // --------------------------------------------------
+          // CUTTING LENGTH CHECKING AT CUTTING MACHINE
+          // A4 PORTRAIT REPORT
+          // ==========================================
 
-          // --------------------------------------------------
-          // GROUP RECORDS BY SHIFT
-          // --------------------------------------------------
+          // NORMALIZE KEYS
+          const normalizeKey = (key: string) =>
+            String(key)
+              .replace(/[^a-zA-Z0-9]/g, '')
+              .toLowerCase();
 
-          const shiftGroups = records.reduce((acc, item) => {
-            const shiftId = item.shiftId || 'Unassigned';
-
-            if (!acc[shiftId]) {
-              acc[shiftId] = [];
+          // SAFE VALUE FORMAT
+          const formatValue = (value: any) => {
+            if (
+              value === null ||
+              value === undefined ||
+              value === ''
+            ) {
+              return '-';
             }
 
-            acc[shiftId].push(item);
+            return escapeHtml(value);
+          };
 
-            return acc;
-          }, {} as Record<string, typeof records>);
-
-          // --------------------------------------------------
-          // READING TABLE SUB-COLUMNS
-          // --------------------------------------------------
-
-          const cutLengthSubColumns = [
-            { key: 'cutLength1', label: '1' },
-            { key: 'cutLength2', label: '2' },
-            { key: 'cutLength3', label: '3' },
-            { key: 'cutLength4', label: '4' },
-            { key: 'cutLength5', label: '5' },
-          ];
-
-          // --------------------------------------------------
           // CLEAN QUALITY TEXT
-          // --------------------------------------------------
-
           const cleanQualityText = (value: any) => {
             if (
               value === null ||
@@ -9017,661 +9005,537 @@ export const ReportsPage: React.FC = () => {
             return escapeHtml(uniqueQualityLines.join(' '));
           };
 
-          // --------------------------------------------------
-          // SAFE VALUE FORMAT
-          // --------------------------------------------------
-
-          const formatValue = (value: any) => {
+          // GET VALUE BY POSSIBLE FIELD NAMES
+          const getFieldValue = (
+            source: any,
+            possibleKeys: string[]
+          ) => {
             if (
-              value === null ||
-              value === undefined ||
-              value === ''
+              !source ||
+              typeof source !== 'object'
             ) {
-              return '-';
+              return '';
             }
 
-            return escapeHtml(value);
+            const actualKey = Object.keys(source).find(key =>
+              possibleKeys.some(
+                possibleKey =>
+                  normalizeKey(key) === normalizeKey(possibleKey)
+              )
+            );
+
+            return actualKey
+              ? source[actualKey] ?? ''
+              : '';
           };
 
-          // --------------------------------------------------
           // GET STANDARD PLACE
-          // Place column displays only Standard Place
-          // --------------------------------------------------
-
           const getStandardPlace = (formData: any) => {
-            if (
-              !formData ||
-              typeof formData !== 'object'
-            ) {
-              return '-';
-            }
-
-            const placeValue =
-              formData.place ??
-              formData.Place ??
-              formData.standardPlace ??
-              formData.standard_place ??
-              formData['Standard Place'] ??
-              formData['Place'];
-
-            if (
-              placeValue === null ||
-              placeValue === undefined ||
-              placeValue === ''
-            ) {
-              return '-';
-            }
-
-            return formatValue(placeValue);
+            return getFieldValue(formData, [
+              'place',
+              'standardPlace',
+              'standard_place'
+            ]);
           };
 
-          // --------------------------------------------------
-          // FORM DATA DISPLAY
-          // --------------------------------------------------
-
-          const renderFormData = (value: any) => {
-            if (
-              value === null ||
-              value === undefined ||
-              value === ''
-            ) {
-              return '-';
-            }
-
-            if (typeof value === 'object') {
-              try {
-                return escapeHtml(
-                  JSON.stringify(value, null, 2)
-                )
-                  .replace(/\n/g, '<br>')
-                  .replace(/  /g, '&nbsp;&nbsp;');
-              } catch {
-                return escapeHtml(String(value));
-              }
-            }
-
-            return escapeHtml(value);
+          // GET MACHINE NUMBER
+          const getMachineNo = (item: any) => {
+            return (
+              getFieldValue(item.formData, [
+                'machineNo',
+                'machineNumber',
+                'machine'
+              ]) ||
+              getFieldValue(item, [
+                'machineNo',
+                'machineNumber'
+              ])
+            );
           };
 
-          // --------------------------------------------------
-          // STANDARD VALUE LABEL FORMAT
-          // --------------------------------------------------
+          // GET STANDARD CUTTING LENGTH
+          const getStandardCuttingLength = (item: any) => {
+            const summary = item.summaryMetrics || {};
+            const formData = item.formData || {};
 
-          const formatStandardLabel = (key: string) => {
-            const labels: Record<string, string> = {
-              place: 'Place',
-              toleranceCm: 'Tolerance (cm)',
-              standardCutLength: 'Standard Cutting Length',
-              specifiedBagLengthCm: 'Specified Bag Length (cm)',
-            };
-
-            if (labels[key]) {
-              return labels[key];
-            }
-
-            return key
-              .replace(/([A-Z])/g, ' $1')
-              .replace(/[\_-]/g, ' ')
-              .replace(/\s+/g, ' ')
-              .trim()
-              .replace(/^./, char => char.toUpperCase());
+            return (
+              getFieldValue(summary, [
+                'standardCuttingLengthInch',
+                'standardCuttingLength',
+                'standardCutLength',
+                'standardCutLengthInch'
+              ]) ||
+              getFieldValue(formData, [
+                'standardCuttingLengthInch',
+                'standardCuttingLength',
+                'standardCutLength',
+                'standardCutLengthInch'
+              ])
+            );
           };
 
-          // --------------------------------------------------
-          // STANDARD VALUE CARDS
-          // --------------------------------------------------
+          // GET SPECIFIED BAG LENGTH
+          const getSpecifiedBagLength = (item: any) => {
+            const summary = item.summaryMetrics || {};
+            const formData = item.formData || {};
 
-          const renderStandardValueCards = (formData: any) => {
-            if (
-              formData === null ||
-              formData === undefined ||
-              formData === ''
-            ) {
-              return `
-                <div class="standard-card">
-                  <div class="standard-card-value">-</div>
-                </div>
-              `;
-            }
-
-            if (
-              typeof formData === 'object' &&
-              !Array.isArray(formData)
-            ) {
-              const entries = Object.entries(formData);
-
-              if (entries.length === 0) {
-                return `
-                  <div class="standard-card">
-                    <div class="standard-card-value">-</div>
-                  </div>
-                `;
-              }
-
-              return entries
-                .map(([key, value]) => `
-                  <div class="standard-card">
-
-                    <div class="standard-card-label">
-                      ${formatValue(formatStandardLabel(key))}
-                    </div>
-
-                    <div class="standard-card-value">
-                      ${renderFormData(value)}
-                    </div>
-
-                  </div>
-                `)
-                .join('');
-            }
-
-            if (Array.isArray(formData)) {
-              if (formData.length === 0) {
-                return `
-                  <div class="standard-card">
-                    <div class="standard-card-value">-</div>
-                  </div>
-                `;
-              }
-
-              return formData
-                .map((value: any, index: number) => `
-                  <div class="standard-card">
-
-                    <div class="standard-card-label">
-                      ${index + 1}
-                    </div>
-
-                    <div class="standard-card-value">
-                      ${renderFormData(value)}
-                    </div>
-
-                  </div>
-                `)
-                .join('');
-            }
-
-            return `
-              <div class="standard-card">
-                <div class="standard-card-value">
-                  ${renderFormData(formData)}
-                </div>
-              </div>
-            `;
+            return (
+              getFieldValue(summary, [
+                'specifiedBagLengthCm',
+                'specifiedBagLength',
+                'bagLengthCm'
+              ]) ||
+              getFieldValue(formData, [
+                'specifiedBagLengthCm',
+                'specifiedBagLength',
+                'bagLengthCm'
+              ])
+            );
           };
 
-          // --------------------------------------------------
-          // FORM-20 SUMMARY METRICS
-          // --------------------------------------------------
-
-          const getSummaryMetrics = (item: any) => {
+          // GET AVERAGE OBSERVED LENGTH
+          const getAverageObservedLength = (item: any) => {
             const summary = item.summaryMetrics || {};
 
-            return [
-              {
-                label: 'Specified Bag Length (cm)',
-                value: summary.specifiedBagLengthCm,
-              },
-              {
-                label: 'Observed Cut Length Range',
-                value: summary.observedCutLengthRange,
-              },
-              {
-                label: 'Average Observed Length',
-                value: summary.averageObservedLengthInch,
-              },
-              {
-                label: 'Standard Cutting Length',
-                value: summary.standardCuttingLengthInch,
-              },
-            ];
+            return getFieldValue(summary, [
+              'averageObservedLengthInch',
+              'averageObservedLength',
+              'avgObservedLength',
+              'averageCutLength'
+            ]);
           };
 
-          // --------------------------------------------------
-          // FORM TITLE
-          // --------------------------------------------------
+          // GET OBSERVED CUT LENGTH RANGE
+          const getObservedCutLengthRange = (item: any) => {
+            const summary = item.summaryMetrics || {};
 
-          const displayFormTitle = formTitle
-            .replace(/^Beaming\s*[–-]\s*/i, '')
+            const summaryValue = getFieldValue(summary, [
+              'observedCutLengthRange',
+              'cutLengthRange',
+              'observedLengthRange'
+            ]);
+
+            if (
+              summaryValue !== null &&
+              summaryValue !== undefined &&
+              summaryValue !== ''
+            ) {
+              return summaryValue;
+            }
+
+            // FALLBACK: CALCULATE RANGE FROM READING ROWS
+            const readingRows = item.readingRows || [];
+
+            const values = readingRows
+              .map((row: any) =>
+                getFieldValue(row, [
+                  'observedCutLengthCm',
+                  'observedCutLength',
+                  'cutLength',
+                  'cutLengthCm'
+                ])
+              )
+              .map((value: any) => Number(value))
+              .filter((value: number) => Number.isFinite(value));
+
+            if (values.length === 0) {
+              return '';
+            }
+
+            const minimum = Math.min(...values);
+            const maximum = Math.max(...values);
+
+            return minimum === maximum
+              ? String(minimum)
+              : `${minimum} - ${maximum}`;
+          };
+
+          // GROUP RECORDS BY SHIFT
+          const shiftGroups = records.reduce((acc, item) => {
+            const shiftId = item.shiftId || 'Unassigned';
+
+            if (!acc[shiftId]) {
+              acc[shiftId] = [];
+            }
+
+            acc[shiftId].push(item);
+
+            return acc;
+          }, {} as Record<string, typeof records>);
+
+          // FORM TITLE
+          const displayFormTitle = String(formTitle || '')
+            .replace(/^Cutting\s*[–—-]\s*/i, '')
             .trim();
 
-          // --------------------------------------------------
+          // FORMAT SHIFT NAME
+          const formatShiftName = (shiftId: string) => {
+            return String(shiftId)
+              .replace(/^Shift:\s*/i, '')
+              .replace(/\s*\([^)]*\)\s*$/, '')
+              .trim();
+          };
+
+          // ==========================================
           // REPORT HTML
-          // --------------------------------------------------
+          // ==========================================
 
           return `
+
             <style>
+
+              /* ==========================================
+                FORM-20 REPORT
+                RESPONSIVE A4 PORTRAIT
+              ========================================== */
 
               .form20-report {
                 width: 100%;
+                max-width: 100%;
                 box-sizing: border-box;
+                margin: 0;
+                padding: 0;
                 font-family: Arial, Helvetica, sans-serif;
                 color: #000;
               }
 
-              .form20-report h2 {
-                text-align: center;
-                font-size: 15px;
-                font-weight: bold;
-                margin: 0 0 5px;
-              }
-
-              /* FORM TITLE HEADER - BOTTOM BORDER ONLY */
+              /* HEADER */
 
               .form20-report .form20-header {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                align-items: center;
+                gap: 0;
+                width: 100%;
+                box-sizing: border-box;
+                margin: 0 0 8px;
+                padding: 5px 7px;
                 border: none;
                 border-bottom: 1px solid #000;
               }
 
-              .form20-report .form20-date {
+              .form20-report .form20-title {
+                width: 100%;
+                min-width: 0;
+                box-sizing: border-box;
+                font-size: 12px;
+                font-weight: 900;
                 text-align: center;
-                font-size: 11px;
-                font-weight: bold;
-                margin: 0 0 8px;
+                margin: 0;
+                padding: 0;
+                color: #000;
+                overflow-wrap: anywhere;
               }
+
+              .form20-report .form20-standard {
+                width: 100%;
+                min-width: 0;
+                box-sizing: border-box;
+                font-size: 9px;
+                font-weight: bold;
+                text-align: center;
+                white-space: normal;
+                overflow-wrap: anywhere;
+                margin: 0;
+                padding: 0 0 0 8px;
+                color: #000;
+              }
+
+              /* DATE */
+
+              .form20-report .form20-date {
+                text-align: right;
+                font-size: 9px;
+                font-weight: bold;
+                margin: -3px 0 6px;
+                color: #000;
+              }
+
+              /* CRITERIA */
+
+              .form20-report .form20-criteria {
+                text-align: center;
+                font-size: 10px;
+                font-weight: 800;
+                line-height: 1.4;
+                margin: 5px 0 9px;
+                color: #000;
+              }
+
+              /* SHIFT SECTION */
 
               .form20-report .shift-section {
                 width: 100%;
                 margin-bottom: 10px;
+                box-sizing: border-box;
+                page-break-inside: auto;
+                break-inside: auto;
               }
+
+              /* SHIFT HEADING */
 
               .form20-report .shift-heading {
                 font-size: 12px;
-                font-weight: bold;
-                margin: 7px 0 5px;
+                font-weight: 900;
+                margin: 5px 0;
+                padding: 4px 6px;
+                border-left: 3px solid #000;
+                background: #f2f2f2;
+                color: #000;
               }
 
-              .form20-report .inspection-section {
+              /* MAIN TABLE */
+
+              .form20-report .report-table {
                 width: 100%;
-                border: 1px solid #000;
-                padding: 5px;
-                margin-bottom: 10px;
-                box-sizing: border-box;
-                page-break-inside: avoid;
-                break-inside: avoid;
-              }
-
-              .form20-report .quality-row {
-                width: 100%;
-                border: 1px solid #000;
-                padding: 6px 8px;
-                margin-bottom: 5px;
-                box-sizing: border-box;
-                text-align: left;
-              }
-
-              .form20-report .quality-label {
-                font-size: 11px;
-                font-weight: bold;
-                margin-bottom: 3px;
-              }
-
-              .form20-report .quality-value {
-                font-size: 14px;
-                font-weight: bold;
-                line-height: 1.35;
-                overflow-wrap: anywhere;
-                word-break: break-word;
-                white-space: normal;
-              }
-
-              .form20-report .standard-label {
-                font-size: 11px;
-                font-weight: bold;
-                margin-top: 6px;
-                margin-bottom: 4px;
-              }
-
-              .form20-report .standard-value {
-                display: grid;
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-                gap: 4px;
-                width: 100%;
-                box-sizing: border-box;
-              }
-
-              .form20-report .standard-card {
-                border: 1px solid #000;
-                padding: 5px 4px;
-                min-width: 0;
-                box-sizing: border-box;
-                text-align: center;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                overflow: hidden;
-                page-break-inside: avoid;
-                break-inside: avoid;
-              }
-
-              .form20-report .standard-card-label {
-                font-size: 9px;
-                font-weight: bold;
-                line-height: 1.2;
-                margin-bottom: 3px;
-                overflow-wrap: anywhere;
-                word-break: break-word;
-              }
-
-              .form20-report .standard-card-value {
-                font-size: 11px;
-                font-weight: normal;
-                line-height: 1.3;
-                white-space: normal;
-                overflow-wrap: anywhere;
-                word-break: break-word;
-              }
-
-              /* ----------------------------------------------
-                READING TABLE
-              ---------------------------------------------- */
-
-              .form20-report .reading-heading {
-                font-size: 12px;
-                font-weight: bold;
-                margin: 6px 0 4px;
-              }
-
-              .form20-report .reading-table {
-                width: 100%;
-                border-collapse: collapse;
+                max-width: 100%;
                 table-layout: fixed;
-                font-size: 11px;
+                border-collapse: collapse;
+                border-spacing: 0;
+                font-size: 10px;
+                box-sizing: border-box;
+                page-break-inside: auto;
+                break-inside: auto;
               }
 
-              .form20-report .reading-table th,
-              .form20-report .reading-table td {
+              .form20-report .report-table thead {
+                display: table-header-group;
+              }
+
+              .form20-report .report-table tbody {
+                display: table-row-group;
+              }
+
+              .form20-report .report-table tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+              }
+
+              .form20-report .report-table th,
+              .form20-report .report-table td {
                 border: 1px solid #000;
-                padding: 6px 4px;
+                padding: 5px 3px;
                 text-align: center;
                 vertical-align: middle;
-                box-sizing: border-box;
                 white-space: normal;
                 overflow-wrap: anywhere;
                 word-break: normal;
-                line-height: 1.35;
-              }
-
-              .form20-report .reading-table th {
-                font-size: 12px;
-                font-weight: 900;
-                line-height: 1.3;
-              }
-
-              .form20-report .reading-table td {
-                font-size: 11px;
-                font-weight: 600;
-                line-height: 1.3;
-              }
-
-              /* Place column */
-              .form20-report .reading-table th:first-child,
-              .form20-report .reading-table td:first-child {
-                width: 20%;
-              }
-
-              /* Five observed cut-length columns */
-              .form20-report .reading-table th:not(:first-child),
-              .form20-report .reading-table td:not(:first-child) {
-                width: 16%;
-              }
-
-              .form20-report .summary-heading {
-                font-size: 11px;
-                font-weight: bold;
-                margin: 7px 0 4px;
-                border-bottom: 1px solid #000;
-                padding-bottom: 3px;
-              }
-
-              .form20-report .summary-grid {
-                display: grid;
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-                gap: 4px;
-                width: 100%;
-                margin-bottom: 6px;
-              }
-
-              .form20-report .summary-card {
-                border: 1px solid #000;
-                padding: 5px 3px;
-                min-height: 32px;
+                line-height: 1.25;
                 box-sizing: border-box;
-                text-align: center;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                overflow: hidden;
-                page-break-inside: avoid;
-                break-inside: avoid;
+                color: #000;
               }
 
-              .form20-report .summary-label {
+              /* TABLE HEADER */
+
+              .form20-report .report-table th {
+                font-size: 10px;
+                font-weight: 900;
+                background: #fff;
+              }
+
+              /* TABLE DATA */
+
+              .form20-report .report-table td {
                 font-size: 9px;
-                font-weight: bold;
-                line-height: 1.2;
-                margin-bottom: 3px;
-                overflow-wrap: anywhere;
-                word-break: break-word;
+                font-weight: 600;
               }
 
-              .form20-report .summary-value {
-                font-size: 11px;
-                font-weight: bold;
-                line-height: 1.2;
-                overflow-wrap: anywhere;
-                word-break: break-word;
+              /* QUALITY COLUMN */
+
+              .form20-report .quality-column {
+                font-weight: 900 !important;
               }
 
-              .form20-report .remarks-section {
-                margin-top: 5px;
-                font-size: 9px;
-                line-height: 1.35;
-                overflow-wrap: anywhere;
+              /* RESULT COLUMN */
+
+              .form20-report .result-column {
+                font-weight: 900 !important;
               }
 
-              .form20-report .remarks-label {
-                font-weight: bold;
+              /* COLUMN WIDTHS - 8 COLUMNS */
+
+              .form20-report .report-table th:nth-child(1),
+              .form20-report .report-table td:nth-child(1) {
+                width: 13%;
               }
 
-              /* ----------------------------------------------
-                PRINT: A4 PORTRAIT
-              ---------------------------------------------- */
+              .form20-report .report-table th:nth-child(2),
+              .form20-report .report-table td:nth-child(2) {
+                width: 8%;
+              }
+
+              .form20-report .report-table th:nth-child(3),
+              .form20-report .report-table td:nth-child(3) {
+                width: 9%;
+              }
+
+              .form20-report .report-table th:nth-child(4),
+              .form20-report .report-table td:nth-child(4) {
+                width: 13%;
+              }
+
+              .form20-report .report-table th:nth-child(5),
+              .form20-report .report-table td:nth-child(5) {
+                width: 14%;
+              }
+
+              .form20-report .report-table th:nth-child(6),
+              .form20-report .report-table td:nth-child(6) {
+                width: 14%;
+              }
+
+              .form20-report .report-table th:nth-child(7),
+              .form20-report .report-table td:nth-child(7) {
+                width: 19%;
+              }
+
+              .form20-report .report-table th:nth-child(8),
+              .form20-report .report-table td:nth-child(8) {
+                width: 10%;
+              }
+
+              /* ==========================================
+                PRINT SETTINGS - A4 PORTRAIT
+              ========================================== */
 
               @media print {
 
                 @page {
                   size: A4 portrait;
-                  margin: 8mm;
+                  margin: 7mm;
+                }
+
+                html,
+                body {
+                  width: 210mm !important;
+                  margin: 0 !important;
+                  padding: 0 !important;
                 }
 
                 .form20-report {
                   width: 100% !important;
+                  max-width: 100% !important;
                   margin: 0 !important;
                   padding: 0 !important;
                   color: #000 !important;
                   font-family: Arial, Helvetica, sans-serif !important;
                 }
 
-                .form20-report h2 {
-                  font-size: 15px !important;
-                  margin: 0 0 5px !important;
-                }
-
-                /* FORM TITLE HEADER - BOTTOM BORDER ONLY */
-
                 .form20-report .form20-header {
+                  display: grid !important;
+                  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+                  gap: 0 !important;
+                  width: 100% !important;
+                  margin-bottom: 6px !important;
+                  padding: 4px 6px !important;
                   border: none !important;
                   border-bottom: 1px solid #000 !important;
                 }
 
-                .form20-report .form20-date {
+                .form20-report .form20-title {
                   font-size: 11px !important;
-                  margin: 0 0 6px !important;
+                  text-align: center !important;
+                  margin: 0 !important;
+                  padding: 0 !important;
+                  overflow-wrap: anywhere !important;
+                }
+
+                .form20-report .form20-standard {
+                  font-size: 8px !important;
+                  text-align: center !important;
+                  white-space: normal !important;
+                  overflow-wrap: anywhere !important;
+                  padding-left: 8px !important;
+                  margin: 0 !important;
+                }
+
+                .form20-report .form20-date {
+                  text-align: right !important;
+                  font-size: 9px !important;
+                  font-weight: bold !important;
+                  margin: -2px 0 5px !important;
+                }
+
+                .form20-report .form20-criteria {
+                  font-size: 9px !important;
+                  margin: 4px 0 7px !important;
+                }
+
+                .form20-report .shift-section {
+                  width: 100% !important;
+                  margin-bottom: 8px !important;
+                  page-break-inside: auto !important;
+                  break-inside: auto !important;
                 }
 
                 .form20-report .shift-heading {
-                  font-size: 12px !important;
-                  margin: 5px 0 4px !important;
-                }
-
-                .form20-report .inspection-section {
-                  border: 1px solid #000 !important;
-                  padding: 4px !important;
-                  margin-bottom: 8px !important;
-                  page-break-inside: avoid !important;
-                  break-inside: avoid !important;
-                }
-
-                .form20-report .quality-row {
-                  width: 100% !important;
-                  border: 1px solid #000 !important;
-                  padding: 5px 6px !important;
-                  margin-bottom: 4px !important;
-                }
-
-                .form20-report .quality-label {
                   font-size: 11px !important;
-                  margin-bottom: 2px !important;
-                }
-
-                .form20-report .quality-value {
-                  font-size: 13px !important;
-                  font-weight: bold !important;
-                  line-height: 1.35 !important;
-                  white-space: normal !important;
-                  overflow-wrap: anywhere !important;
-                  word-break: break-word !important;
-                }
-
-                .form20-report .standard-label {
-                  font-size: 11px !important;
-                  margin-top: 5px !important;
-                  margin-bottom: 3px !important;
-                }
-
-                .form20-report .standard-value {
-                  display: grid !important;
-                  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-                  gap: 2px !important;
-                  width: 100% !important;
-                }
-
-                .form20-report .standard-card {
-                  border: 1px solid #000 !important;
-                  padding: 4px 2px !important;
-                  min-width: 0 !important;
-                  page-break-inside: avoid !important;
-                  break-inside: avoid !important;
-                }
-
-                .form20-report .standard-card-label {
-                  font-size: 9px !important;
-                  font-weight: bold !important;
-                  line-height: 1.2 !important;
-                  margin-bottom: 2px !important;
-                  overflow-wrap: anywhere !important;
-                  word-break: break-word !important;
-                }
-
-                .form20-report .standard-card-value {
-                  font-size: 10px !important;
-                  font-weight: normal !important;
-                  line-height: 1.3 !important;
-                  white-space: normal !important;
-                  overflow-wrap: anywhere !important;
-                  word-break: break-word !important;
-                }
-
-                /* Reading table - larger print text */
-
-                .form20-report .reading-heading {
-                  font-size: 12px !important;
+                  font-weight: 900 !important;
                   margin: 5px 0 4px !important;
+                  padding: 3px 5px !important;
+                  page-break-after: avoid !important;
+                  break-after: avoid !important;
                 }
 
-                .form20-report .reading-table {
+                .form20-report .report-table {
                   width: 100% !important;
+                  max-width: 100% !important;
                   table-layout: fixed !important;
                   border-collapse: collapse !important;
-                  font-size: 11px !important;
+                  border-spacing: 0 !important;
+                  font-size: 9px !important;
+                  page-break-inside: auto !important;
+                  break-inside: auto !important;
                 }
 
-                .form20-report .reading-table th,
-                .form20-report .reading-table td {
+                .form20-report .report-table thead {
+                  display: table-header-group !important;
+                }
+
+                .form20-report .report-table tbody {
+                  display: table-row-group !important;
+                }
+
+                .form20-report .report-table tr {
+                  page-break-inside: avoid !important;
+                  break-inside: avoid !important;
+                }
+
+                .form20-report .report-table th,
+                .form20-report .report-table td {
                   border: 1px solid #000 !important;
-                  padding: 6px 4px !important;
-                  font-size: 11px !important;
-                  line-height: 1.35 !important;
+                  padding: 5px 2px !important;
                   text-align: center !important;
                   vertical-align: middle !important;
                   white-space: normal !important;
                   overflow-wrap: anywhere !important;
                   word-break: normal !important;
-                  box-sizing: border-box !important;
-                }
-
-                .form20-report .reading-table th {
-                  font-size: 12px !important;
-                  font-weight: 900 !important;
-                  color: #000 !important;
-                  line-height: 1.3 !important;
-                }
-
-                .form20-report .reading-table td {
-                  font-size: 11px !important;
-                  font-weight: 600 !important;
-                  color: #000 !important;
-                  line-height: 1.3 !important;
-                }
-
-                .form20-report .reading-table th:first-child,
-                .form20-report .reading-table td:first-child {
-                  width: 20% !important;
-                }
-
-                .form20-report .reading-table th:not(:first-child),
-                .form20-report .reading-table td:not(:first-child) {
-                  width: 16% !important;
-                }
-
-                .form20-report .summary-heading {
-                  font-size: 11px !important;
-                  margin: 5px 0 3px !important;
-                  padding-bottom: 2px !important;
-                }
-
-                .form20-report .summary-grid {
-                  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-                  gap: 2px !important;
-                  margin-bottom: 5px !important;
-                }
-
-                .form20-report .summary-card {
-                  min-height: 30px !important;
-                  padding: 4px 2px !important;
-                  border: 1px solid #000 !important;
-                }
-
-                .form20-report .summary-label {
-                  font-size: 9px !important;
                   line-height: 1.2 !important;
-                  margin-bottom: 2px !important;
-                  overflow-wrap: anywhere !important;
-                  word-break: break-word !important;
+                  box-sizing: border-box !important;
+                  color: #000 !important;
                 }
 
-                .form20-report .summary-value {
-                  font-size: 10px !important;
-                  line-height: 1.3 !important;
-                  overflow-wrap: anywhere !important;
-                  word-break: break-word !important;
-                }
-
-                .form20-report .remarks-section {
+                .form20-report .report-table th {
                   font-size: 9px !important;
-                  margin-top: 4px !important;
-                  line-height: 1.35 !important;
+                  font-weight: 900 !important;
+                  background: #fff !important;
+                }
+
+                .form20-report .report-table td {
+                  font-size: 9px !important;
+                  font-weight: 600 !important;
+                }
+
+                .form20-report .quality-column,
+                .form20-report .result-column {
+                  font-weight: 900 !important;
+                }
+
+                .form20-report,
+                .form20-report * {
+                  color: #000 !important;
+                  -webkit-print-color-adjust: exact !important;
+                  print-color-adjust: exact !important;
                 }
 
               }
@@ -9680,24 +9544,21 @@ export const ReportsPage: React.FC = () => {
 
             <div class="form-section form20-report">
 
-              <!-- FORM TITLE -->
+              <!-- HEADER -->
 
-              <h2 class="form20-header">
-                ${formatValue(formCode)} -
-                ${formatValue(
-                  String(formTitle || '').replace(/^Lapping\s*[–—-]\s*/i, '')
-                )}
-              </h2>
+              <div class="form20-header">
 
-              <!-- DATE -->
+                <h2 class="form20-title">
+                  ${formatValue(displayFormTitle)}
+                </h2>
 
-              <p class="form20-date">
-                Date: ${formatValue(reportDate)}
-              </p>
+                <div class="form20-standard">
+                  Pass / Fail should be determined based on whether
+                  the Observed Cut Length is within ±0.5 inch of
+                  the Standard Cut Length.
+                </div>
 
-              <p class="form20-date">
-                Pass / Fail should be determined based on whether the Observed Cut Length is within ±0.5 inch of the Standard Cut Length (cm).
-              </p>
+              </div>
 
               <!-- SHIFT-WISE REPORT -->
 
@@ -9707,252 +9568,127 @@ export const ReportsPage: React.FC = () => {
 
                     <div class="shift-section">
 
-                      <h3 class="shift-heading">
-                        Shift: ${formatValue(shiftId)}
-                      </h3>
+                      <!-- MAIN TABLE -->
 
-                      ${
-                        shiftRecords
-                          .map((item: any) => {
+                      <table class="report-table">
 
-                            const readingRows =
-                              item.readingRows || [];
+                        <thead>
+                          <tr>
 
-                            const summaryMetrics =
-                              getSummaryMetrics(item);
+                            <th class="quality-column">
+                              Quality
+                            </th>
 
-                            // --------------------------------------
-                            // OBSERVED CUT LENGTH VALUES
-                            // --------------------------------------
+                            <th>
+                              Place
+                            </th>
 
-                            const cutLengthValues =
-                              readingRows.map((row: any) =>
-                                row.observedCutLengthCm ??
-                                row.observedCutLength ??
-                                row.cutLength ??
-                                ''
-                              );
+                            <th>
+                              Machine No
+                            </th>
 
-                            // --------------------------------------
-                            // GROUP 5 VALUES PER TABLE ROW
-                            // --------------------------------------
+                            <th>
+                              Standard Cutting Length
+                            </th>
 
-                            const totalReadingRows =
-                              Math.ceil(cutLengthValues.length / 5);
+                            <th>
+                              Specified Bag Length (cm)
+                            </th>
 
-                            // Only Standard Place is displayed
-                            const standardPlace =
-                              getStandardPlace(item.formData);
+                            <th>
+                              Average Observed Length
+                            </th>
 
-                            return `
+                            <th>
+                              Observed Cut Length Range
+                            </th>
 
-                              <div class="inspection-section">
+                            <th class="result-column">
+                              Result
+                            </th>
 
-                                <!-- QUALITY -->
+                          </tr>
+                        </thead>
 
-                                <div class="quality-row">
+                        <tbody>
 
-                                  <div class="quality-label">
-                                    Quality
-                                  </div>
+                          ${
+                            shiftRecords.map((item: any) => {
 
-                                  <div class="quality-value">
-                                    ${cleanQualityText(item.qualityName)}
-                                  </div>
+                              const standardPlace =
+                                getStandardPlace(item.formData);
 
-                                  <!-- STANDARD VALUE -->
+                              return `
 
-                                  <div class="standard-value">
-                                    ${renderStandardValueCards(item.formData)}
-                                  </div>
+                                <tr>
 
-                                </div>
+                                  <td class="quality-column">
+                                    ${cleanQualityText(
+                                      item.qualityName || item.formData?.quality
+                                    )}
+                                  </td>
 
-                                <!-- READING TABLE -->
+                                  <td>
+                                    ${formatValue(standardPlace)}
+                                  </td>
 
-                                <div class="reading-heading">
-                                  Cutting Length Reading
-                                </div>
+                                  <td>
+                                    ${formatValue(getMachineNo(item))}
+                                  </td>
 
-                                <table class="reading-table">
+                                  <td>
+                                    ${formatValue(
+                                      getStandardCuttingLength(item)
+                                    )}
+                                  </td>
 
-                                  <thead>
+                                  <td>
+                                    ${formatValue(
+                                      getSpecifiedBagLength(item)
+                                    )}
+                                  </td>
 
-                                    <tr>
+                                  <td>
+                                    ${formatValue(
+                                      getAverageObservedLength(item)
+                                    )}
+                                  </td>
 
-                                      <th rowspan="2">
-                                        Place
-                                      </th>
+                                  <td>
+                                    ${formatValue(
+                                      getObservedCutLengthRange(item)
+                                    )}
+                                  </td>
 
-                                      <th colspan="5">
-                                        Observed Cut Length (cm)
-                                      </th>
+                                  <td class="result-column">
+                                    ${formatValue(item.result)}
+                                  </td>
 
-                                    </tr>
+                                </tr>
 
-                                    <tr>
+                              `;
+                            }).join('')
+                          }
 
-                                      ${cutLengthSubColumns
-                                        .map(column => `
-                                          <th>
-                                            ${formatValue(column.label)}
-                                          </th>
-                                        `)
-                                        .join('')}
+                          ${
+                            shiftRecords.length === 0
+                              ? `
+                                <tr>
+                                  <td colspan="8">
+                                    No inspection records available
+                                  </td>
+                                </tr>
+                              `
+                              : ''
+                          }
 
-                                    </tr>
+                        </tbody>
 
-                                  </thead>
-
-                                  <tbody>
-
-                                    ${
-                                      cutLengthValues.length > 0
-                                        ? Array.from(
-                                            { length: totalReadingRows },
-                                            (_, rowIndex) => {
-
-                                              const startIndex =
-                                                rowIndex * 5;
-
-                                              const values =
-                                                cutLengthValues.slice(
-                                                  startIndex,
-                                                  startIndex + 5
-                                                );
-
-                                              return `
-
-                                                <tr>
-
-                                                  <td>
-                                                    ${standardPlace}
-                                                  </td>
-
-                                                  ${
-                                                    cutLengthSubColumns
-                                                      .map((_, columnIndex) => `
-                                                        <td>
-                                                          ${formatValue(
-                                                            values[columnIndex] ?? ''
-                                                          )}
-                                                        </td>
-                                                      `)
-                                                      .join('')
-                                                  }
-
-                                                </tr>
-
-                                              `;
-                                            }
-                                          ).join('')
-                                        : `
-                                          <tr>
-                                            <td colspan="6">
-                                              No reading data available
-                                            </td>
-                                          </tr>
-                                        `
-                                    }
-
-                                  </tbody>
-
-                                </table>
-
-                                <!-- SUMMARY METRICS -->
-
-                                <div class="summary-heading">
-                                  Summary
-                                </div>
-
-                                <div class="summary-grid">
-
-                                  ${
-                                    summaryMetrics
-                                      .map(metric => `
-                                        <div class="summary-card">
-
-                                          <div class="summary-label">
-                                            ${formatValue(metric.label)}
-                                          </div>
-
-                                          <div class="summary-value">
-                                            ${formatValue(metric.value)}
-                                          </div>
-
-                                        </div>
-                                      `)
-                                      .join('')
-                                  }
-
-                                </div>
-
-                                <!-- REMARKS -->
-
-                                ${
-                                  item.remarks ||
-                                  item.correctionRemarks ||
-                                  item.approvalRemarks
-                                    ? `
-
-                                      <div class="remarks-section">
-
-                                        ${
-                                          item.remarks
-                                            ? `
-                                              <div>
-                                                <span class="remarks-label">
-                                                  Remarks:
-                                                </span>
-                                                ${formatValue(item.remarks)}
-                                              </div>
-                                            `
-                                            : ''
-                                        }
-
-                                        ${
-                                          item.correctionRemarks
-                                            ? `
-                                              <div>
-                                                <span class="remarks-label">
-                                                  Correction Remarks:
-                                                </span>
-                                                ${formatValue(item.correctionRemarks)}
-                                              </div>
-                                            `
-                                            : ''
-                                        }
-
-                                        ${
-                                          item.approvalRemarks
-                                            ? `
-                                              <div>
-                                                <span class="remarks-label">
-                                                  Approval Remarks:
-                                                </span>
-                                                ${formatValue(item.approvalRemarks)}
-                                              </div>
-                                            `
-                                            : ''
-                                        }
-
-                                      </div>
-
-                                    `
-                                    : ''
-                                }
-
-                              </div>
-
-                            `;
-                          })
-                          .join('')
-                      }
+                      </table>
 
                     </div>
 
-                  `)
-                  .join('')
+                  `).join('')
               }
 
             </div>
@@ -11750,7 +11486,16 @@ export const ReportsPage: React.FC = () => {
         return '-';
       }
 
-      return String(value)
+      const str = String(value);
+
+      // Convert YYYY-MM-DD to DD-MM-YYYY
+      const dateMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+      if (dateMatch) {
+        return `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
+      }
+
+      return str
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -13150,6 +12895,849 @@ export const ReportsPage: React.FC = () => {
               }
 
             </div>
+          `;
+        }
+        // FORM-4: SHIFT-WISE REPORT
+        if (formCode === 'FORM-04') {
+
+          // ==========================================
+          // FORM-04 REPORT
+          // A4 PORTRAIT PRINT MODE
+          // ==========================================
+
+          const firstRecord = records[0];
+          const reportDate = firstRecord?.inspectionDate || '';
+
+          // ==========================================
+          // NORMALIZE FIELD KEYS
+          // ==========================================
+
+          const normalizeKey = (key: string) =>
+            String(key)
+              .toLowerCase()
+              .replace(/[^a-z0-9]/g, '');
+
+          // ==========================================
+          // RECURSIVE FIELD SEARCH
+          // ==========================================
+
+          const findField = (
+            source: any,
+            aliases: string[],
+            fuzzyCheck?: (key: string) => boolean
+          ): any => {
+
+            if (!source || typeof source !== 'object') {
+              return undefined;
+            }
+
+            const normalizedAliases = aliases.map(normalizeKey);
+
+            const foundEntries: Array<{
+              key: string;
+              value: any;
+            }> = [];
+
+            const scan = (obj: any, depth = 0) => {
+
+              if (
+                !obj ||
+                typeof obj !== 'object' ||
+                depth > 5 ||
+                Array.isArray(obj)
+              ) {
+                return;
+              }
+
+              Object.entries(obj).forEach(([key, value]) => {
+
+                foundEntries.push({
+                  key: normalizeKey(key),
+                  value
+                });
+
+                if (
+                  value &&
+                  typeof value === 'object' &&
+                  !Array.isArray(value)
+                ) {
+                  scan(value, depth + 1);
+                }
+
+              });
+            };
+
+            scan(source);
+
+            // Exact key match
+
+            for (const alias of normalizedAliases) {
+
+              const match = foundEntries.find(entry =>
+                entry.key === alias
+              );
+
+              if (
+                match &&
+                match.value !== undefined &&
+                match.value !== null &&
+                match.value !== ''
+              ) {
+                return match.value;
+              }
+            }
+
+            // Fuzzy key match
+
+            if (fuzzyCheck) {
+
+              const match = foundEntries.find(entry =>
+                fuzzyCheck(entry.key) &&
+                entry.value !== undefined &&
+                entry.value !== null &&
+                entry.value !== ''
+              );
+
+              if (match) {
+                return match.value;
+              }
+            }
+
+            return undefined;
+          };
+
+          // ==========================================
+          // GET VALUE FROM MULTIPLE SOURCES
+          // ==========================================
+
+          const getFieldValue = (
+            sources: any[],
+            aliases: string[],
+            fuzzyCheck?: (key: string) => boolean,
+            fallback = ''
+          ): any => {
+
+            for (const source of sources) {
+
+              const value = findField(
+                source,
+                aliases,
+                fuzzyCheck
+              );
+
+              if (
+                value !== undefined &&
+                value !== null &&
+                value !== ''
+              ) {
+                return value;
+              }
+            }
+
+            return fallback;
+          };
+
+          // ==========================================
+          // GENERAL FORM FIELDS
+          // ==========================================
+
+          const getMachineNo = (item: any) =>
+            getFieldValue(
+              [item?.formData, item],
+              [
+                'machineNo',
+                'machineNumber',
+                'machine',
+                'machine_no'
+              ],
+              key =>
+                key.includes('machine') &&
+                (key.includes('no') || key.includes('number'))
+            );
+
+          const getQuality = (item: any) =>
+            getFieldValue(
+              [item?.formData, item],
+              ['quality', 'qualityName'],
+              key =>
+                key === 'quality' ||
+                key === 'qualityname'
+            );
+
+          const getFeeder = (item: any) =>
+            getFieldValue(
+              [item?.formData, item],
+              ['feeder', 'feederName', 'feder'],
+              key =>
+                key.includes('feeder') ||
+                key.includes('feder')
+            );
+
+          const getReceiver = (item: any) =>
+            getFieldValue(
+              [item?.formData, item],
+              ['receiver', 'receiverName'],
+              key => key.includes('receiver')
+            );
+
+          // ==========================================
+          // ROLL BUILDING TIME (MIN)
+          // ==========================================
+
+          const getRollBuildingTime = (
+            item: any,
+            readingRow?: any
+          ) =>
+            getFieldValue(
+              [
+                item?.formData,
+                item,
+                readingRow?.formData,
+                readingRow
+              ],
+              [
+                'rollBuildingTimeMin',
+                'rollBuildingTime',
+                'rollBuildingTimeInMin',
+                'rollBuildingTimeMinutes',
+                'rollBuildingMin',
+                'rollBuildingDuration',
+                'roll_building_time_min',
+                'roll_building_time'
+              ],
+              key =>
+                key.includes('roll') &&
+                key.includes('building') &&
+                (
+                  key.includes('time') ||
+                  key.includes('min') ||
+                  key.includes('duration')
+                )
+            );
+
+          // ==========================================
+          // TOTAL MORRAHS FED
+          // ==========================================
+
+          const getTotalMorrahsFed = (
+            item: any,
+            readingRow?: any
+          ) =>
+            getFieldValue(
+              [
+                item?.formData,
+                item,
+                readingRow?.formData,
+                readingRow
+              ],
+              [
+                'totalMorrahsFed',
+                'totalMorrahFed',
+                'totalMorrahFeed',
+                'totalMorrahsFeed',
+                'totalMorrahFeeding',
+                'totalNoOfMorrahsFed',
+                'totalNumberOfMorrahsFed',
+                'morrahsFed',
+                'morrahFed',
+                'total_morrahs_fed',
+                'total_morrah_fed'
+              ],
+              key =>
+                key.includes('morrah') &&
+                (
+                  key.includes('total') ||
+                  key.includes('fed') ||
+                  key.includes('feed') ||
+                  key.includes('feeding')
+                )
+            );
+
+          // ==========================================
+          // READING ROW FIELDS
+          // ==========================================
+
+          const getRollNo = (row: any) =>
+            getFieldValue(
+              [row?.formData, row],
+              [
+                'rollNo',
+                'rollNumber',
+                'roll_no',
+                'roll'
+              ],
+              key =>
+                key.includes('roll') &&
+                (key.includes('no') || key.includes('number'))
+            );
+
+          const getMorrahFeedingRate = (row: any) =>
+            getFieldValue(
+              [row?.formData, row],
+              [
+                'morrahFeedingRate',
+                'morrahFeedRate',
+                'feedingRate',
+                'morrah_feeding_rate'
+              ],
+              key =>
+                key.includes('feedingrate') ||
+                key.includes('feedrate')
+            );
+
+          const getDoffingLossTime = (row: any) =>
+            getFieldValue(
+              [row?.formData, row],
+              [
+                'doffingLossTimeSec',
+                'doffingLossTime',
+                'doffingLoss',
+                'doffing_loss_time_sec'
+              ],
+              key =>
+                key.includes('doffing') &&
+                key.includes('loss')
+            );
+
+          // ==========================================
+          // RESULT FIELD
+          // Search reading row first, then main record.
+          // ==========================================
+
+          const getResult = (
+            item: any,
+            readingRow?: any
+          ) =>
+            getFieldValue(
+              [
+                readingRow?.formData,
+                readingRow,
+                item?.formData,
+                item
+              ],
+              [
+                'result',
+                'status',
+                'inspectionResult',
+                'overallResult',
+                'finalResult',
+                'testResult',
+                'passFail',
+                'passFailResult'
+              ],
+              key =>
+                key === 'result' ||
+                key === 'status' ||
+                key.includes('inspectionresult') ||
+                key.includes('overallresult') ||
+                key.includes('finalresult') ||
+                key.includes('testresult') ||
+                key.includes('passfail')
+            );
+
+          // ==========================================
+          // SHIFT GROUPING
+          // ==========================================
+
+          const shiftGroups = records.reduce((acc, item) => {
+
+            const shiftId = item.shiftId || 'Unassigned';
+
+            if (!acc[shiftId]) {
+              acc[shiftId] = [];
+            }
+
+            acc[shiftId].push(item);
+
+            return acc;
+
+          }, {} as Record<string, typeof records>);
+
+          // ==========================================
+          // FORM TITLE
+          // ==========================================
+
+          const displayFormTitle = formTitle
+            .replace(/^Selection\s*[–-]\s*/i, '')
+            .replace(/^[^-–]+?\s*[–-]\s*/, '');
+
+          // ==========================================
+          // REPORT HTML
+          // ==========================================
+
+          return `
+
+            <style>
+
+              .form04-report {
+                width: 100%;
+                box-sizing: border-box;
+                font-family: Arial, Helvetica, sans-serif;
+                color: #000;
+                margin: 0;
+                padding: 0;
+                page-break-before: auto;
+                break-before: auto;
+                page-break-inside: auto;
+                break-inside: auto;
+              }
+
+              .form04-report h2 {
+                text-align: center;
+                font-size: 19px;
+                font-weight: 900;
+                margin: 0 0 8px;
+                color: #000;
+              }
+
+              .form04-report .form04-date {
+                text-align: center;
+                font-size: 15px;
+                font-weight: 800;
+                margin: 0 0 12px;
+                color: #000;
+              }
+
+              .form04-report .shift-section {
+                width: 100%;
+                margin-bottom: 12px;
+                page-break-inside: auto !important;
+                break-inside: auto !important;
+                page-break-before: auto;
+                break-before: auto;
+              }
+
+              .form04-report .shift-heading {
+                font-size: 15px;
+                font-weight: 900;
+                margin: 8px 0 6px;
+                color: #000;
+                page-break-after: avoid;
+                break-after: avoid;
+              }
+
+              .form04-report table {
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: auto;
+                font-size: 11px;
+                page-break-inside: auto;
+                break-inside: auto;
+              }
+
+              .form04-report thead {
+                display: table-header-group;
+              }
+
+              .form04-report tbody {
+                display: table-row-group;
+              }
+
+              .form04-report tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+              }
+
+              .form04-report th,
+              .form04-report td {
+                border: 1px solid #000;
+                padding: 6px 4px;
+                text-align: center;
+                vertical-align: middle;
+                box-sizing: border-box;
+                color: #000;
+                line-height: 1.3;
+              }
+
+              .form04-report th {
+                font-size: 11px;
+                font-weight: 900;
+                white-space: normal;
+                overflow-wrap: break-word;
+                word-break: normal;
+                line-height: 1.3;
+              }
+
+              .form04-report td {
+                font-size: 11px;
+                font-weight: 700;
+                white-space: normal;
+                overflow-wrap: break-word;
+                word-break: normal;
+                line-height: 1.3;
+              }
+
+              .form04-report th:nth-child(1),
+              .form04-report td:nth-child(1),
+              .form04-report th:nth-child(2),
+              .form04-report td:nth-child(2) {
+                font-weight: 900;
+              }
+
+              .form04-report .reading-column {
+                white-space: nowrap;
+                word-break: keep-all;
+                overflow-wrap: normal;
+              }
+               /* Inspection criteria heading */
+              .form04-report .criteria-heading {
+                text-align: center;
+                font-size: 13px;
+                font-weight: 900;
+                margin: 5px 0 10px;
+                color: #000;
+              }
+
+              @media print {
+
+                @page {
+                  size: A4 portrait;
+                  margin: 7mm;
+                }
+
+                .form04-report {
+                  width: 100% !important;
+                  margin: 0 !important;
+                  padding: 0 !important;
+                  color: #000 !important;
+                  font-size: 11px !important;
+                  font-family: Arial, Helvetica, sans-serif !important;
+                  page-break-before: auto !important;
+                  break-before: auto !important;
+                  page-break-inside: auto !important;
+                  break-inside: auto !important;
+                }
+
+                .form04-report h2 {
+                  font-size: 18px !important;
+                  font-weight: 900 !important;
+                  margin: 0 0 7px !important;
+                }
+
+                .form04-report .form04-date {
+                  font-size: 14px !important;
+                  font-weight: 900 !important;
+                  margin: 0 0 9px !important;
+                }
+
+                .form04-report .shift-heading {
+                  font-size: 14px !important;
+                  font-weight: 900 !important;
+                  margin: 7px 0 5px !important;
+                  page-break-after: avoid !important;
+                  break-after: avoid !important;
+                }
+
+                .form04-report .shift-section {
+                  width: 100% !important;
+                  margin-bottom: 12px !important;
+                  page-break-inside: auto !important;
+                  break-inside: auto !important;
+                  page-break-before: auto !important;
+                  break-before: auto !important;
+                }
+
+                .form04-report table {
+                  width: 100% !important;
+                  table-layout: auto !important;
+                  border-collapse: collapse !important;
+                  font-size: 10px !important;
+                  page-break-inside: auto !important;
+                  break-inside: auto !important;
+                }
+
+                .form04-report thead {
+                  display: table-header-group !important;
+                }
+
+                .form04-report tbody {
+                  display: table-row-group !important;
+                }
+
+                .form04-report tr {
+                  page-break-inside: avoid !important;
+                  break-inside: avoid !important;
+                }
+
+                .form04-report th,
+                .form04-report td {
+                  padding: 5px 3px !important;
+                  border: 1px solid #000 !important;
+                  color: #000 !important;
+                  line-height: 1.25 !important;
+                  vertical-align: middle !important;
+                  box-sizing: border-box !important;
+                }
+
+                .form04-report th {
+                  font-size: 10px !important;
+                  font-weight: 900 !important;
+                  white-space: normal !important;
+                  overflow-wrap: break-word !important;
+                  word-break: normal !important;
+                }
+
+                .form04-report td {
+                  font-size: 10px !important;
+                  font-weight: 700 !important;
+                  white-space: normal !important;
+                  overflow-wrap: break-word !important;
+                  word-break: normal !important;
+                }
+
+                .form04-report .reading-column {
+                  white-space: nowrap !important;
+                  word-break: keep-all !important;
+                  overflow-wrap: normal !important;
+                }
+
+                .form04-report th:nth-child(1),
+                .form04-report td:nth-child(1),
+                .form04-report th:nth-child(2),
+                .form04-report td:nth-child(2) {
+                  font-weight: 900 !important;
+                }
+
+                .form04-report,
+                .form04-report * {
+                  color: #000 !important;
+                  -webkit-print-color-adjust: exact !important;
+                  print-color-adjust: exact !important;
+                }
+                .form04-report .criteria-heading {
+                  font-size: 12px !important;
+                  font-weight: 900 !important;
+                  margin: 0 0 8px !important;
+                  color: #000 !important;
+                }
+
+              }
+
+            </style>
+
+            <div class="form-section form04-report">
+
+              <h2>
+                ${escapeHtml(formCode)} -
+                ${escapeHtml(displayFormTitle)}
+              </h2>
+
+              <p class="form04-date">
+                Date: ${escapeHtml(reportDate)}
+              </p>
+              <p class="criteria-heading">
+              Average Morrah Feeding Rate: 9.75–11 & Doffing Loss Time: < 60 seconds
+              </p>
+
+              ${
+                Object.entries(shiftGroups)
+                  .map(([shiftId, shiftRecords]) => {
+
+                    // ==================================
+                    // BUILD MAIN TABLE ROWS
+                    // ==================================
+
+                    const tableRows = shiftRecords
+                      .map(item => {
+
+                        const readingRows = Array.isArray(item.readingRows)
+                          ? item.readingRows
+                          : [];
+
+                        // One row per roll
+
+                        if (readingRows.length > 0) {
+
+                          return readingRows.map((row: any) => `
+
+                            <tr>
+
+                              <td>
+                                ${escapeHtml(getMachineNo(item))}
+                              </td>
+
+                              <td>
+                                ${escapeHtml(getQuality(item))}
+                              </td>
+
+                              <td>
+                                ${escapeHtml(getFeeder(item))}
+                              </td>
+
+                              <td>
+                                ${escapeHtml(getReceiver(item))}
+                              </td>
+
+                              <td class="reading-column">
+                                ${escapeHtml(getRollBuildingTime(item, row))}
+                              </td>
+
+                              <td class="reading-column">
+                                ${escapeHtml(getTotalMorrahsFed(item, row))}
+                              </td>
+
+                              <td class="reading-column">
+                                ${escapeHtml(getRollNo(row))}
+                              </td>
+
+                              <td class="reading-column">
+                                ${escapeHtml(getMorrahFeedingRate(row))}
+                              </td>
+
+                              <td class="reading-column">
+                                ${escapeHtml(getDoffingLossTime(row))}
+                              </td>
+
+                              <td>
+                                ${escapeHtml(getResult(item, row))}
+                              </td>
+
+                            </tr>
+
+                          `).join('');
+
+                        }
+
+                        // ==================================
+                        // FALLBACK WHEN NO READING ROWS
+                        // ==================================
+
+                        return `
+
+                          <tr>
+
+                            <td>${escapeHtml(getMachineNo(item))}</td>
+
+                            <td>${escapeHtml(getQuality(item))}</td>
+
+                            <td>${escapeHtml(getFeeder(item))}</td>
+
+                            <td>${escapeHtml(getReceiver(item))}</td>
+
+                            <td>
+                              ${escapeHtml(getRollBuildingTime(item))}
+                            </td>
+
+                            <td>
+                              ${escapeHtml(getTotalMorrahsFed(item))}
+                            </td>
+
+                            <td></td>
+
+                            <td></td>
+
+                            <td></td>
+
+                            <td>
+                              ${escapeHtml(getResult(item))}
+                            </td>
+
+                          </tr>
+
+                        `;
+
+                      })
+                      .join('');
+
+                    // ==================================
+                    // TOTAL ROLL COUNT
+                    // ==================================
+
+                    const totalRolls = shiftRecords.reduce(
+                      (total, item) =>
+                        total +
+                        (
+                          Array.isArray(item.readingRows)
+                            ? item.readingRows.length
+                            : 0
+                        ),
+                      0
+                    );
+
+                    // ==================================
+                    // SHIFT REPORT HTML
+                    // ==================================
+
+                    return `
+
+                      <div class="shift-section">
+
+                        <h3 class="shift-heading">
+                          Shift: ${escapeHtml(shiftId)}
+                        </h3>
+
+                        <table>
+
+                          <thead>
+
+                            <tr>
+
+                              <th>Machine No</th>
+
+                              <th>Quality</th>
+
+                              <th>Feeder</th>
+
+                              <th>Receiver</th>
+
+                              <th>
+                                Roll Building Time (Min)
+                              </th>
+
+                              <th>
+                                Total Morrahs Feed
+                              </th>
+
+                              <th>Roll No</th>
+
+                              <th>Morrah Feeding Rate</th>
+
+                              <th>
+                                Doffing Loss Time (Sec)
+                              </th>
+
+                              <th>Result</th>
+
+                            </tr>
+
+                          </thead>
+
+                          <tbody>
+
+                            ${
+                              tableRows ||
+                              `
+                                <tr>
+                                  <td colspan="10">
+                                    No records available
+                                  </td>
+                                </tr>
+                              `
+                            }
+
+                          </tbody>
+
+                        </table>
+
+                        <p style="
+                          text-align: right;
+                          font-size: 11px;
+                          font-weight: 900;
+                          margin: 6px 0 0;
+                        ">
+
+                        </p>
+
+                      </div>
+
+                    `;
+
+                  })
+                  .join('')
+              }
+
+            </div>
+
           `;
         }
         // FORM-5A: SHIFT-WISE REPORT
@@ -16996,7 +17584,7 @@ export const ReportsPage: React.FC = () => {
 
               /* =========================================
                 FORM-09B GENERAL REPORT
-                ========================================= */
+              ========================================= */
 
               .form09b-report {
                 width: 100%;
@@ -17040,7 +17628,7 @@ export const ReportsPage: React.FC = () => {
 
               /* =========================================
                 SHIFT SECTION
-                ========================================= */
+              ========================================= */
 
               .form09b-shift-section {
                 width: 100%;
@@ -17061,7 +17649,7 @@ export const ReportsPage: React.FC = () => {
 
               /* =========================================
                 TABLE
-                ========================================= */
+              ========================================= */
 
               .form09b-table {
                 width: 100%;
@@ -17100,11 +17688,10 @@ export const ReportsPage: React.FC = () => {
                 font-weight: 700;
                 line-height: 1.3;
                 white-space: normal;
-                overflow-wrap: normal;
+                overflow-wrap: break-word;
                 word-break: normal;
+                box-sizing: border-box;
               }
-
-              /* All Table Headers */
 
               .form09b-table th {
                 font-size: 11px;
@@ -17114,28 +17701,44 @@ export const ReportsPage: React.FC = () => {
                 line-height: 1.25;
               }
 
-              /* Machine Number */
+              /* MACHINE NUMBER */
 
               .form09b-table .machine-cell {
                 font-weight: 800;
                 white-space: nowrap;
               }
 
-              /* Quality Column */
+              /* =========================================
+                QUALITY COLUMN - OVERLAP FIX
+              ========================================= */
+
+              .form09b-table .quality-heading,
+              .form09b-table .quality-cell {
+                width: 105px;
+                min-width: 105px;
+                max-width: 105px;
+                box-sizing: border-box;
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+                word-break: break-word !important;
+                line-height: 1.2;
+                text-align: center;
+                vertical-align: middle;
+              }
 
               .form09b-table .quality-cell {
                 font-weight: 900;
                 color: #000;
               }
 
-              /* Result Column */
+              /* RESULT COLUMN */
 
               .form09b-table .result-cell {
                 font-weight: 900;
                 white-space: nowrap;
               }
 
-              /* Numeric Values */
+              /* NUMERIC VALUES */
 
               .form09b-table .numeric-cell {
                 white-space: nowrap;
@@ -17144,7 +17747,7 @@ export const ReportsPage: React.FC = () => {
                 font-variant-numeric: tabular-nums;
               }
 
-              /* Observed Weight Columns */
+              /* OBSERVED WEIGHT COLUMNS */
 
               .form09b-table .observed-weight-column {
                 width: 48px;
@@ -17154,7 +17757,7 @@ export const ReportsPage: React.FC = () => {
                 word-break: keep-all;
               }
 
-              /* Summary Columns */
+              /* SUMMARY COLUMNS */
 
               .form09b-table .summary-column {
                 width: 55px;
@@ -17165,19 +17768,15 @@ export const ReportsPage: React.FC = () => {
                 font-weight: 800;
                 line-height: 1.3;
                 white-space: normal;
-                overflow-wrap: normal;
+                overflow-wrap: break-word;
                 word-break: normal;
               }
-
-              /* Summary Heading */
 
               .form09b-table .summary-heading {
                 font-size: 11px;
                 font-weight: 900;
                 white-space: nowrap;
               }
-
-              /* Observed Weight Heading */
 
               .form09b-table .observed-weight-heading {
                 font-size: 11px;
@@ -17187,7 +17786,7 @@ export const ReportsPage: React.FC = () => {
 
               /* =========================================
                 AVERAGE ROW
-                ========================================= */
+              ========================================= */
 
               .form09b-table .form09b-average-row td {
                 background: #eeeeee;
@@ -17204,7 +17803,7 @@ export const ReportsPage: React.FC = () => {
 
               /* =========================================
                 TOTAL
-                ========================================= */
+              ========================================= */
 
               .form09b-total {
                 text-align: right;
@@ -17216,7 +17815,7 @@ export const ReportsPage: React.FC = () => {
 
               /* =========================================
                 PRINT SETTINGS
-                ========================================= */
+              ========================================= */
 
               @media print {
 
@@ -17293,8 +17892,6 @@ export const ReportsPage: React.FC = () => {
                   break-inside: auto !important;
                 }
 
-                /* REPEAT TABLE HEADER ON NEW PAGES */
-
                 .form09b-table thead {
                   display: table-header-group !important;
                 }
@@ -17302,8 +17899,6 @@ export const ReportsPage: React.FC = () => {
                 .form09b-table tbody {
                   display: table-row-group !important;
                 }
-
-                /* TABLE ROWS */
 
                 .form09b-table tr {
                   page-break-inside: avoid !important;
@@ -17321,11 +17916,10 @@ export const ReportsPage: React.FC = () => {
                   border: 1px solid #000 !important;
                   line-height: 1.25 !important;
                   white-space: normal;
-                  overflow-wrap: normal;
+                  overflow-wrap: break-word;
                   word-break: normal;
+                  box-sizing: border-box !important;
                 }
-
-                /* TABLE HEADERS */
 
                 .form09b-table th {
                   font-size: 10.5px !important;
@@ -17353,11 +17947,21 @@ export const ReportsPage: React.FC = () => {
                   white-space: nowrap !important;
                 }
 
-                /* QUALITY */
+                /* QUALITY COLUMN */
 
+                .form09b-table .quality-heading,
                 .form09b-table .quality-cell {
-                  font-size: 11px !important;
+                  width: 105px !important;
+                  min-width: 105px !important;
+                  max-width: 105px !important;
+                  font-size: 10px !important;
                   font-weight: 900 !important;
+                  white-space: normal !important;
+                  overflow-wrap: anywhere !important;
+                  word-break: break-word !important;
+                  line-height: 1.2 !important;
+                  padding: 4px 3px !important;
+                  box-sizing: border-box !important;
                 }
 
                 /* RESULT */
@@ -17387,7 +17991,7 @@ export const ReportsPage: React.FC = () => {
                   font-weight: 800 !important;
                   line-height: 1.2 !important;
                   white-space: normal !important;
-                  overflow-wrap: normal !important;
+                  overflow-wrap: break-word !important;
                   word-break: normal !important;
                 }
 
@@ -17504,7 +18108,9 @@ export const ReportsPage: React.FC = () => {
 
                               <th rowspan="2">Machine No</th>
 
-                              <th rowspan="2">Quality</th>
+                              <th rowspan="2" class="quality-heading">
+                                Quality
+                              </th>
 
                               ${
                                 maxReadingCount > 0 ? `
