@@ -596,6 +596,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       };
     },
   },
+  
   'FORM-38': {
     code: 'FORM-05 B',
     number:38,
@@ -731,6 +732,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       };
     },
   },
+
   'FORM-07': {
     code: 'FORM-07',
     number: 7,
@@ -819,6 +821,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       };
     },
   },
+
   'FORM-08': {
     code: 'FORM-08',
     number: 8,
@@ -906,6 +909,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       };
     },
   },
+
   'FORM-09': {
     code: 'FORM-09 A',
     number: 9,
@@ -989,6 +993,7 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       };
     },
   },
+
   'FORM-37': {
     code: 'FORM-09 B',
     number: 37,
@@ -1103,66 +1108,225 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     section: 'Spinning Frames',
     sampleUnit: 'lbs / Spy (Count)',
     defaultRowCount: 1,
-    description: 'Yarn Count Checking. Evaluates actual count vs nominal count. Standard rule: Count must be within ±5% of nominal count.',
-    sourceStandardText: 'Source Rule: Converted Weight must be strictly within ±5% of nominal count (lbs/spyndle).',
+
+    description:
+      'Yarn Count Checking. Evaluates actual count vs nominal count. Standard rule: Count must be within ±5% of nominal count.',
+
+    sourceStandardText:
+      'Source Rule: Converted Weight must be strictly within ±5% of nominal count (lbs/spyndle).',
+
     fields: [
-      { key: 'standardTestLength', label: 'Standard Test Length', type: 'select', options: ['75', '150', '225', '300', '375', '450', '525', '600','675','750'], defaultValue: '75' },
-      { key: 'temperature', label: 'Temperature ', type: 'number', defaultValue: '', unit: '°C' },
-      { key: 'roomHumidity', label: 'Room Humidity ', type: 'number', defaultValue: '', unit: '%' },
-      { key: 'standardMR', label: 'Standard MR', type: 'number', defaultValue: 30.0, unit: '%' },
+      {
+        key: 'standardTestLength',
+        label: 'Standard Test Length',
+        type: 'select',
+        options: ['75', '150', '225', '300', '375', '450', '525', '600', '675', '750'],
+        defaultValue: '75'
+      },
+      {
+        key: 'temperature',
+        label: 'Temperature ',
+        type: 'number',
+        defaultValue: '',
+        unit: '°C'
+      },
+      {
+        key: 'roomHumidity',
+        label: 'Room Humidity ',
+        type: 'number',
+        defaultValue: '',
+        unit: '%'
+      },
+      {
+        key: 'standardMR',
+        label: 'Standard MR',
+        type: 'number',
+        defaultValue: 30.0,
+        unit: '%'
+      },
     ],
+
     columns: [
-      { key: 'frameNo', label: 'Frame No.', type: 'text', required: true },
-      { key: 'frameType', label: 'Frame Type', type: 'select', options: ['Ring', 'AD', 'SD'], defaultValue: 'Ring' },
-      { key: 'DP', label: 'DP', type: 'number', defaultValue: '', unit: '' },
-      { key: 'TP', label: 'TP', type: 'number', defaultValue: '', unit: '' },
-      { key: 'nominalCountLbs', label: 'Nominal Yarn Count', type: 'number', defaultValue: 8.0, unit: 'lbs/spyndle', required: true },
-      { key: 'quality', label: 'Quality', type: 'select', options: ['S4_WP', 'S4_WT', 'TBAG_WP', 'TBAG_WT', 'SKG_WP', 'SKG_WT', 'VL_WP', 'VL_WT'], defaultValue: 'S4_WP' },
-      { key: 'observedMR', label: 'Observed MR at Delivery', type: 'number', defaultValue: 29.5, unit: '%' },
-      { key: 'observedWt', label: 'Observed WT',  unit: 'gm', type: 'number', precision: 2, required: true },
-      { key: 'observedCountLbs', label: 'Observed Count', type: 'number', precision: 2, required: true },
-      {key: 'convertedWt', label: 'Converted Weight in LBS/14400Y', unit: '', type: 'number', precision: 2, required: true },
-      {key: 'result', label: 'Result', unit: '', type: 'text' },
+      {
+        key: 'frameNo',
+        label: 'Frame No.',
+        type: 'text',
+        required: true
+      },
+      {
+        key: 'frameType',
+        label: 'Frame Type',
+        type: 'select',
+        options: ['Ring', 'AD', 'SD'],
+        defaultValue: 'Ring'
+      },
+      {
+        key: 'DP',
+        label: 'DP',
+        type: 'number',
+        defaultValue: '',
+        unit: ''
+      },
+      {
+        key: 'TP',
+        label: 'TP',
+        type: 'number',
+        defaultValue: '',
+        unit: ''
+      },
+      {
+        key: 'nominalCountLbs',
+        label: 'Nominal Yarn Count',
+        type: 'number',
+        defaultValue: 8.0,
+        unit: 'lbs/spyndle',
+        required: true
+      },
+      {
+        key: 'quality',
+        label: 'Quality',
+        type: 'select',
+        options: [
+          'S4_WP',
+          'S4_WT',
+          'TBAG_WP',
+          'TBAG_WT',
+          'SKG_WP',
+          'SKG_WT',
+          'VL_WP',
+          'VL_WT'
+        ],
+        defaultValue: 'S4_WP'
+      },
+      {
+        key: 'observedMR',
+        label: 'Observed MR at Delivery',
+        type: 'number',
+        defaultValue: 29.5,
+        unit: '%'
+      },
+      {
+        key: 'observedWt',
+        label: 'Observed WT',
+        unit: 'gm',
+        type: 'number',
+        precision: 2,
+        required: true
+      },
+      {
+        key: 'observedCountLbs',
+        label: 'Observed Count',
+        type: 'number',
+        precision: 2,
+        required: true
+      },
+      {
+        key: 'convertedWt',
+        label: 'Converted Weight in LBS/14400Y',
+        unit: '',
+        type: 'number',
+        precision: 2,
+        required: true
+      },
+      {
+        key: 'result',
+        label: 'Result',
+        unit: '',
+        type: 'text'
+      },
     ],
+
+    // --------------------------------------------------
+    // FORM-10: COPY FIRST ROW VALUES WHEN ADDING ROWS
+    // --------------------------------------------------
+
+    getDefaultRow: (rows: any[] = []) => {
+      const firstRow = rows?.[0] || {};
+
+      return {
+        frameNo: '',
+        frameType: firstRow.frameType ?? 'Ring',
+        DP: '',
+        TP: '',
+        nominalCountLbs: firstRow.nominalCountLbs ?? 8.0,
+        quality: firstRow.quality ?? 'S4_WP',
+        observedMR: 29.5,
+        observedWt: '',
+        observedCountLbs: '',
+        convertedWt: '',
+        result: '',
+      };
+    },
+
     calculate: (formData, rows) => {
       const testLen = Number(formData.standardTestLength) || 75;
       const stdMR = Number(formData.standardMR) || 30.0;
 
       rows.forEach(r => {
         const obsWt = Number(r.observedWt) || 0;
+
         if (obsWt > 0 && testLen > 0) {
-          r.observedCountLbs = Number(((31.75 / testLen) * obsWt).toFixed(2));
+          r.observedCountLbs = Number(
+            ((31.75 / testLen) * obsWt).toFixed(2)
+          );
         }
+
         const obsCount = Number(r.observedCountLbs) || 0;
         const rowObsMR = Number(r.observedMR) || 0;
+
         if (obsCount > 0 && 100 + rowObsMR > 0) {
-          r.convertedWt = Number(((obsCount * (100 + stdMR)) / (100 + rowObsMR)).toFixed(2));
+          r.convertedWt = Number(
+            ((obsCount * (100 + stdMR)) / (100 + rowObsMR)).toFixed(2)
+          );
         }
+
         const nominalcount = Number(r.nominalCountLbs) || 0;
         const tolerance = nominalcount * 0.05;
         const minRange = nominalcount - tolerance;
         const maxRange = nominalcount + tolerance;
         const convertedWt = Number(r.convertedWt) || 0;
+
         const resultdata: 'PASS' | 'FAIL' =
-          nominalcount > 0 && convertedWt >= minRange && convertedWt <= maxRange ? 'PASS' : 'FAIL';
+          nominalcount > 0 &&
+          convertedWt >= minRange &&
+          convertedWt <= maxRange
+            ? 'PASS'
+            : 'FAIL';
+
         r.result = resultdata;
       });
-      const obsmr = rows.map(r => Number(r.observedMR) || 0).filter(v => v > 0);
+
+      const obsmr = rows
+        .map(r => Number(r.observedMR) || 0)
+        .filter(v => v > 0);
+
       const avgobs = calcMean(obsmr);
 
       const nominal = Number(formData.nominalCountLbs) || 8.0;
-      const counts = rows.map(r => Number(r.observedCountLbs) || 0).filter(v => v > 0);
+
+      const counts = rows
+        .map(r => Number(r.observedCountLbs) || 0)
+        .filter(v => v > 0);
+
       const avg = calcMean(counts);
       const cv = calcCV(counts);
-      const pctDev = nominal > 0 ? ((avg - nominal) / nominal) * 100 : 0;
 
-      const allf10converted = rows.map(r => Number(r.convertedWt)).filter(v => Number.isFinite(v) && v > 0);
+      const pctDev =
+        nominal > 0 ? ((avg - nominal) / nominal) * 100 : 0;
+
+      const allf10converted = rows
+        .map(r => Number(r.convertedWt))
+        .filter(v => Number.isFinite(v) && v > 0);
+
       const avgf10Converted = calcMean(allf10converted);
 
       let result: 'PASS' | 'WARNING' | 'FAIL' = 'PASS';
-      /*if (counts.length === 0) result = 'WARNING';
+
+      /*
+      if (counts.length === 0) result = 'WARNING';
       else if (Math.abs(pctDev) > 5.0) result = 'FAIL';
-      else if (Math.abs(pctDev) > 3.0 || cv > 7.0) result = 'WARNING'; */
+      else if (Math.abs(pctDev) > 3.0 || cv > 7.0) result = 'WARNING';
+      */
 
       return {
         metrics: {
@@ -2476,400 +2640,399 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
     },
   },
 
-  
-'FORM-24': {
-  code: 'FORM-24',
-  number: 24,
-  title: 'Sacksewing / Bale Point – Finished Bag Checking Report',
-  department: 'Sacksewing',
-  departmentCode: 'SSW',
-  section: 'Bale Point / Final Bag QC',
-  sampleUnit: 'Bags & Defect %',
-  defaultRowCount: 10,
-  description: 'Final inspection of finished sewn bags before baling press: Dimensions, Weight, Stitching, Branding/Marking.',
-  sourceStandardText: 'Standard Bag Weight: Nominal ± 3.5%. Stitching: Intact. Print: Clear, correct ink.',
+  'FORM-24': {
+    code: 'FORM-24',
+    number: 24,
+    title: 'Sacksewing / Bale Point – Finished Bag Checking Report',
+    department: 'Sacksewing',
+    departmentCode: 'SSW',
+    section: 'Bale Point / Final Bag QC',
+    sampleUnit: 'Bags & Defect %',
+    defaultRowCount: 10,
+    description: 'Final inspection of finished sewn bags before baling press: Dimensions, Weight, Stitching, Branding/Marking.',
+    sourceStandardText: 'Standard Bag Weight: Nominal ± 3.5%. Stitching: Intact. Print: Clear, correct ink.',
 
-  fields: [
-    { key: 'quality', label: 'Quality', type: 'text', defaultValue: '' },
-    {
-      key: 'zone',
-      label: 'Zone',
-      type: 'select',
-      options: ['Main Mill', 'Godwin 15', 'Godwin 10', 'Godwin 1A', 'Godwin 3', 'Out Source'],
-      defaultValue: 'Main Mill'
-    },
-    { key: 'standardminLength', label: 'Standard min Length', type: 'number', defaultValue: '', unit: 'cm' },
-    { key: 'standardmaxLength', label: 'Standard max Length', type: 'number', defaultValue: '', unit: 'cm' },
-    { key: 'standardbelowminLength', label: 'Standard Below min Length', type: 'number', defaultValue: '', unit: 'cm' },
-    { key: 'standardminWidth', label: 'Standard min Width', type: 'number', defaultValue: '', unit: 'cm' },
-    { key: 'standardmaxWidth', label: 'Standard max Width', type: 'number', defaultValue: '', unit: 'cm' },
-    { key: 'standardbelowminWidth', label: 'Standard Below min Width', type: 'number', defaultValue: '', unit: 'cm' },
-    { key: 'standardEndsDm', label: 'Standard Ends/DM', type: 'number', defaultValue: '', unit: 'cm' },
-    { key: 'standardPicksDm', label: 'Standard Picks/DM', type: 'number', defaultValue: '', unit: 'cm' },
-    { key: 'standardHerakle', label: 'Standard Herakle', type: 'number', defaultValue: '', unit: 'cm' },
-    { key: 'standardHemmin', label: 'Standard Hemmin', type: 'number', defaultValue: '', unit: 'cm' },
-    { key: 'standardSafety', label: 'Standard Safety', type: 'number', defaultValue: '', unit: 'cm' },
-    { key: 'standardMoisture', label: 'Standard Moisture', type: 'number', defaultValue: '', unit: '' },
-    { key: 'standardminCorrectedBagWt', label: 'Standard min Corrected Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
-    { key: 'standardmaxCorrectedBagWt', label: 'Standard max Corrected Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
-    { key: 'standardBelowminCorrectedBagWt', label: 'Standard Below min Corrected Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
-    { key: 'standardBagWt', label: 'Standard Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
-    { key: 'status', label: 'Status', type: 'select', options: ['Accepted', 'Rejected'], defaultValue: 'Accepted' },
-  ],
+    fields: [
+      { key: 'quality', label: 'Quality', type: 'text', defaultValue: '' },
+      {
+        key: 'zone',
+        label: 'Zone',
+        type: 'select',
+        options: ['Main Mill', 'Godwin 15', 'Godwin 10', 'Godwin 1A', 'Godwin 3', 'Out Source'],
+        defaultValue: 'Main Mill'
+      },
+      { key: 'standardminLength', label: 'Standard min Length', type: 'number', defaultValue: '', unit: 'cm' },
+      { key: 'standardmaxLength', label: 'Standard max Length', type: 'number', defaultValue: '', unit: 'cm' },
+      { key: 'standardbelowminLength', label: 'Standard Below min Length', type: 'number', defaultValue: '', unit: 'cm' },
+      { key: 'standardminWidth', label: 'Standard min Width', type: 'number', defaultValue: '', unit: 'cm' },
+      { key: 'standardmaxWidth', label: 'Standard max Width', type: 'number', defaultValue: '', unit: 'cm' },
+      { key: 'standardbelowminWidth', label: 'Standard Below min Width', type: 'number', defaultValue: '', unit: 'cm' },
+      { key: 'standardEndsDm', label: 'Standard Ends/DM', type: 'number', defaultValue: '', unit: 'cm' },
+      { key: 'standardPicksDm', label: 'Standard Picks/DM', type: 'number', defaultValue: '', unit: 'cm' },
+      { key: 'standardHerakle', label: 'Standard Herakle', type: 'number', defaultValue: '', unit: 'cm' },
+      { key: 'standardHemmin', label: 'Standard Hemmin', type: 'number', defaultValue: '', unit: 'cm' },
+      { key: 'standardSafety', label: 'Standard Safety', type: 'number', defaultValue: '', unit: 'cm' },
+      { key: 'standardMoisture', label: 'Standard Moisture', type: 'number', defaultValue: '', unit: '' },
+      { key: 'standardminCorrectedBagWt', label: 'Standard min Corrected Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
+      { key: 'standardmaxCorrectedBagWt', label: 'Standard max Corrected Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
+      { key: 'standardBelowminCorrectedBagWt', label: 'Standard Below min Corrected Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
+      { key: 'standardBagWt', label: 'Standard Bag Wt', type: 'number', defaultValue: '', unit: 'gm' },
+      { key: 'status', label: 'Status', type: 'select', options: ['Accepted', 'Rejected'], defaultValue: 'Accepted' },
+    ],
 
-  columns: [
-    { key: 'observedLength', label: 'Observed Length', type: 'text', width: '80px', unit: 'cm' },
-    { key: 'observedWidth', label: 'Observed Width', type: 'text', unit: 'cm' },
-    { key: 'observedEnds', label: 'Observed Ends/DM', type: 'text' },
-    { key: 'observedPicks', label: 'Observed Picks/DM', type: 'text' },
-    { key: 'observedHerakle', label: 'Observed Herakle', type: 'text' },
-    { key: 'observedHemmin', label: 'Observed Hemmin', type: 'text' },
-    { key: 'observedSafety', label: 'Observed Safety', type: 'text' },
-    { key: 'observedMoisture', label: 'Observed Moisture', type: 'text' },
-    { key: 'observedBagWt', label: 'Observed Bag Wt', type: 'text', unit: 'gm' },
-    { key: 'observedCorrectedBagWt', label: 'Corrected Bag Wt', type: 'text', unit: 'gm' },
-  ],
+    columns: [
+      { key: 'observedLength', label: 'Observed Length', type: 'text', width: '80px', unit: 'cm' },
+      { key: 'observedWidth', label: 'Observed Width', type: 'text', unit: 'cm' },
+      { key: 'observedEnds', label: 'Observed Ends/DM', type: 'text' },
+      { key: 'observedPicks', label: 'Observed Picks/DM', type: 'text' },
+      { key: 'observedHerakle', label: 'Observed Herakle', type: 'text' },
+      { key: 'observedHemmin', label: 'Observed Hemmin', type: 'text' },
+      { key: 'observedSafety', label: 'Observed Safety', type: 'text' },
+      { key: 'observedMoisture', label: 'Observed Moisture', type: 'text' },
+      { key: 'observedBagWt', label: 'Observed Bag Wt', type: 'text', unit: 'gm' },
+      { key: 'observedCorrectedBagWt', label: 'Corrected Bag Wt', type: 'text', unit: 'gm' },
+    ],
 
-  calculate: (formData, rows) => {
+    calculate: (formData, rows) => {
 
-    const nom = Number(formData.nominalBagWeightGms) || 1020;
+      const nom = Number(formData.nominalBagWeightGms) || 1020;
 
-    const weights = rows
-      .map(r => Number(r.actualWeightGms) || 0)
-      .filter(v => v > 0);
+      const weights = rows
+        .map(r => Number(r.actualWeightGms) || 0)
+        .filter(v => v > 0);
 
-    const avg = calcMean(weights);
-    const dev = nom > 0 ? ((avg - nom) / nom) * 100 : 0;
+      const avg = calcMean(weights);
+      const dev = nom > 0 ? ((avg - nom) / nom) * 100 : 0;
 
-    const defectCount = rows.filter(r =>
-      (r.hemDefect && r.hemDefect !== 'None') ||
-      (r.printQuality && r.printQuality !== 'Clear')
-    ).length;
+      const defectCount = rows.filter(r =>
+        (r.hemDefect && r.hemDefect !== 'None') ||
+        (r.printQuality && r.printQuality !== 'Clear')
+      ).length;
 
-    const statusNorm = String(formData.status || 'Accepted')
-      .trim()
-      .toLowerCase();
+      const statusNorm = String(formData.status || 'Accepted')
+        .trim()
+        .toLowerCase();
 
-    let result: 'PASS' | 'FAIL' =
-      statusNorm === 'accepted' ? 'PASS' : 'FAIL';
+      let result: 'PASS' | 'FAIL' =
+        statusNorm === 'accepted' ? 'PASS' : 'FAIL';
 
-    // ==========================================
-    // CORRECTED BAG WEIGHT CALCULATION
-    // ==========================================
+      // ==========================================
+      // CORRECTED BAG WEIGHT CALCULATION
+      // ==========================================
 
-    rows.forEach(r => {
-      const obsWt = Number(r.observedBagWt) || 0;
-      const obsMois = Number(r.observedMoisture) || 0;
-      const stdMois = Number(formData.standardMoisture) || 0;
+      rows.forEach(r => {
+        const obsWt = Number(r.observedBagWt) || 0;
+        const obsMois = Number(r.observedMoisture) || 0;
+        const stdMois = Number(formData.standardMoisture) || 0;
 
-      r.observedCorrectedBagWt =
-        obsWt > 0 && 100 + obsMois > 0
-          ? ((obsWt * (100 + stdMois)) / (100 + obsMois)).toFixed(2)
-          : '';
-    });
+        r.observedCorrectedBagWt =
+          obsWt > 0 && 100 + obsMois > 0
+            ? ((obsWt * (100 + stdMois)) / (100 + obsMois)).toFixed(2)
+            : '';
+      });
 
-    // ==========================================
-    // VALID DATA ROW COUNT
-    // ==========================================
+      // ==========================================
+      // VALID DATA ROW COUNT
+      // ==========================================
 
-    const totaldatarow = rows
-      .map(r => Number(r.observedLength) || 0)
-      .filter(v => v > 0);
+      const totaldatarow = rows
+        .map(r => Number(r.observedLength) || 0)
+        .filter(v => v > 0);
 
-    // ==========================================
-    // COLUMN AVERAGES
-    // ==========================================
+      // ==========================================
+      // COLUMN AVERAGES
+      // ==========================================
 
-    const columnKeys = [
-      'observedLength',
-      'observedWidth',
-      'observedEnds',
-      'observedPicks',
-      'observedHerakle',
-      'observedHemmin',
-      'observedSafety',
-      'observedMoisture',
-      'observedBagWt',
-      'observedCorrectedBagWt'
-    ];
-
-    const columnAverages: Record<string, number> = {};
-
-    columnKeys.forEach(key => {
-      const values = rows
-        .map(r => Number(r[key]))
-        .filter(v => Number.isFinite(v) && v > 0);
-
-      columnAverages[key] = values.length > 0
-        ? values.reduce((sum, v) => sum + v, 0) / values.length
-        : 0;
-    });
-
-    // ==========================================
-    // OBSERVED VALUE RANGES
-    // Range = Maximum - Minimum
-    // ==========================================
-
-    
-    // ==========================================
-    // OBSERVED VALUE RANGES (MIN - MAX)
-    // ==========================================
-
-      const rangeKeys = [
+      const columnKeys = [
         'observedLength',
         'observedWidth',
         'observedEnds',
         'observedPicks',
+        'observedHerakle',
+        'observedHemmin',
+        'observedSafety',
+        'observedMoisture',
+        'observedBagWt',
         'observedCorrectedBagWt'
       ];
 
-      const columnRanges: Record<string, string> = {};
+      const columnAverages: Record<string, number> = {};
 
-      rangeKeys.forEach(key => {
-
+      columnKeys.forEach(key => {
         const values = rows
           .map(r => Number(r[key]))
           .filter(v => Number.isFinite(v) && v > 0);
 
-        if (values.length > 0) {
-          const minValue = Math.min(...values);
-          const maxValue = Math.max(...values);
-
-          columnRanges[key] = `${minValue}-${maxValue}`;
-        } else {
-          columnRanges[key] = '-';
-        }
+        columnAverages[key] = values.length > 0
+          ? values.reduce((sum, v) => sum + v, 0) / values.length
+          : 0;
       });
 
-    // ==========================================
-    // BELOW STANDARD DIMENSION CALCULATION
-    // ==========================================
-    const standardMinLength = Number(formData.standardminLength) || 0;
-    const standardMinWidth = Number(formData.standardminWidth) || 0;
+      // ==========================================
+      // OBSERVED VALUE RANGES
+      // Range = Maximum - Minimum
+      // ==========================================
 
-    const belowStandardLengthCount = rows.filter(r => {
-      const value = Number(r.observedLength);
-      return (
-        standardMinLength > 0 &&
-        Number.isFinite(value) &&
-        value > 0 &&
-        value < standardMinLength
-      );
-    }).length;
+      
+      // ==========================================
+      // OBSERVED VALUE RANGES (MIN - MAX)
+      // ==========================================
 
-    const belowStandardWidthCount = rows.filter(r => {
-      const value = Number(r.observedWidth);
-      return (
-        standardMinWidth > 0 &&
-        Number.isFinite(value) &&
-        value > 0 &&
-        value < standardMinWidth
-      );
-    }).length;
+        const rangeKeys = [
+          'observedLength',
+          'observedWidth',
+          'observedEnds',
+          'observedPicks',
+          'observedCorrectedBagWt'
+        ];
 
-    const belowStdDimensionCount = belowStandardLengthCount + belowStandardWidthCount;
+        const columnRanges: Record<string, string> = {};
 
+        rangeKeys.forEach(key => {
 
-    //bellow minimum standard daimention
-    const standardBelowMinLength = Number(formData.standardbelowminLength) || 0;
-    const standardBelowMinWidth = Number(formData.standardbelowminWidth) || 0;
+          const values = rows
+            .map(r => Number(r[key]))
+            .filter(v => Number.isFinite(v) && v > 0);
 
-    const belowMinStandardLengthCount = rows.filter(r => {
-      const value = Number(r.observedLength);
-      return (
-        standardBelowMinLength > 0 &&
-        Number.isFinite(value) &&
-        value > 0 &&
-        value < standardBelowMinLength
-      );
-    }).length;
+          if (values.length > 0) {
+            const minValue = Math.min(...values);
+            const maxValue = Math.max(...values);
 
-    const belowMinStandardWidthCount = rows.filter(r => {
-      const value = Number(r.observedWidth);
-      return (
-        standardBelowMinWidth > 0 &&
-        Number.isFinite(value) &&
-        value > 0 &&
-        value < standardBelowMinWidth
-      );
-    }).length;
+            columnRanges[key] = `${minValue}-${maxValue}`;
+          } else {
+            columnRanges[key] = '-';
+          }
+        });
 
-    const belowminStdDimensionCount = belowMinStandardLengthCount + belowMinStandardWidthCount;
+      // ==========================================
+      // BELOW STANDARD DIMENSION CALCULATION
+      // ==========================================
+      const standardMinLength = Number(formData.standardminLength) || 0;
+      const standardMinWidth = Number(formData.standardminWidth) || 0;
 
-    // Total valid inspection rows
-    const totalInspectionRows = rows.filter(r =>
-      Number(r.observedLength) > 0
-    ).length;
-
-    // Below Standard Dimension Percentage
-    const belowStdDimension = totalInspectionRows > 0
-      ? Number(
-          ((belowStdDimensionCount / totalInspectionRows) * 100).toFixed(2)
-        )
-      : 0;
-
-
-
-    // ==========================================
-    // BELOW STANDARD ENDS / PICKS DM
-    // ==========================================
-      const standardEndsDm = Number(formData.standardEndsDm) || 0;
-      const standardPicksDm = Number(formData.standardPicksDm) || 0;
-      const standardHerakle = Number(formData.standardHerakle) || 0;
-
-      const belowStandardEndsCount = rows.filter(r => {
-      const value = Number(r.observedEnds);
+      const belowStandardLengthCount = rows.filter(r => {
+        const value = Number(r.observedLength);
         return (
-          standardEndsDm > 0 &&
+          standardMinLength > 0 &&
           Number.isFinite(value) &&
           value > 0 &&
-          value < standardEndsDm
+          value < standardMinLength
         );
       }).length;
 
-      const belowStandardPicksCount = rows.filter(r => {
-      const value = Number(r.observedPicks);
+      const belowStandardWidthCount = rows.filter(r => {
+        const value = Number(r.observedWidth);
         return (
-          standardPicksDm > 0 &&
+          standardMinWidth > 0 &&
           Number.isFinite(value) &&
           value > 0 &&
-          value < standardPicksDm
+          value < standardMinWidth
         );
       }).length;
 
-      const belowStandardHerakleCount = rows.filter(r => {
-      const value = Number(r.observedHerakle);
+      const belowStdDimensionCount = belowStandardLengthCount + belowStandardWidthCount;
+
+
+      //bellow minimum standard daimention
+      const standardBelowMinLength = Number(formData.standardbelowminLength) || 0;
+      const standardBelowMinWidth = Number(formData.standardbelowminWidth) || 0;
+
+      const belowMinStandardLengthCount = rows.filter(r => {
+        const value = Number(r.observedLength);
         return (
-          standardHerakle > 0 &&
+          standardBelowMinLength > 0 &&
           Number.isFinite(value) &&
           value > 0 &&
-          value < standardHerakle
+          value < standardBelowMinLength
         );
       }).length;
 
-      const belowStdEndsPicksDm = Number(belowStandardEndsCount) + Number(belowStandardPicksCount) + Number(belowStandardHerakleCount);
+      const belowMinStandardWidthCount = rows.filter(r => {
+        const value = Number(r.observedWidth);
+        return (
+          standardBelowMinWidth > 0 &&
+          Number.isFinite(value) &&
+          value > 0 &&
+          value < standardBelowMinWidth
+        );
+      }).length;
 
-    // ==========================================
-    // BELOW / ABOVE STANDARD CORRECTED BAG WT %
-    // ==========================================
+      const belowminStdDimensionCount = belowMinStandardLengthCount + belowMinStandardWidthCount;
 
-    const standardMinCorrectedBagWt =
-      Number(formData.standardminCorrectedBagWt) || 0;
-
-    const standardMaxCorrectedBagWt =
-      Number(formData.standardmaxCorrectedBagWt) || 0;
-
-    // Valid corrected bag weight rows
-    const validCorrectedBagWtRows = rows
-      .map(r => Number(r.observedCorrectedBagWt))
-      .filter(v => Number.isFinite(v) && v > 0);
-
-    const totalCorrectedBagWtRows = validCorrectedBagWtRows.length;
-
-    // Below minimum standard count
-    const belowStandardCorrectedBagWtCount =
-      validCorrectedBagWtRows.filter(
-        v => standardMinCorrectedBagWt > 0 &&
-            v < standardMinCorrectedBagWt
+      // Total valid inspection rows
+      const totalInspectionRows = rows.filter(r =>
+        Number(r.observedLength) > 0
       ).length;
 
-    // Above maximum standard count
-    const aboveStandardCorrectedBagWtCount =
-      validCorrectedBagWtRows.filter(
-        v => standardMaxCorrectedBagWt > 0 &&
-            v > standardMaxCorrectedBagWt
-      ).length;
-
-    // Below standard percentage
-    const belowStdCorrectedBagWtPercent =
-      totalCorrectedBagWtRows > 0
+      // Below Standard Dimension Percentage
+      const belowStdDimension = totalInspectionRows > 0
         ? Number(
-            (
-              (belowStandardCorrectedBagWtCount /
-                totalCorrectedBagWtRows) * 100
-            ).toFixed(2)
-          )
-        : 0;
-
-    // Above standard percentage
-    const aboveStdCorrectedBagWtPercent =
-      totalCorrectedBagWtRows > 0
-        ? Number(
-            (
-              (aboveStandardCorrectedBagWtCount /
-                totalCorrectedBagWtRows) * 100
-            ).toFixed(2)
+            ((belowStdDimensionCount / totalInspectionRows) * 100).toFixed(2)
           )
         : 0;
 
 
 
+      // ==========================================
+      // BELOW STANDARD ENDS / PICKS DM
+      // ==========================================
+        const standardEndsDm = Number(formData.standardEndsDm) || 0;
+        const standardPicksDm = Number(formData.standardPicksDm) || 0;
+        const standardHerakle = Number(formData.standardHerakle) || 0;
 
-    // ==========================================
-    // RETURN METRICS
-    // ==========================================
+        const belowStandardEndsCount = rows.filter(r => {
+        const value = Number(r.observedEnds);
+          return (
+            standardEndsDm > 0 &&
+            Number.isFinite(value) &&
+            value > 0 &&
+            value < standardEndsDm
+          );
+        }).length;
 
-    return {
-      metrics: {
+        const belowStandardPicksCount = rows.filter(r => {
+        const value = Number(r.observedPicks);
+          return (
+            standardPicksDm > 0 &&
+            Number.isFinite(value) &&
+            value > 0 &&
+            value < standardPicksDm
+          );
+        }).length;
 
-        totalNoOfBagCheck: totaldatarow.length,
+        const belowStandardHerakleCount = rows.filter(r => {
+        const value = Number(r.observedHerakle);
+          return (
+            standardHerakle > 0 &&
+            Number.isFinite(value) &&
+            value > 0 &&
+            value < standardHerakle
+          );
+        }).length;
 
-        avgObservedLength: Number(
-          columnAverages.observedLength.toFixed(2)
-        ),
+        const belowStdEndsPicksDm = Number(belowStandardEndsCount) + Number(belowStandardPicksCount) + Number(belowStandardHerakleCount);
 
-        avgObservedWidth: Number(
-          columnAverages.observedWidth.toFixed(2)
-        ),
+      // ==========================================
+      // BELOW / ABOVE STANDARD CORRECTED BAG WT %
+      // ==========================================
 
-        avgObservedEnds: Number(
-          columnAverages.observedEnds.toFixed(2)
-        ),
+      const standardMinCorrectedBagWt =
+        Number(formData.standardminCorrectedBagWt) || 0;
 
-        avgObservedPicks: Number(
-          columnAverages.observedPicks.toFixed(2)
-        ),
+      const standardMaxCorrectedBagWt =
+        Number(formData.standardmaxCorrectedBagWt) || 0;
 
-        avgObservedHerakle: Number(
-          columnAverages.observedHerakle.toFixed(2)
-        ),
+      // Valid corrected bag weight rows
+      const validCorrectedBagWtRows = rows
+        .map(r => Number(r.observedCorrectedBagWt))
+        .filter(v => Number.isFinite(v) && v > 0);
 
-        avgObservedHemmin: Number(
-          columnAverages.observedHemmin.toFixed(2)
-        ),
+      const totalCorrectedBagWtRows = validCorrectedBagWtRows.length;
 
-        avgObservedSafety: Number(
-          columnAverages.observedSafety.toFixed(2)
-        ),
+      // Below minimum standard count
+      const belowStandardCorrectedBagWtCount =
+        validCorrectedBagWtRows.filter(
+          v => standardMinCorrectedBagWt > 0 &&
+              v < standardMinCorrectedBagWt
+        ).length;
 
-        avgObservedMoisture: Number(
-          columnAverages.observedMoisture.toFixed(2)
-        ),
+      // Above maximum standard count
+      const aboveStandardCorrectedBagWtCount =
+        validCorrectedBagWtRows.filter(
+          v => standardMaxCorrectedBagWt > 0 &&
+              v > standardMaxCorrectedBagWt
+        ).length;
 
-        avgObservedBagWt: Number(
-          columnAverages.observedBagWt.toFixed(2)
-        ),
+      // Below standard percentage
+      const belowStdCorrectedBagWtPercent =
+        totalCorrectedBagWtRows > 0
+          ? Number(
+              (
+                (belowStandardCorrectedBagWtCount /
+                  totalCorrectedBagWtRows) * 100
+              ).toFixed(2)
+            )
+          : 0;
 
-        avgCorrectedBagWt: Number(
-          columnAverages.observedCorrectedBagWt.toFixed(2)
-        ),
-        hyLTPercentage: columnAverages.observedCorrectedBagWt>0 && formData.standardBagWt>0 ? (((Number(columnAverages.observedCorrectedBagWt.toFixed(2))-Number(formData.standardBagWt))/Number(formData.standardBagWt))*100).toFixed(2):0,
-        rangeObservedLength: columnRanges.observedLength,
-        rangeObservedWidth: columnRanges.observedWidth,
-        rangeObservedEnds: columnRanges.observedEnds,
-        rangeObservedPicks: columnRanges.observedPicks,
-        rangeCorrectedBagWt: columnRanges.observedCorrectedBagWt,
-        belowStdDimensionPrecent: belowStdDimension,
-        belowStdEndsPicksStichPerDm: belowStdEndsPicksDm,
-        belowMinimumDimension:belowminStdDimensionCount,
-        belowBagWtPercent: belowStdCorrectedBagWtPercent,
-        aboveBagWtPercent:aboveStdCorrectedBagWtPercent
-      },
+      // Above standard percentage
+      const aboveStdCorrectedBagWtPercent =
+        totalCorrectedBagWtRows > 0
+          ? Number(
+              (
+                (aboveStandardCorrectedBagWtCount /
+                  totalCorrectedBagWtRows) * 100
+              ).toFixed(2)
+            )
+          : 0;
 
-      result,
-    };
+
+
+
+      // ==========================================
+      // RETURN METRICS
+      // ==========================================
+
+      return {
+        metrics: {
+
+          totalNoOfBagCheck: totaldatarow.length,
+
+          avgObservedLength: Number(
+            columnAverages.observedLength.toFixed(2)
+          ),
+
+          avgObservedWidth: Number(
+            columnAverages.observedWidth.toFixed(2)
+          ),
+
+          avgObservedEnds: Number(
+            columnAverages.observedEnds.toFixed(2)
+          ),
+
+          avgObservedPicks: Number(
+            columnAverages.observedPicks.toFixed(2)
+          ),
+
+          avgObservedHerakle: Number(
+            columnAverages.observedHerakle.toFixed(2)
+          ),
+
+          avgObservedHemmin: Number(
+            columnAverages.observedHemmin.toFixed(2)
+          ),
+
+          avgObservedSafety: Number(
+            columnAverages.observedSafety.toFixed(2)
+          ),
+
+          avgObservedMoisture: Number(
+            columnAverages.observedMoisture.toFixed(2)
+          ),
+
+          avgObservedBagWt: Number(
+            columnAverages.observedBagWt.toFixed(2)
+          ),
+
+          avgCorrectedBagWt: Number(
+            columnAverages.observedCorrectedBagWt.toFixed(2)
+          ),
+          hyLTPercentage: columnAverages.observedCorrectedBagWt>0 && formData.standardBagWt>0 ? (((Number(columnAverages.observedCorrectedBagWt.toFixed(2))-Number(formData.standardBagWt))/Number(formData.standardBagWt))*100).toFixed(2):0,
+          rangeObservedLength: columnRanges.observedLength,
+          rangeObservedWidth: columnRanges.observedWidth,
+          rangeObservedEnds: columnRanges.observedEnds,
+          rangeObservedPicks: columnRanges.observedPicks,
+          rangeCorrectedBagWt: columnRanges.observedCorrectedBagWt,
+          belowStdDimensionPrecent: belowStdDimension,
+          belowStdEndsPicksStichPerDm: belowStdEndsPicksDm,
+          belowMinimumDimension:belowminStdDimensionCount,
+          belowBagWtPercent: belowStdCorrectedBagWtPercent,
+          aboveBagWtPercent:aboveStdCorrectedBagWtPercent
+        },
+
+        result,
+      };
+    },
   },
-},
   
   'FORM-25': {
     code: 'FORM-25',
@@ -2966,7 +3129,6 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
       };
     },
   },
-
 
   'FORM-26': {
     code: 'FORM-26',
