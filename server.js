@@ -145,7 +145,7 @@ const ALLOWED_ROLES = [
   'SQC Inspector / User',
   'Viewer / Auditor',
 ];
-const GRANTABLE_MODULES = ['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS', 'MASTERS'];
+const GRANTABLE_MODULES = ['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS', 'REPORTS_2', 'MASTERS'];
 const ADMIN_ONLY_MODULES = ['USERS', 'AUDIT_LOGS', 'SETTINGS'];
 const ALL_MODULES = [...GRANTABLE_MODULES, ...ADMIN_ONLY_MODULES];
 const ALLOWED_DATA_SCOPES = ['OWN', 'DEPARTMENT', 'ALL'];
@@ -487,6 +487,61 @@ function mapStandardRow(s) {
     createdAt: s.created_at,
     updatedAt: s.updated_at,
   };
+}
+
+function mapReportRemarkResponseRow(r) {
+  return {
+    id: r.id,
+    remarkId: r.remark_id,
+    userId: r.user_id,
+    userName: r.user_name,
+    userRole: r.user_role || '',
+    responseText: r.response_text,
+    createdAt: r.created_at,
+  };
+}
+
+function mapReportRemarkRow(r, responses = []) {
+  return {
+    id: r.id,
+    formCode: r.form_code || 'ALL',
+    formTitle: r.form_title || '',
+    fromDate: r.from_date || '',
+    toDate: r.to_date || '',
+    remarkText: r.remark_text,
+    status: r.status === 'CLOSED' ? 'CLOSED' : 'OPEN',
+    createdById: r.created_by_id,
+    createdByName: r.created_by_name,
+    createdByRole: r.created_by_role || '',
+    lastActivityById: r.last_activity_by_id || r.created_by_id || '',
+    lastActivityByName: r.last_activity_by_name || r.created_by_name || '',
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+    closedById: r.closed_by_id || undefined,
+    closedByName: r.closed_by_name || undefined,
+    closedAt: r.closed_at || undefined,
+    responses,
+  };
+}
+
+async function fetchReportRemarksWithResponses(dbClient, limit = 200) {
+  const safeLimit = Math.min(Math.max(Number(limit) || 200, 1), 500);
+  const remarksRes = await dbClient.query(
+    `SELECT * FROM report_remarks ORDER BY CASE WHEN status = 'OPEN' THEN 0 ELSE 1 END, updated_at DESC LIMIT $1`,
+    [safeLimit]
+  );
+  if (remarksRes.rows.length === 0) return [];
+  const remarkIds = remarksRes.rows.map(r => r.id);
+  const respRes = await dbClient.query(
+    `SELECT * FROM report_remark_responses WHERE remark_id = ANY($1::text[]) ORDER BY created_at ASC`,
+    [remarkIds]
+  );
+  const respMap = {};
+  for (const row of respRes.rows) {
+    if (!respMap[row.remark_id]) respMap[row.remark_id] = [];
+    respMap[row.remark_id].push(mapReportRemarkResponseRow(row));
+  }
+  return remarksRes.rows.map(row => mapReportRemarkRow(row, respMap[row.id] || []));
 }
 
 function normalizeInspectionPayload(raw = {}) {
@@ -843,6 +898,41 @@ async function initDatabase() {
         updated_by VARCHAR(150),
         updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
+
+      CREATE TABLE IF NOT EXISTS report_remarks (
+        id VARCHAR(100) PRIMARY KEY,
+        form_code VARCHAR(50) NOT NULL DEFAULT 'ALL',
+        form_title VARCHAR(255) DEFAULT '',
+        from_date VARCHAR(30) DEFAULT '',
+        to_date VARCHAR(30) DEFAULT '',
+        remark_text TEXT NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+        created_by_id VARCHAR(100) NOT NULL,
+        created_by_name VARCHAR(150) NOT NULL,
+        created_by_role VARCHAR(80) DEFAULT '',
+        last_activity_by_id VARCHAR(100) DEFAULT '',
+        last_activity_by_name VARCHAR(150) DEFAULT '',
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        closed_by_id VARCHAR(100),
+        closed_by_name VARCHAR(150),
+        closed_at TIMESTAMP WITH TIME ZONE
+      );
+      CREATE INDEX IF NOT EXISTS idx_report_remarks_status ON report_remarks (status);
+      CREATE INDEX IF NOT EXISTS idx_report_remarks_form ON report_remarks (form_code);
+      CREATE INDEX IF NOT EXISTS idx_report_remarks_updated ON report_remarks (updated_at DESC);
+
+      CREATE TABLE IF NOT EXISTS report_remark_responses (
+        id VARCHAR(100) PRIMARY KEY,
+        remark_id VARCHAR(100) NOT NULL REFERENCES report_remarks(id) ON DELETE CASCADE,
+        user_id VARCHAR(100) NOT NULL,
+        user_name VARCHAR(150) NOT NULL,
+        user_role VARCHAR(80) DEFAULT '',
+        response_text TEXT NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_report_remark_responses_remark ON report_remark_responses (remark_id);
+      CREATE INDEX IF NOT EXISTS idx_report_remark_responses_created ON report_remark_responses (created_at ASC);
     `);
 
     // Load persisted Maintenance Mode setting from PostgreSQL
@@ -927,6 +1017,24 @@ async function initDatabase() {
       SET data_scope = 'OWN'
       WHERE role <> 'Admin' AND (data_scope IS NULL OR data_scope NOT IN ('OWN', 'DEPARTMENT', 'ALL'))
     `);
+
+    // One-time non-destructive backfill: grant REPORTS_2 to existing users who already have REPORTS
+    const migRep2Res = await client.query(`SELECT 1 FROM system_settings WHERE key = 'migrated_reports_2_perm' LIMIT 1`);
+    if (migRep2Res.rows.length === 0) {
+      await client.query(`
+        UPDATE users
+        SET permitted_modules = COALESCE(permitted_modules, '[]'::jsonb) || '["REPORTS_2"]'::jsonb,
+            updated_at = NOW()
+        WHERE role <> 'Admin'
+          AND COALESCE(permitted_modules, '[]'::jsonb) ? 'REPORTS'
+          AND NOT (COALESCE(permitted_modules, '[]'::jsonb) ? 'REPORTS_2')
+      `);
+      await client.query(`
+        INSERT INTO system_settings (key, value, updated_by, updated_at)
+        VALUES ('migrated_reports_2_perm', '{"migrated": true}'::jsonb, 'SYSTEM', NOW())
+        ON CONFLICT (key) DO NOTHING
+      `);
+    }
 
     // Create / upgrade all 38 individual form tables
     for (const [fCode, tblName] of Object.entries(FORM_TABLE_MAP)) {
@@ -1203,7 +1311,7 @@ function expandAllPermittedAliases(permittedForms = []) {
 function canAccessInspectionRow(user, row) {
   if (!user || !user.is_active) return false;
   if (isAdminRole(user.role)) return true;
-  if (!hasAnyModuleAccess(user, ['INSPECTIONS', 'APPROVALS', 'DASHBOARD', 'REPORTS'])) return false;
+  if (!hasAnyModuleAccess(user, ['INSPECTIONS', 'APPROVALS', 'DASHBOARD', 'REPORTS', 'REPORTS_2'])) return false;
 
   const scope = sanitizeDataScope(user.dataScope || user.data_scope, user.role);
   let scopeOk = false;
@@ -2197,7 +2305,7 @@ app.get(
   '/api/inspections',
   ensureDatabaseMiddleware,
   authenticateToken,
-  requireAnyModule(['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS']),
+  requireAnyModule(['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS', 'REPORTS_2']),
   async (req, res) => {
     const { formCode, status, result, departmentId, fromDate, toDate, limit = 500 } = req.query;
     try {
@@ -2263,7 +2371,7 @@ app.get(
   '/api/inspections/:id',
   ensureDatabaseMiddleware,
   authenticateToken,
-  requireAnyModule(['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS']),
+  requireAnyModule(['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS', 'REPORTS_2']),
   async (req, res) => {
     const { id } = req.params;
     try {
@@ -2964,17 +3072,224 @@ app.delete('/api/standards/:id', ...requireMasterWriteAccess, async (req, res) =
   }
 });
 
+// ==============================================================================
+// 12B. REPORT 2 MULTI-USER REMARKS & THREADED RESPONSE CYCLE APIS
+// ==============================================================================
+
+app.get('/api/report-remarks', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
+  try {
+    const remarks = await fetchReportRemarksWithResponses(pool, 200);
+    res.json({ success: true, remarks });
+  } catch (err) {
+    if (isPgConnectionError(err)) {
+      isDatabaseConnected = false;
+      lastDbError = err.message;
+      return res.status(503).json({ success: false, dbUnavailable: true, message: `PostgreSQL error: ${err.message}` });
+    }
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post(
+  '/api/report-remarks',
+  ensureDatabaseMiddleware,
+  authenticateToken,
+  requireAnyModule(['REPORTS_2', 'REPORTS']),
+  async (req, res) => {
+    const { formCode = 'ALL', formTitle = '', fromDate = '', toDate = '', remarkText } = req.body || {};
+    const cleanText = typeof remarkText === 'string' ? remarkText.trim() : '';
+    if (!cleanText) {
+      return res.status(400).json({ success: false, message: 'Remark text is required.' });
+    }
+
+    const cleanFormCode = String(formCode || 'ALL').trim() || 'ALL';
+    const cleanFormTitle = String(formTitle || '').trim();
+    const cleanFrom = String(fromDate || '').trim();
+    const cleanTo = String(toDate || '').trim();
+    const remarkId = `rem-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const actorName = req.user.display_name || req.user.username || 'SQC User';
+    const actorRole = req.user.role || '';
+
+    try {
+      const insRes = await pool.query(
+        `INSERT INTO report_remarks (
+           id, form_code, form_title, from_date, to_date, remark_text, status,
+           created_by_id, created_by_name, created_by_role,
+           last_activity_by_id, last_activity_by_name, created_at, updated_at
+         ) VALUES (
+           $1, $2, $3, $4, $5, $6, 'OPEN',
+           $7, $8, $9,
+           $7, $8, NOW(), NOW()
+         )
+         RETURNING *`,
+        [
+          remarkId,
+          cleanFormCode,
+          cleanFormTitle,
+          cleanFrom,
+          cleanTo,
+          cleanText,
+          req.user.id,
+          actorName,
+          actorRole,
+        ]
+      );
+
+      await logAuditEvent(pool, {
+        entityType: 'REPORT_REMARK',
+        entityId: remarkId,
+        action: 'CREATE_REMARK',
+        user: req.user,
+        details: { formCode: cleanFormCode, fromDate: cleanFrom, toDate: cleanTo },
+      });
+
+      res.json({ success: true, remark: mapReportRemarkRow(insRes.rows[0], []) });
+    } catch (err) {
+      if (isPgConnectionError(err)) {
+        isDatabaseConnected = false;
+        lastDbError = err.message;
+        return res.status(503).json({ success: false, dbUnavailable: true, message: `PostgreSQL error: ${err.message}` });
+      }
+      res.status(500).json({ success: false, message: err.message });
+    }
+  }
+);
+
+app.post('/api/report-remarks/:id/responses', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  const cleanText = typeof req.body?.responseText === 'string' ? req.body.responseText.trim() : '';
+  if (!cleanText) {
+    return res.status(400).json({ success: false, message: 'Response text is required.' });
+  }
+
+  const actorName = req.user.display_name || req.user.username || 'SQC User';
+  const actorRole = req.user.role || '';
+  const respId = `remr-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+  try {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const remRes = await client.query(`SELECT * FROM report_remarks WHERE id = $1 LIMIT 1`, [id]);
+      if (remRes.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ success: false, message: 'Report remark not found.' });
+      }
+      if (remRes.rows[0].status === 'CLOSED') {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ success: false, message: 'This remark has already been closed by its creator.' });
+      }
+
+      await client.query(
+        `INSERT INTO report_remark_responses (id, remark_id, user_id, user_name, user_role, response_text, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
+        [respId, id, req.user.id, actorName, actorRole, cleanText]
+      );
+
+      const updRem = await client.query(
+        `UPDATE report_remarks
+         SET updated_at = NOW(), last_activity_by_id = $2, last_activity_by_name = $3
+         WHERE id = $1
+         RETURNING *`,
+        [id, req.user.id, actorName]
+      );
+
+      const allResp = await client.query(
+        `SELECT * FROM report_remark_responses WHERE remark_id = $1 ORDER BY created_at ASC`,
+        [id]
+      );
+
+      await logAuditEvent(client, {
+        entityType: 'REPORT_REMARK',
+        entityId: id,
+        action: 'ADD_REMARK_RESPONSE',
+        user: req.user,
+        details: { responseId: respId, formCode: updRem.rows[0].form_code },
+      });
+
+      await client.query('COMMIT');
+      res.json({
+        success: true,
+        remark: mapReportRemarkRow(updRem.rows[0], allResp.rows.map(mapReportRemarkResponseRow)),
+      });
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    if (isPgConnectionError(err)) {
+      isDatabaseConnected = false;
+      lastDbError = err.message;
+      return res.status(503).json({ success: false, dbUnavailable: true, message: `PostgreSQL error: ${err.message}` });
+    }
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/report-remarks/:id/close', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  const actorName = req.user.display_name || req.user.username || 'SQC User';
+
+  try {
+    const existingRes = await pool.query(`SELECT * FROM report_remarks WHERE id = $1 LIMIT 1`, [id]);
+    if (existingRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Report remark not found.' });
+    }
+    const existing = existingRes.rows[0];
+    if (existing.created_by_id !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the user who raised this remark can close it.',
+      });
+    }
+
+    const upd = await pool.query(
+      `UPDATE report_remarks
+       SET status = 'CLOSED', closed_by_id = $2, closed_by_name = $3, closed_at = NOW(), updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [id, req.user.id, actorName]
+    );
+    const allResp = await pool.query(
+      `SELECT * FROM report_remark_responses WHERE remark_id = $1 ORDER BY created_at ASC`,
+      [id]
+    );
+
+    await logAuditEvent(pool, {
+      entityType: 'REPORT_REMARK',
+      entityId: id,
+      action: 'CLOSE_REMARK',
+      user: req.user,
+      details: { formCode: existing.form_code },
+    });
+
+    res.json({
+      success: true,
+      remark: mapReportRemarkRow(upd.rows[0], allResp.rows.map(mapReportRemarkResponseRow)),
+    });
+  } catch (err) {
+    if (isPgConnectionError(err)) {
+      isDatabaseConnected = false;
+      lastDbError = err.message;
+      return res.status(503).json({ success: false, dbUnavailable: true, message: `PostgreSQL error: ${err.message}` });
+    }
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // Full Combined Snapshot Sync (/api/all-data) - Strictly Scoped Per Authenticated User
 app.get('/api/all-data', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
   try {
     const admin = isAdminRole(req.user.role);
     const hasAnyGranted = admin || hasAnyModuleAccess(req.user, GRANTABLE_MODULES);
-    const canViewInspections = admin || hasAnyModuleAccess(req.user, ['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS']);
+    const canViewInspections = admin || hasAnyModuleAccess(req.user, ['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS', 'REPORTS_2']);
 
     const insParams = [];
     const insScopeSql = canViewInspections ? buildInspectionScopeWhere(req.user, insParams) : ' AND 1=0';
 
-    const [u, perms, d, s, m, l, q, std, ins, appSet] = await Promise.all([
+    const [u, perms, d, s, m, l, q, std, ins, appSet, reportRemarks] = await Promise.all([
       admin
         ? pool.query('SELECT id, username, employee_code, display_name, email, role, department_id, department_name, phone, is_active, can_edit_entries, can_delete_entries, permitted_modules, data_scope, token_version, created_at, updated_at FROM users ORDER BY display_name ASC')
         : Promise.resolve({ rows: [] }),
@@ -2991,6 +3306,7 @@ app.get('/api/all-data', ensureDatabaseMiddleware, authenticateToken, async (req
         ? pool.query(`SELECT * FROM inspections WHERE 1=1 ${insScopeSql} ORDER BY created_at DESC LIMIT 500`, insParams)
         : Promise.resolve({ rows: [] }),
       pool.query(`SELECT value FROM system_settings WHERE key = 'app_settings' LIMIT 1`),
+      fetchReportRemarksWithResponses(pool, 200),
     ]);
 
     const permsMap = {};
@@ -3010,6 +3326,7 @@ app.get('/api/all-data', ensureDatabaseMiddleware, authenticateToken, async (req
       qualities: q.rows.map(mapQualityRow),
       standards: std.rows.map(mapStandardRow),
       inspections: ins.rows.map(mapInspectionRow),
+      reportRemarks,
       settings: settingsVal,
     };
 

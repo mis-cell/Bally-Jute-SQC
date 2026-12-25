@@ -13,6 +13,7 @@ import {
   StandardDefinition,
   InspectionRecord,
   ApplicationSettings,
+  ReportRemark,
 } from '../types';
 import {
   emitMaintenanceLockout,
@@ -125,6 +126,7 @@ export interface AllPostgresPayload {
   qualities: QualityMaster[];
   standards: StandardDefinition[];
   inspections: InspectionRecord[];
+  reportRemarks?: ReportRemark[];
   settings?: Partial<ApplicationSettings>;
 }
 
@@ -524,6 +526,7 @@ class PostgresService {
           qualities: Array.isArray(raw.qualities) ? raw.qualities : [],
           standards: Array.isArray(raw.standards) ? raw.standards : [],
           inspections: Array.isArray(raw.inspections) ? raw.inspections : [],
+          reportRemarks: Array.isArray(raw.reportRemarks) ? raw.reportRemarks : [],
           settings: raw.settings || undefined,
         },
       };
@@ -1612,6 +1615,97 @@ class PostgresService {
       }
     } catch (err: any) {
       return { success: false, message: err.message || 'Network error connecting to backend server.' };
+    }
+  }
+
+  // ==========================================
+  // 4B. REPORT 2 REMARKS & RESPONSE CYCLE APIS
+  // ==========================================
+  public async createReportRemark(payload: {
+    formCode: string;
+    formTitle?: string;
+    fromDate?: string;
+    toDate?: string;
+    remarkText: string;
+  }): Promise<{ success: boolean; remark?: ReportRemark; message?: string }> {
+    if (!this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl)) {
+      return { success: false, message: 'Backend server URL is not configured.' };
+    }
+    try {
+      const res = await fetch(`${this.apiUrl}/api/report-remarks`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload),
+      });
+      await this.handleMaintenanceResponse(res);
+      if (!this.isJsonResponse(res)) {
+        return { success: false, message: 'Express backend API not responding.' };
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return { success: false, message: json?.message || `Failed to save remark (HTTP ${res.status}).` };
+      }
+      return { success: true, remark: json.remark };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error saving report remark.' };
+    }
+  }
+
+  public async addReportRemarkResponse(
+    remarkId: string,
+    responseText: string
+  ): Promise<{ success: boolean; remark?: ReportRemark; message?: string }> {
+    if (!this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl)) {
+      return { success: false, message: 'Backend server URL is not configured.' };
+    }
+    try {
+      const res = await fetch(
+        `${this.apiUrl}/api/report-remarks/${encodeURIComponent(remarkId)}/responses`,
+        {
+          method: 'POST',
+          headers: this.getHeaders(),
+          body: JSON.stringify({ responseText }),
+        }
+      );
+      await this.handleMaintenanceResponse(res);
+      if (!this.isJsonResponse(res)) {
+        return { success: false, message: 'Express backend API not responding.' };
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return { success: false, message: json?.message || `Failed to send response (HTTP ${res.status}).` };
+      }
+      return { success: true, remark: json.remark };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error sending remark response.' };
+    }
+  }
+
+  public async closeReportRemark(
+    remarkId: string
+  ): Promise<{ success: boolean; remark?: ReportRemark; message?: string }> {
+    if (!this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl)) {
+      return { success: false, message: 'Backend server URL is not configured.' };
+    }
+    try {
+      const res = await fetch(
+        `${this.apiUrl}/api/report-remarks/${encodeURIComponent(remarkId)}/close`,
+        {
+          method: 'POST',
+          headers: this.getHeaders(),
+        }
+      );
+      await this.handleMaintenanceResponse(res);
+      if (!this.isJsonResponse(res)) {
+        return { success: false, message: 'Express backend API not responding.' };
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return { success: false, message: json?.message || `Failed to close remark (HTTP ${res.status}).` };
+      }
+      return { success: true, remark: json.remark };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error closing remark.' };
     }
   }
 

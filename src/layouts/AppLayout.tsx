@@ -5,6 +5,7 @@ import {
   ClipboardList,
   CheckCircle2,
   FileBarChart,
+  FileSpreadsheet,
   Database,
   Settings,
   Menu,
@@ -32,6 +33,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
     currentUser,
     logout,
     canAccessForm,
+    canAccessModule,
     isRole,
     hasPermission,
     maintenanceStatus,
@@ -291,11 +293,11 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
       )}
 
       {/* Main Workspace Frame */}
-      <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden">
-        {/* Left-Hand Sidebar Navigation */}
+      <div className="relative flex-1 flex min-h-0 min-w-0 overflow-hidden">
+        {/* Left-Hand Auto-Collapsed Sidebar Drawer */}
         <aside
           id="main-sidebar"
-          className={`fixed inset-y-0 left-0 z-30 w-72 bg-[#FFF8F6] border-r border-[#F5D0CB] flex flex-col min-h-0 overflow-hidden transition-transform duration-200 ease-in-out lg:static lg:h-full lg:shrink-0 lg:translate-x-0 ${
+          className={`absolute inset-y-0 left-0 z-30 w-72 bg-[#FFF8F6] border-r border-[#F5D0CB] flex flex-col min-h-0 overflow-hidden transition-transform duration-200 ease-in-out ${
             sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
           }`}
         >
@@ -462,6 +464,25 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
               <span>Reports & Analytics</span>
             </NavLink>
 
+            {/* Report 2 */}
+            {canAccessModule('REPORTS_2') && (
+              <NavLink
+                to="/reports-2"
+                id="nav-link-reports-2"
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-3 py-2.5 rounded-lg font-bold text-[13px] transition-colors ${
+                    isActive
+                      ? 'bg-[#B93E3A] text-[#FFFFFF] shadow-sm'
+                      : 'text-[#393334] hover:bg-[#FFFFFF] hover:text-[#EA5551]'
+                  }`
+                }
+              >
+                <FileSpreadsheet size={18} className="shrink-0" />
+                <span>Report 2</span>
+              </NavLink>
+            )}
+
             {/* Masters (Visible to Admins / HODs) */}
             {hasPermission('MANAGE_MASTERS') && (
               <div>
@@ -487,6 +508,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
                     <NavLink
                       to="/masters/departments"
                       id="nav-master-dept"
+                      onClick={() => setSidebarOpen(false)}
                       className={({ isActive }) =>
                         `block px-2.5 py-1.5 rounded transition-colors ${
                           isActive
@@ -501,6 +523,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
                     <NavLink
                       to="/masters/sections"
                       id="nav-master-sec"
+                      onClick={() => setSidebarOpen(false)}
                       className={({ isActive }) =>
                         `block px-2.5 py-1.5 rounded transition-colors ${
                           isActive
@@ -515,6 +538,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
                     <NavLink
                       to="/masters/machines"
                       id="nav-master-mach"
+                      onClick={() => setSidebarOpen(false)}
                       className={({ isActive }) =>
                         `block px-2.5 py-1.5 rounded transition-colors ${
                           isActive
@@ -529,6 +553,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
                     <NavLink
                       to="/masters/looms"
                       id="nav-master-loom"
+                      onClick={() => setSidebarOpen(false)}
                       className={({ isActive }) =>
                         `block px-2.5 py-1.5 rounded transition-colors ${
                           isActive
@@ -543,6 +568,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
                     <NavLink
                       to="/masters/qualities"
                       id="nav-master-qual"
+                      onClick={() => setSidebarOpen(false)}
                       className={({ isActive }) =>
                         `block px-2.5 py-1.5 rounded transition-colors ${
                           isActive
@@ -557,6 +583,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
                     <NavLink
                       to="/masters/specs"
                       id="nav-master-spec"
+                      onClick={() => setSidebarOpen(false)}
                       className={({ isActive }) =>
                         `block px-2.5 py-1.5 rounded transition-colors ${
                           isActive
@@ -571,6 +598,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
                     <NavLink
                       to="/masters/standards"
                       id="nav-master-std"
+                      onClick={() => setSidebarOpen(false)}
                       className={({ isActive }) =>
                         `block px-2.5 py-1.5 rounded transition-colors ${
                           isActive
@@ -674,21 +702,21 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
           </div>
         </aside>
 
-        {/* Mobile Backdrop */}
+        {/* Overlay Backdrop on all screen sizes */}
         {sidebarOpen && (
           <div
             onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 bg-[#393334]/50 backdrop-blur-2xs z-20 lg:hidden"
+            className="absolute inset-0 bg-[#393334]/40 backdrop-blur-2xs z-20"
             aria-hidden="true"
           />
         )}
 
-        {/* Main Content - Independent Scroll */}
+        {/* Main Content - Full Width Maximized */}
         <main
           id="app-main-content"
-          className="flex-1 min-w-0 min-h-0 h-full overflow-y-auto overflow-x-hidden p-4 md:p-6 lg:p-8 bg-[#FFF8F6]"
+          className="flex-1 min-w-0 min-h-0 h-full overflow-y-auto overflow-x-hidden p-4 md:p-6 bg-[#FFF8F6]"
         >
-          <div className="max-w-7xl mx-auto">{children}</div>
+          <div className="w-full max-w-[1600px] mx-auto">{children}</div>
         </main>
       </div>
     </div>

@@ -11,6 +11,7 @@ import { InspectionsListPage } from './pages/InspectionsListPage';
 import { InspectionFormPage } from './pages/InspectionFormPage';
 import { ApprovalsPage } from './pages/ApprovalsPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { Report2Page } from './pages/Report2Page';
 import { MastersPage } from './pages/MastersPage';
 import { UsersPage } from './pages/UsersPage';
 import { AuditTrailPage } from './pages/AuditTrailPage';
@@ -22,6 +23,7 @@ const MODULE_HOME_ROUTES: Array<{ module: AppModule; path: string; label: string
   { module: 'INSPECTIONS', path: '/inspections', label: 'Inspection Records' },
   { module: 'APPROVALS', path: '/approvals', label: 'Approvals Workflow' },
   { module: 'REPORTS', path: '/reports', label: 'Reports & Analytics' },
+  { module: 'REPORTS_2', path: '/reports-2', label: 'Report 2' },
   { module: 'MASTERS', path: '/masters/departments', label: 'Master Data' },
   { module: 'USERS', path: '/admin/users', label: 'Users & Form Permissions' },
 ];
@@ -222,6 +224,14 @@ export function App() {
             element={
               <ProtectedLayout requiredModule="REPORTS">
                 <ReportsPage />
+              </ProtectedLayout>
+            }
+          />
+          <Route
+            path="/reports-2"
+            element={
+              <ProtectedLayout requiredModule="REPORTS_2">
+                <Report2Page />
               </ProtectedLayout>
             }
           />

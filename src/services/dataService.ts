@@ -16,6 +16,7 @@ import {
   AppNotification,
   ApplicationSettings,
   UserProfile,
+  ReportRemark,
 } from '../types';
 import { INITIAL_SETTINGS } from '../constants/initialData';
 import { postgresService, AllPostgresPayload, broadcastDataChange } from './postgresService';
@@ -76,6 +77,7 @@ class DataService {
   private inspections: InspectionRecord[] = [];
   private auditLogs: AuditLogItem[] = [];
   private notifications: AppNotification[] = [];
+  private reportRemarks: ReportRemark[] = [];
 
   constructor() {
     postgresService.registerDataHydrator(payload => this.hydrateFromPostgres(payload));
@@ -95,6 +97,7 @@ class DataService {
     this.inspections = [];
     this.auditLogs = [];
     this.notifications = [];
+    this.reportRemarks = [];
     broadcastDataChange('clear_cache');
   }
 
@@ -104,6 +107,7 @@ class DataService {
     this.inspections = [];
     this.auditLogs = [];
     this.notifications = [];
+    this.reportRemarks = [];
   }
 
   /**
@@ -130,6 +134,9 @@ class DataService {
       this.inspections = [...data.inspections].sort(
         (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
       );
+    }
+    if (Array.isArray(data.reportRemarks)) {
+      this.reportRemarks = [...data.reportRemarks];
     }
     if (data.settings) {
       this.settings = { ...INITIAL_SETTINGS, ...data.settings };
@@ -289,6 +296,65 @@ class DataService {
     this.inspections = [];
     broadcastDataChange('inspections_cleared');
     return pgRes;
+  }
+
+  // Report 2 Collaborative Remarks (PostgreSQL-persisted)
+  getReportRemarks(): ReportRemark[] {
+    return this.reportRemarks;
+  }
+
+  private upsertInMemoryReportRemark(remark: ReportRemark): ReportRemark {
+    const idx = this.reportRemarks.findIndex(r => r.id === remark.id);
+    const updated =
+      idx >= 0
+        ? [remark, ...this.reportRemarks.slice(0, idx), ...this.reportRemarks.slice(idx + 1)]
+        : [remark, ...this.reportRemarks];
+    this.reportRemarks = updated.sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'OPEN' ? -1 : 1;
+      return new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime();
+    });
+    return remark;
+  }
+
+  async createReportRemark(payload: {
+    formCode: string;
+    formTitle?: string;
+    fromDate?: string;
+    toDate?: string;
+    remarkText: string;
+  }): Promise<{ success: boolean; remark?: ReportRemark; message?: string }> {
+    const pgRes = await postgresService.createReportRemark(payload);
+    if (!pgRes.success || !pgRes.remark) {
+      return { success: false, message: pgRes.message || 'Failed to save remark.' };
+    }
+    this.upsertInMemoryReportRemark(pgRes.remark);
+    broadcastDataChange('report_remark_create');
+    return { success: true, remark: pgRes.remark };
+  }
+
+  async addReportRemarkResponse(
+    remarkId: string,
+    responseText: string
+  ): Promise<{ success: boolean; remark?: ReportRemark; message?: string }> {
+    const pgRes = await postgresService.addReportRemarkResponse(remarkId, responseText);
+    if (!pgRes.success || !pgRes.remark) {
+      return { success: false, message: pgRes.message || 'Failed to save response.' };
+    }
+    this.upsertInMemoryReportRemark(pgRes.remark);
+    broadcastDataChange('report_remark_reply');
+    return { success: true, remark: pgRes.remark };
+  }
+
+  async closeReportRemark(
+    remarkId: string
+  ): Promise<{ success: boolean; remark?: ReportRemark; message?: string }> {
+    const pgRes = await postgresService.closeReportRemark(remarkId);
+    if (!pgRes.success || !pgRes.remark) {
+      return { success: false, message: pgRes.message || 'Failed to close remark.' };
+    }
+    this.upsertInMemoryReportRemark(pgRes.remark);
+    broadcastDataChange('report_remark_close');
+    return { success: true, remark: pgRes.remark };
   }
 
   // Masters (PostgreSQL-first writes; memory updates only on server confirmation)

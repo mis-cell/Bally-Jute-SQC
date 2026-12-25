@@ -9,6 +9,7 @@ export type AppModule =
   | 'INSPECTIONS'
   | 'APPROVALS'
   | 'REPORTS'
+  | 'REPORTS_2'
   | 'MASTERS'
   | 'USERS'
   | 'AUDIT_LOGS'
@@ -21,6 +22,7 @@ export const GRANTABLE_MODULES: AppModule[] = [
   'INSPECTIONS',
   'APPROVALS',
   'REPORTS',
+  'REPORTS_2',
   'MASTERS',
 ];
 
@@ -56,6 +58,12 @@ export const MODULE_DEFINITIONS: Array<{
     id: 'REPORTS',
     label: 'Reports & Analytics',
     description: 'View SQC analytics, summary trends, and export authorized inspection data.',
+    adminOnly: false,
+  },
+  {
+    id: 'REPORTS_2',
+    label: 'Report 2',
+    description: 'View date & form printable SQC preview reports directly with collaborative team remarks.',
     adminOnly: false,
   },
   {
@@ -278,3 +286,35 @@ export interface ApplicationSettings {
   postgresApiKey?: string;
   enablePostgresSync?: boolean;
 }
+
+export interface ReportRemarkResponse {
+  id: string;
+  remarkId: string;
+  userId: string;
+  userName: string;
+  userRole: string;
+  responseText: string;
+  createdAt: string;
+}
+
+export interface ReportRemark {
+  id: string;
+  formCode: string;
+  formTitle: string;
+  fromDate: string;
+  toDate: string;
+  remarkText: string;
+  status: 'OPEN' | 'CLOSED';
+  createdById: string;
+  createdByName: string;
+  createdByRole: string;
+  lastActivityById: string;
+  lastActivityByName: string;
+  createdAt: string;
+  updatedAt: string;
+  closedById?: string;
+  closedByName?: string;
+  closedAt?: string;
+  responses: ReportRemarkResponse[];
+}
+

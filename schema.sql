@@ -1671,3 +1671,40 @@ VALUES (
 )
 ON CONFLICT (key) DO NOTHING;
 
+-- REPORT 2 COLLABORATIVE REMARKS & USER RESPONSE THREAD TABLES
+CREATE TABLE IF NOT EXISTS report_remarks (
+    id VARCHAR(100) PRIMARY KEY,
+    form_code VARCHAR(50) NOT NULL DEFAULT 'ALL',
+    form_title VARCHAR(255) DEFAULT '',
+    from_date VARCHAR(30) DEFAULT '',
+    to_date VARCHAR(30) DEFAULT '',
+    remark_text TEXT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+    created_by_id VARCHAR(100) NOT NULL,
+    created_by_name VARCHAR(150) NOT NULL,
+    created_by_role VARCHAR(80) DEFAULT '',
+    last_activity_by_id VARCHAR(100) DEFAULT '',
+    last_activity_by_name VARCHAR(150) DEFAULT '',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    closed_by_id VARCHAR(100),
+    closed_by_name VARCHAR(150),
+    closed_at TIMESTAMP WITH TIME ZONE
+);
+CREATE INDEX IF NOT EXISTS idx_report_remarks_status ON report_remarks (status);
+CREATE INDEX IF NOT EXISTS idx_report_remarks_form ON report_remarks (form_code);
+CREATE INDEX IF NOT EXISTS idx_report_remarks_updated ON report_remarks (updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS report_remark_responses (
+    id VARCHAR(100) PRIMARY KEY,
+    remark_id VARCHAR(100) NOT NULL REFERENCES report_remarks(id) ON DELETE CASCADE,
+    user_id VARCHAR(100) NOT NULL,
+    user_name VARCHAR(150) NOT NULL,
+    user_role VARCHAR(80) DEFAULT '',
+    response_text TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_report_remark_responses_remark ON report_remark_responses (remark_id);
+CREATE INDEX IF NOT EXISTS idx_report_remark_responses_created ON report_remark_responses (created_at ASC);
+
+

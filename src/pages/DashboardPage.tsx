@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ClipboardCheck,
@@ -12,12 +12,16 @@ import {
   Building,
   Layers,
   FileSpreadsheet,
+  MessageSquare,
+  Send,
+  Lock,
 } from 'lucide-react';
 import { dataService } from '../services/dataService';
 import { useAuth } from '../context/AuthContext';
 import { StatCard, StatusBadge, ResultBadge } from '../components/common/Badges';
 import { FORM_REGISTRY } from '../constants/formsRegistry';
 import { useRealtimeData } from '../hooks/useRealtimeSync';
+import { ReportRemarksPopupModal } from '../components/ReportRemarksPopupModal';
 
 export const DashboardPage: React.FC = () => {
   const {
@@ -32,6 +36,118 @@ export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const rawInspections = useRealtimeData(() => dataService.getInspections());
   const inspections = rawInspections.filter(rec => canViewRecord(rec));
+  const reportRemarks = useRealtimeData(() => dataService.getReportRemarks());
+
+  const seenStorageKey = `sqc_remark_popup_seen_${currentUser.id}`;
+  const [seenRemarksMap, setSeenRemarksMap] = useState<Record<string, string>>({});
+  const [remarkTab, setRemarkTab] = useState<'OPEN' | 'CLOSED' | 'ALL'>('OPEN');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [busyRemarkId, setBusyRemarkId] = useState<string | null>(null);
+  const [remarkFeedback, setRemarkFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(seenStorageKey);
+      setSeenRemarksMap(raw ? (JSON.parse(raw) as Record<string, string>) : {});
+    } catch {
+      setSeenRemarksMap({});
+    }
+  }, [seenStorageKey]);
+
+  const pendingPopupRemarks = useMemo(
+    () =>
+      reportRemarks.filter(r => {
+        if (r.status !== 'OPEN') return false;
+        const latestActorId = r.lastActivityById || r.createdById;
+        if (latestActorId === currentUser.id) return false;
+        return seenRemarksMap[r.id] !== r.updatedAt;
+      }),
+    [reportRemarks, currentUser.id, seenRemarksMap]
+  );
+
+  const visibleDashboardRemarks = useMemo(() => {
+    if (remarkTab === 'ALL') return reportRemarks;
+    return reportRemarks.filter(r => r.status === remarkTab);
+  }, [reportRemarks, remarkTab]);
+
+  const openRemarkCount = useMemo(
+    () => reportRemarks.filter(r => r.status === 'OPEN').length,
+    [reportRemarks]
+  );
+  const closedRemarkCount = useMemo(
+    () => reportRemarks.filter(r => r.status === 'CLOSED').length,
+    [reportRemarks]
+  );
+
+  const markRemarksSeen = (remarksToMark: typeof reportRemarks) => {
+    setSeenRemarksMap(prev => {
+      const next = { ...prev };
+      remarksToMark.forEach(r => {
+        next[r.id] = r.updatedAt;
+      });
+      try {
+        localStorage.setItem(seenStorageKey, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota issues
+      }
+      return next;
+    });
+  };
+
+  const handlePopupDismiss = () => {
+    markRemarksSeen(pendingPopupRemarks);
+  };
+
+  const handleRespondToRemark = async (remarkId: string, responseText: string) => {
+    setBusyRemarkId(remarkId);
+    setRemarkFeedback(null);
+    try {
+      const res = await dataService.addReportRemarkResponse(remarkId, responseText);
+      if (!res.success) {
+        setRemarkFeedback({ type: 'error', text: res.message || 'Unable to save response.' });
+        return { success: false, message: res.message };
+      }
+      setReplyDrafts(prev => ({ ...prev, [remarkId]: '' }));
+      setRemarkFeedback({
+        type: 'success',
+        text: 'Response recorded and broadcast to all team dashboards.',
+      });
+      return { success: true };
+    } finally {
+      setBusyRemarkId(null);
+    }
+  };
+
+  const handleCloseRemark = async (remarkId: string) => {
+    setBusyRemarkId(remarkId);
+    setRemarkFeedback(null);
+    try {
+      const res = await dataService.closeReportRemark(remarkId);
+      if (!res.success) {
+        setRemarkFeedback({
+          type: 'error',
+          text: res.message || 'Only the remark creator can close this remark.',
+        });
+        return { success: false, message: res.message };
+      }
+      setRemarkFeedback({ type: 'success', text: 'Remark closed. Notification cycle completed.' });
+      return { success: true };
+    } finally {
+      setBusyRemarkId(null);
+    }
+  };
+
+  const formatRemarkTime = (iso?: string) => {
+    if (!iso) return '';
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return iso;
+    return dt.toLocaleString(undefined, {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
 
   // Metric aggregates
   const total = inspections.length;
@@ -102,6 +218,16 @@ export const DashboardPage: React.FC = () => {
               <span>Generate Reports</span>
             </button>
           )}
+          {canAccessModule('REPORTS_2') && (
+            <button
+              id="dash-view-report2-btn"
+              onClick={() => navigate('/reports-2')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#EA5551] border border-[#FFE0DA]/40 text-[#FFFFFF] rounded-lg text-xs font-bold hover:bg-[#D46764] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-2xs"
+            >
+              <FileSpreadsheet size={15} />
+              <span>Report 2</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -155,6 +281,216 @@ export const DashboardPage: React.FC = () => {
           icon={<AlertTriangle size={18} />}
           color="rose"
         />
+      </div>
+
+      {/* Report 2 Collaborative Remarks Panel (Visible to All Users) */}
+      <div
+        id="dash-report-remarks-panel"
+        className="bg-[#FFFFFF] rounded-xl border border-[#F5D0CB] p-4 shadow-xs space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-xs font-bold text-[#EA5551] uppercase tracking-wider flex items-center gap-1.5">
+              <MessageSquare size={15} />
+              <span>Report 2 Remarks &amp; Team Response Cycle</span>
+            </h3>
+            <p className="text-[11px] text-[#806B68] mt-0.5">
+              Shared across all users; new remarks or replies notify teammates until closed by the creator
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-[#F5D0CB] bg-[#FFF8F6] p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setRemarkTab('OPEN')}
+                className={`px-2.5 py-1 rounded-md font-bold cursor-pointer ${
+                  remarkTab === 'OPEN' ? 'bg-[#EA5551] text-[#FFFFFF]' : 'text-[#806B68] hover:text-[#393334]'
+                }`}
+              >
+                Open ({openRemarkCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setRemarkTab('CLOSED')}
+                className={`px-2.5 py-1 rounded-md font-bold cursor-pointer ${
+                  remarkTab === 'CLOSED' ? 'bg-[#EA5551] text-[#FFFFFF]' : 'text-[#806B68] hover:text-[#393334]'
+                }`}
+              >
+                Closed ({closedRemarkCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setRemarkTab('ALL')}
+                className={`px-2.5 py-1 rounded-md font-bold cursor-pointer ${
+                  remarkTab === 'ALL' ? 'bg-[#EA5551] text-[#FFFFFF]' : 'text-[#806B68] hover:text-[#393334]'
+                }`}
+              >
+                All ({reportRemarks.length})
+              </button>
+            </div>
+
+            {canAccessModule('REPORTS_2') && (
+              <button
+                type="button"
+                onClick={() => navigate('/reports-2')}
+                className="px-2.5 py-1 rounded-lg bg-[#FFF1EE] border border-[#F5D0CB] text-[#EA5551] hover:bg-[#EA5551] hover:text-[#FFFFFF] text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+              >
+                <span>Open Report 2</span>
+                <ArrowUpRight size={12} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {remarkFeedback && (
+          <div
+            className={`px-3 py-2 rounded-lg border text-xs font-semibold ${
+              remarkFeedback.type === 'error'
+                ? 'bg-rose-50 border-rose-200 text-[#EA5551]'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            }`}
+          >
+            {remarkFeedback.text}
+          </div>
+        )}
+
+        {visibleDashboardRemarks.length === 0 ? (
+          <div className="p-4 rounded-lg bg-[#FFF8F6] border border-[#FDE8E4] text-xs text-[#806B68] text-center">
+            {remarkTab === 'OPEN'
+              ? 'No open report remarks right now.'
+              : 'No remarks recorded in this category.'}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            {visibleDashboardRemarks.map(remark => {
+              const isCreator = remark.createdById === currentUser.id;
+              const isBusy = busyRemarkId === remark.id;
+              return (
+                <div
+                  key={remark.id}
+                  className="rounded-xl border border-[#F5D0CB] bg-[#FFF8F6] p-3.5 space-y-2.5 flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-2 py-0.5 rounded bg-[#EA5551] text-[#FFFFFF] text-[10px] font-mono font-bold">
+                            {remark.formCode}
+                          </span>
+                          <span className="text-xs font-bold text-[#393334]">{remark.formTitle}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                              remark.status === 'OPEN'
+                                ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            }`}
+                          >
+                            {remark.status}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#806B68] mt-1">
+                          By <strong className="text-[#393334]">{remark.createdByName}</strong> ({remark.createdByRole}) ·{' '}
+                          {formatRemarkTime(remark.createdAt)}
+                          {(remark.fromDate || remark.toDate) && (
+                            <span className="ml-1 font-mono">
+                              · {remark.fromDate || '-'} to {remark.toDate || '-'}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+
+                      {remark.status === 'OPEN' && isCreator && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleCloseRemark(remark.id)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-[#FFFFFF] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        >
+                          <CheckCircle2 size={12} />
+                          <span>Close Remark</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#F5D0CB] text-xs text-[#393334] font-medium whitespace-pre-wrap">
+                      {remark.remarkText}
+                    </div>
+
+                    {remark.responses.length > 0 && (
+                      <div className="space-y-1.5 pl-2.5 border-l-2 border-[#F5D0CB] max-h-48 overflow-y-auto">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#EA5551]">
+                          All Team Responses ({remark.responses.length})
+                        </div>
+                        {remark.responses.map(resp => (
+                          <div
+                            key={resp.id}
+                            className="p-2 rounded-lg bg-[#FFFFFF] border border-[#FDE8E4] text-xs space-y-0.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                              <span className="font-bold text-[#393334]">
+                                {resp.userName}{' '}
+                                <span className="font-normal text-[#806B68]">({resp.userRole})</span>
+                              </span>
+                              <span className="text-[#806B68]">{formatRemarkTime(resp.createdAt)}</span>
+                            </div>
+                            <p className="text-[#393334] whitespace-pre-wrap">{resp.responseText}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {remark.status === 'OPEN' ? (
+                    <div className="space-y-1 pt-1">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={replyDrafts[remark.id] || ''}
+                          onChange={e =>
+                            setReplyDrafts(prev => ({ ...prev, [remark.id]: e.target.value }))
+                          }
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                              e.preventDefault();
+                              const val = (replyDrafts[remark.id] || '').trim();
+                              if (val) void handleRespondToRemark(remark.id, val);
+                            }
+                          }}
+                          placeholder="Write your response to this remark..."
+                          className="flex-1 bg-[#FFFFFF] border border-[#F5D0CB] rounded-lg px-2.5 py-1.5 text-xs text-[#393334] focus:outline-none focus:ring-1 focus:ring-[#EA5551]"
+                        />
+                        <button
+                          type="button"
+                          disabled={isBusy || !(replyDrafts[remark.id] || '').trim()}
+                          onClick={() =>
+                            handleRespondToRemark(remark.id, (replyDrafts[remark.id] || '').trim())
+                          }
+                          className="px-3 py-1.5 rounded-lg bg-[#EA5551] hover:bg-[#D46764] disabled:opacity-50 text-[#FFFFFF] text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        >
+                          <Send size={12} />
+                          <span>Respond</span>
+                        </button>
+                      </div>
+                      {!isCreator && (
+                        <p className="text-[10px] text-[#806B68]">
+                          Only creator ({remark.createdByName}) can close this remark.
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-semibold pt-1">
+                      <Lock size={12} />
+                      <span>
+                        Closed by {remark.closedByName || remark.createdByName} ({formatRemarkTime(remark.closedAt)})
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Main Grid: Pending Approval Alert + Quick Form launcher */}
@@ -400,6 +736,15 @@ export const DashboardPage: React.FC = () => {
           </div> */}
         </div>
       </div>
+
+      {/* Automatic Popup for New / Updated Report Remarks from Other Users */}
+      <ReportRemarksPopupModal
+        remarks={pendingPopupRemarks}
+        currentUserId={currentUser.id}
+        onRespond={handleRespondToRemark}
+        onCloseRemark={handleCloseRemark}
+        onDismiss={handlePopupDismiss}
+      />
     </div>
   );
 };
