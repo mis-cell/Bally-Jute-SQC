@@ -935,46 +935,43 @@ export const InspectionFormPage: React.FC = () => {
     );
 
   // Row operations
-  
-const handleAddRow = () => {
-  const baseRows = computedRows.length > 0 ? computedRows : readingRows;
-  const newIdx = baseRows.length + 1;
+  const handleAddRow = () => {
+    const baseRows = computedRows.length > 0 ? computedRows : readingRows;
+    const newIdx = baseRows.length + 1;
 
-  const row: Record<string, any> = {
-    sampleNo: newIdx,
-  };
+    const row: Record<string, any> = {
+      sampleNo: newIdx,
+    };
 
-  // First, apply the normal default values for all forms
-  formMeta.columns.forEach(c => {
-    if (c.defaultValue !== undefined) {
-      row[c.key] = c.defaultValue;
-    } else if (c.type === 'select' && c.options && c.options.length > 0) {
-      row[c.key] = c.options[0];
-    } else if (c.type === 'readonly') {
-      row[c.key] = row[c.key] ?? newIdx;
-    } else if (
-      c.type === 'text' &&
-      (c.key === 'rollNo' || c.key === 'bagNo' || c.key === 'pieceNo')
-    ) {
-      row[c.key] = String(newIdx);
-    } else if (row[c.key] === undefined) {
-      row[c.key] = '';
+    // First, apply the normal default values for all forms
+    formMeta.columns.forEach(c => {
+      if (c.defaultValue !== undefined) {
+        row[c.key] = c.defaultValue;
+      } else if (c.type === 'select' && c.options && c.options.length > 0) {
+        row[c.key] = c.options[0];
+      } else if (c.type === 'readonly') {
+        row[c.key] = row[c.key] ?? newIdx;
+      } else if (
+        c.type === 'text' &&
+        (c.key === 'rollNo' || c.key === 'bagNo' || c.key === 'pieceNo')
+      ) {
+        row[c.key] = String(newIdx);
+      } else if (row[c.key] === undefined) {
+        row[c.key] = '';
+      }
+    });
+
+    // FORM-10: Copy selected values from the first row
+    if (selectedFormCode === 'FORM-10' && baseRows.length > 0) {
+      const firstRow = baseRows[0];
+
+      row.frameType = firstRow.frameType ?? 'Ring';
+      row.nominalCountLbs = firstRow.nominalCountLbs ?? 8.0;
+      row.quality = firstRow.quality ?? 'S4_WP';
     }
-  });
 
-  // FORM-10: Copy selected values from the first row
-  if (selectedFormCode === 'FORM-10' && baseRows.length > 0) {
-    const firstRow = baseRows[0];
-
-    row.frameType = firstRow.frameType ?? 'Ring';
-    row.nominalCountLbs = firstRow.nominalCountLbs ?? 8.0;
-    row.quality = firstRow.quality ?? 'S4_WP';
-  }
-
-  setReadingRows([...baseRows, row]);
-};
-
-
+    setReadingRows([...baseRows, row]);
+  };
   const handleRemoveRow = (idx: number) => {
     const baseRows = computedRows.length > 0 ? computedRows : readingRows;
 

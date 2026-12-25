@@ -11,6 +11,7 @@ export const ReportsPage: React.FC = () => {
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedQuality, setSelectedQuality] = useState('ALL');
   const [selectedForm, setSelectedForm] = useState('ALL');
+  const [selectedShift, setSelectedShift] = useState('ALL');
   
   const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
   const [startDate, setStartDate] = useState(() => {const date = new Date();date.setDate(date.getDate() - 1);return date.toISOString().split('T')[0];});
@@ -23,11 +24,12 @@ export const ReportsPage: React.FC = () => {
   const filtered = inspections.filter(item => {
     const matchDept = selectedDept === 'ALL' || item.departmentName === selectedDept;
     const matchQual = selectedQuality === 'ALL' || item.qualityId === selectedQuality;
-    const matchForm = selectedForm === 'ALL' || item.formCode === selectedForm;
+    const matchForm = selectedForm === 'ALL' || item.formCode === selectedForm ;
+    const matchShift = selectedShift === 'ALL' || item.shiftId === selectedShift;
     const matchDate =
       (!startDate || item.inspectionDate >= startDate) &&
       (!endDate || item.inspectionDate <= endDate);
-    return matchDept && matchQual && matchForm && matchDate;
+    return matchDept && matchQual && matchForm && matchDate && matchShift;
   });
 
   const total = filtered.length;
@@ -27588,6 +27590,20 @@ if (printWindow.document.readyState === 'complete') {
                   {f.code}: {f.title.split('–')[1]?.trim() || f.title}
                 </option>
               ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">Shift</label>
+          <select
+            value={selectedShift}
+            onChange={e => setSelectedShift(e.target.value)}
+            aria-label="Filter by Form Format"
+            className="w-full bg-[#FFFFFF] border border-[#F5D0CB] rounded px-2 py-1.5 text-xs text-[#393334]"
+          >
+            <option value="ALL">All Shift</option>
+            <option key='Shift-A' value='Shift-A'>Shift-A</option>
+            <option key='Shift-B' value='Shift-B'>Shift-B</option>
+            '<option key='Shift-C' value='Shift-C'>Shift-C</option>
           </select>
         </div>
       </div>
