@@ -345,6 +345,7 @@ export const Report2Page: React.FC = () => {
         </div>
       </div> */}
       <div className="bg-[#FFFFFF] rounded-xl p-3.5 border border-[#F5D0CB] shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-xs items-end">
+
         {/* Report Date */}
         <div className="lg:col-span-2">
           <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">
@@ -362,22 +363,26 @@ export const Report2Page: React.FC = () => {
             className="w-full bg-[#FFFFFF] border border-[#F5D0CB] rounded px-2 py-1.5 text-xs text-[#393334] tabular-nums"
           />
         </div>
-        <div>
-          <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">Shift</label>
+
+        {/* Shift */}
+        <div className="lg:col-span-2">
+          <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">
+            Shift
+          </label>
           <select
             value={selectedShift}
             onChange={e => setSelectedShift(e.target.value)}
-            aria-label="Filter by Form Format"
+            aria-label="Filter by Shift"
             className="w-full bg-[#FFFFFF] border border-[#F5D0CB] rounded px-2 py-1.5 text-xs text-[#393334]"
           >
             <option value="ALL">All Shift</option>
-            <option key='Shift-A' value='Shift-A'>Shift-A</option>
-            <option key='Shift-B' value='Shift-B'>Shift-B</option>
-            '<option key='Shift-C' value='Shift-C'>Shift-C</option>
+            <option value="Shift-A">Shift-A</option>
+            <option value="Shift-B">Shift-B</option>
+            <option value="Shift-C">Shift-C</option>
           </select>
         </div>
 
-        {/* Form Format - Reduced Width */}
+        {/* Form Format */}
         <div className="lg:col-span-4">
           <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">
             Form Format
@@ -398,8 +403,8 @@ export const Report2Page: React.FC = () => {
           </select>
         </div>
 
-        {/* Remarks - Far Right */}
-        <div className="lg:col-span-6 flex items-center justify-end">
+        {/* Remarks */}
+        <div className="lg:col-span-4 flex items-center justify-end">
           <button
             type="button"
             id="report2-open-remarks-btn"
