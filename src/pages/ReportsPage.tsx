@@ -27520,7 +27520,7 @@ if (printWindow.document.readyState === 'complete') {
 
       {/* Filter Parameters */}
       <div className="bg-[#FFFFFF] rounded-xl p-3.5 border border-[#F5D0CB] shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-        <div>
+        {/* <div>
           <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">From Date</label>
           <input
             type="date"
@@ -27536,6 +27536,20 @@ if (printWindow.document.readyState === 'complete') {
             type="date"
             value={endDate}
             onChange={e => setEndDate(e.target.value)}
+            className="w-full bg-[#FFFFFF] border border-[#F5D0CB] rounded px-2 py-1.5 text-xs text-[#393334] tabular-nums"
+          />
+        </div> */}
+        <div>
+          <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">
+            Report Date
+          </label>
+          <input
+            type="date"
+            value={startDate}
+            onChange={e => {
+              setStartDate(e.target.value);
+              setEndDate(e.target.value);
+            }}
             className="w-full bg-[#FFFFFF] border border-[#F5D0CB] rounded px-2 py-1.5 text-xs text-[#393334] tabular-nums"
           />
         </div>

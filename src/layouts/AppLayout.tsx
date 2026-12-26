@@ -479,7 +479,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
                 }
               >
                 <FileSpreadsheet size={18} className="shrink-0" />
-                <span>Report 2</span>
+                <span>Department Report</span>
               </NavLink>
             )}
 

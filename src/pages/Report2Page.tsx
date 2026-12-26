@@ -41,6 +41,7 @@ export const Report2Page: React.FC = () => {
     date.setDate(date.getDate() - 1);
     return date.toISOString().split('T')[0];
   });
+  const [selectedShift, setSelectedShift] = useState('ALL');
 
   const [remarksModalOpen, setRemarksModalOpen] = useState(false);
   const [remarkFormCode, setRemarkFormCode] = useState('ALL');
@@ -273,7 +274,7 @@ export const Report2Page: React.FC = () => {
       </div>
 
       {/* Filter Parameters + Remarks Button Beside Form Format */}
-      <div className="bg-[#FFFFFF] rounded-xl p-3.5 border border-[#F5D0CB] shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-xs items-end">
+      {/* <div className="bg-[#FFFFFF] rounded-xl p-3.5 border border-[#F5D0CB] shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-xs items-end">
         <div className="lg:col-span-2">
           <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">From Date</label>
           <input
@@ -292,6 +293,20 @@ export const Report2Page: React.FC = () => {
             type="date"
             value={endDate}
             onChange={e => setEndDate(e.target.value)}
+            className="w-full bg-[#FFFFFF] border border-[#F5D0CB] rounded px-2 py-1.5 text-xs text-[#393334] tabular-nums"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">
+            Report Date
+          </label>
+          <input
+            type="date"
+            value={startDate}
+            onChange={e => {
+              setStartDate(e.target.value);
+              setEndDate(e.target.value);
+            }}
             className="w-full bg-[#FFFFFF] border border-[#F5D0CB] rounded px-2 py-1.5 text-xs text-[#393334] tabular-nums"
           />
         </div>
@@ -328,6 +343,77 @@ export const Report2Page: React.FC = () => {
             </span>
           </button>
         </div>
+      </div> */}
+      <div className="bg-[#FFFFFF] rounded-xl p-3.5 border border-[#F5D0CB] shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-xs items-end">
+        {/* Report Date */}
+        <div className="lg:col-span-2">
+          <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">
+            Report Date
+          </label>
+          <input
+            id="report2-date"
+            type="date"
+            value={startDate}
+            onChange={e => {
+              const date = e.target.value;
+              setStartDate(date);
+              setEndDate(date);
+            }}
+            className="w-full bg-[#FFFFFF] border border-[#F5D0CB] rounded px-2 py-1.5 text-xs text-[#393334] tabular-nums"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">Shift</label>
+          <select
+            value={selectedShift}
+            onChange={e => setSelectedShift(e.target.value)}
+            aria-label="Filter by Form Format"
+            className="w-full bg-[#FFFFFF] border border-[#F5D0CB] rounded px-2 py-1.5 text-xs text-[#393334]"
+          >
+            <option value="ALL">All Shift</option>
+            <option key='Shift-A' value='Shift-A'>Shift-A</option>
+            <option key='Shift-B' value='Shift-B'>Shift-B</option>
+            '<option key='Shift-C' value='Shift-C'>Shift-C</option>
+          </select>
+        </div>
+
+        {/* Form Format - Reduced Width */}
+        <div className="lg:col-span-4">
+          <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">
+            Form Format
+          </label>
+          <select
+            id="report2-form-select"
+            value={selectedForm}
+            onChange={e => setSelectedForm(e.target.value)}
+            aria-label="Filter by Form Format"
+            className="w-full bg-[#FFFFFF] border border-[#F5D0CB] rounded px-2 py-1.5 text-xs text-[#393334]"
+          >
+            <option value="ALL">All Authorized Forms</option>
+            {authorizedForms.map(f => (
+              <option key={f.code} value={f.code}>
+                {f.code}: {f.title.split('–')[1]?.trim() || f.title}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Remarks - Far Right */}
+        <div className="lg:col-span-6 flex items-center justify-end">
+          <button
+            type="button"
+            id="report2-open-remarks-btn"
+            onClick={handleOpenRemarksModal}
+            className="w-full sm:w-auto px-4 py-1.5 rounded-lg bg-[#EA5551] hover:bg-[#D46764] text-[#FFFFFF] text-xs font-bold inline-flex items-center justify-center gap-2 shadow-xs border border-[#FFE0DA]/40 transition-colors cursor-pointer"
+          >
+            <MessageSquarePlus size={15} />
+            <span>Remarks</span>
+            <span className="px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-mono tabular-nums">
+              {openRemarksCount} Open
+            </span>
+          </button>
+        </div>
+
       </div>
 
       {/* Inline Feedback if not inside modal */}
@@ -376,7 +462,7 @@ export const Report2Page: React.FC = () => {
 
       {/* Inline Printable Format Container (Replaces Report Data Rows Table & KPI Cards) */}
       <div className="bg-[#FFFFFF] rounded-xl border border-[#F5D0CB] shadow-xs overflow-hidden">
-        <div className="px-4 py-3 bg-[#FFF1EE] border-b border-[#F5D0CB] flex items-center justify-between flex-wrap gap-2">
+        {/* <div className="px-4 py-3 bg-[#FFF1EE] border-b border-[#F5D0CB] flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <h3 className="text-xs font-bold text-[#EA5551] uppercase tracking-wider">
               Printable Format Preview ({filtered.length} Record{filtered.length === 1 ? '' : 's'})
@@ -388,7 +474,7 @@ export const Report2Page: React.FC = () => {
           <span className="text-[11px] text-[#806B68] font-mono">
             {startDate || '...'} to {endDate || '...'} · Bally Jute S.Q.C. Report
           </span>
-        </div>
+        </div> */}
 
         {filtered.length === 0 ? (
           <div className="py-16 px-6 text-center space-y-2">
