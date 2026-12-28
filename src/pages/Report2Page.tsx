@@ -54,7 +54,6 @@ export const Report2Page: React.FC = () => {
     date.setDate(date.getDate() - 1);
     return date.toISOString().split('T')[0];
   });
-  const [selectedShift, setSelectedShift] = useState('ALL');
 
   const [remarksModalOpen, setRemarksModalOpen] = useState(false);
   const [remarkFormCode, setRemarkFormCode] = useState('ALL');
