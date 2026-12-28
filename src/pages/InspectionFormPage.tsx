@@ -1954,8 +1954,12 @@ export const InspectionFormPage: React.FC = () => {
                               className="w-full bg-white border border-[#F5D0CB] rounded px-2 py-1 text-xs text-[#393334] font-medium focus:border-[#EA5551] focus:ring-1 focus:ring-[#F5D0CB] outline-none"
                               onKeyDown={
                                 (
+                                  formMeta.code === 'FORM-09 B' ||
+                                  formMeta.code === 'FORM-06' ||
+                                  formMeta.code === 'FORM-03' ||
                                   formMeta.code === 'FORM-11' ||
                                   formMeta.code === 'FORM-24' ||
+                                  formMeta.code === 'FORM-08' ||
                                   formMeta.code === 'FORM-10'
                                 )
                                   ? handleEnterAsTabUpDown
@@ -1995,8 +1999,12 @@ export const InspectionFormPage: React.FC = () => {
                               placeholder={col.type === 'number' ? '0.00' : ''}
                               onKeyDown={
                                 (
+                                  formMeta.code === 'FORM-09 B' ||
+                                  formMeta.code === 'FORM-06' ||
+                                  formMeta.code === 'FORM-03' ||
                                   formMeta.code === 'FORM-11' ||
                                   formMeta.code === 'FORM-24' ||
+                                  formMeta.code === 'FORM-08' ||
                                   formMeta.code === 'FORM-10'
                                 )
                                   ? handleEnterAsTabUpDown
