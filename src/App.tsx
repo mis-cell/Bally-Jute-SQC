@@ -12,6 +12,7 @@ import { InspectionFormPage } from './pages/InspectionFormPage';
 import { ApprovalsPage } from './pages/ApprovalsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { Report2Page } from './pages/Report2Page';
+import { RemarksManagementPage } from './pages/RemarksManagementPage';
 import { MastersPage } from './pages/MastersPage';
 import { UsersPage } from './pages/UsersPage';
 import { AuditTrailPage } from './pages/AuditTrailPage';
@@ -232,6 +233,14 @@ export function App() {
             element={
               <ProtectedLayout requiredModule="REPORTS_2">
                 <Report2Page />
+              </ProtectedLayout>
+            }
+          />
+          <Route
+            path="/remarks-management"
+            element={
+              <ProtectedLayout>
+                <RemarksManagementPage />
               </ProtectedLayout>
             }
           />

@@ -37,6 +37,23 @@ export const DashboardPage: React.FC = () => {
   const rawInspections = useRealtimeData(() => dataService.getInspections());
   const inspections = rawInspections.filter(rec => canViewRecord(rec));
   const reportRemarks = useRealtimeData(() => dataService.getReportRemarks());
+  const cellCorrections = useRealtimeData(() => dataService.getCellCorrections());
+
+  useEffect(() => {
+    void dataService.refreshCellCorrections();
+  }, [currentUser.id]);
+
+  const cellStats = useMemo(() => {
+    const open = cellCorrections.filter(c => c.status !== 'APPROVED');
+    return {
+      pending: cellCorrections.filter(c => c.status === 'PENDING').length,
+      urgent: open.filter(c => c.priority === 'URGENT' || c.status === 'REJECTED').length,
+      awaitingApproval: cellCorrections.filter(c => c.status === 'CORRECTED').length,
+      overdue: open.filter(c => c.isOverdue).length,
+      openList: open.slice(0, 5),
+      totalOpen: open.length,
+    };
+  }, [cellCorrections]);
 
   const seenStorageKey = `sqc_remark_popup_seen_${currentUser.id}`;
   const [seenRemarksMap, setSeenRemarksMap] = useState<Record<string, string>>({});
@@ -126,7 +143,7 @@ export const DashboardPage: React.FC = () => {
       if (!res.success) {
         setRemarkFeedback({
           type: 'error',
-          text: res.message || 'Only the remark creator can close this remark.',
+          text: res.message || 'Only the remark creator or an Admin can close this remark.',
         });
         return { success: false, message: res.message };
       }
@@ -283,6 +300,132 @@ export const DashboardPage: React.FC = () => {
         />
       </div>
 
+      {/* Cell-Wise Pending Corrections Summary Card (Visible to All Users) */}
+      <div
+        id="dash-pending-cell-corrections-card"
+        className="bg-[#FFFFFF] rounded-xl border border-[#F5D0CB] p-4 shadow-xs space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-xs font-bold text-[#EA5551] uppercase tracking-wider flex items-center gap-1.5">
+              <AlertTriangle size={15} />
+              <span>Pending Cell-Wise Corrections ({cellStats.totalOpen})</span>
+            </h3>
+            <p className="text-[11px] text-[#806B68] mt-0.5">
+              HOD cell remarks requiring correction, reply, or verification in Report 2
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="px-2 py-0.5 rounded bg-[#FEF9C3] border border-[#EAB308] text-amber-900 font-bold">
+              Pending: {cellStats.pending}
+            </span>
+            <span className="px-2 py-0.5 rounded bg-[#DBEAFE] border border-[#2563EB] text-blue-900 font-bold">
+              Awaiting Approval: {cellStats.awaitingApproval}
+            </span>
+            <span className="px-2 py-0.5 rounded bg-[#FEE2E2] border border-[#DC2626] text-red-900 font-bold">
+              Urgent/Rejected: {cellStats.urgent}
+            </span>
+            {cellStats.overdue > 0 && (
+              <span className="px-2 py-0.5 rounded bg-red-600 text-white font-bold">
+                Overdue: {cellStats.overdue}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate('/remarks-management')}
+              className="px-2.5 py-1 rounded-lg bg-[#EA5551] hover:bg-[#D46764] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Open Remarks Dashboard</span>
+              <ArrowUpRight size={12} />
+            </button>
+          </div>
+        </div>
+
+        {cellStats.openList.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead>
+                <tr className="border-b border-[#F5D0CB] text-[#EA5551] font-semibold bg-[#FFF1EE]">
+                  <th className="py-1.5 px-2.5">Ref #</th>
+                  <th className="py-1.5 px-2.5">Form / Date</th>
+                  <th className="py-1.5 px-2.5">Batch / Column</th>
+                  <th className="py-1.5 px-2.5">Value</th>
+                  <th className="py-1.5 px-2.5">Status</th>
+                  <th className="py-1.5 px-2.5">Assigned To</th>
+                  <th className="py-1.5 px-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#FDE8E4]">
+                {cellStats.openList.map(c => {
+                  const targetUrl = `/reports-2?correctionId=${encodeURIComponent(
+                    c.id
+                  )}&form=${encodeURIComponent(c.formCode)}&date=${encodeURIComponent(
+                    c.reportDate
+                  )}&shift=${encodeURIComponent(c.shiftId || '')}&recordId=${encodeURIComponent(
+                    c.recordId
+                  )}&fieldId=${encodeURIComponent(c.fieldId)}`;
+                  return (
+                    <tr key={c.id} className="hover:bg-[#FFF8F6]">
+                      <td className="py-2 px-2.5 font-mono font-bold text-[#393334] whitespace-nowrap">
+                        {c.requestCode}
+                      </td>
+                      <td className="py-2 px-2.5 whitespace-nowrap">
+                        <span className="font-mono font-bold text-[#EA5551] mr-1">{c.formCode}</span>
+                        <span className="text-[#806B68]">{c.reportDate}</span>
+                      </td>
+                      <td className="py-2 px-2.5">
+                        {c.batchNo ? `Batch ${c.batchNo} · ` : ''}
+                        <strong>{c.columnLabel}</strong>
+                      </td>
+                      <td className="py-2 px-2.5 font-mono text-[11px]">
+                        <span>{c.originalValue || '-'}</span>
+                        {c.correctedValue && (
+                          <span className="text-blue-700 font-bold"> → {c.correctedValue}</span>
+                        )}
+                      </td>
+                      <td className="py-2 px-2.5">
+                        <span
+                          className={`px-1.5 py-0.5 rounded border text-[10px] font-bold uppercase ${
+                            c.status === 'REJECTED'
+                              ? 'bg-[#FEE2E2] border-[#DC2626] text-red-900'
+                              : c.status === 'CORRECTED'
+                                ? 'bg-[#DBEAFE] border-[#2563EB] text-blue-900'
+                                : c.priority === 'URGENT'
+                                  ? 'bg-[#FEE2E2] border-[#DC2626] text-red-900'
+                                  : c.priority === 'HIGH'
+                                    ? 'bg-[#FFEDD5] border-[#F97316] text-orange-900'
+                                    : 'bg-[#FEF9C3] border-[#EAB308] text-amber-900'
+                          }`}
+                        >
+                          {c.status === 'CORRECTED' ? 'Awaiting Approval' : c.status}
+                        </span>
+                      </td>
+                      <td className="py-2 px-2.5 text-[#393334] whitespace-nowrap">
+                        {c.assignedToName}
+                      </td>
+                      <td className="py-2 px-2.5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => navigate(targetUrl)}
+                          className="px-2.5 py-1 rounded bg-[#EA5551] hover:bg-[#D46764] text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          View Correction
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-3 rounded-lg bg-[#FFF8F6] border border-[#FDE8E4] text-xs text-[#806B68] text-center">
+            All cell-wise corrections are resolved and up to date.
+          </div>
+        )}
+      </div>
+
       {/* Report 2 Collaborative Remarks Panel (Visible to All Users) */}
       <div
         id="dash-report-remarks-panel"
@@ -295,7 +438,7 @@ export const DashboardPage: React.FC = () => {
               <span>Report 2 Remarks &amp; Team Response Cycle</span>
             </h3>
             <p className="text-[11px] text-[#806B68] mt-0.5">
-              Shared across all users; new remarks or replies notify teammates until closed by the creator
+              Shared across all users; new remarks or replies notify teammates until closed by the creator or an Admin
             </p>
           </div>
 
@@ -365,6 +508,7 @@ export const DashboardPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             {visibleDashboardRemarks.map(remark => {
               const isCreator = remark.createdById === currentUser.id;
+              const canClose = isCreator || isAdmin;
               const isBusy = busyRemarkId === remark.id;
               return (
                 <div
@@ -400,7 +544,7 @@ export const DashboardPage: React.FC = () => {
                         </p>
                       </div>
 
-                      {remark.status === 'OPEN' && isCreator && (
+                      {remark.status === 'OPEN' && canClose && (
                         <button
                           type="button"
                           disabled={isBusy}
@@ -472,9 +616,9 @@ export const DashboardPage: React.FC = () => {
                           <span>Respond</span>
                         </button>
                       </div>
-                      {!isCreator && (
+                      {!canClose && (
                         <p className="text-[10px] text-[#806B68]">
-                          Only creator ({remark.createdByName}) can close this remark.
+                          Only creator ({remark.createdByName}) or an Admin can close this remark.
                         </p>
                       )}
                     </div>
@@ -741,6 +885,7 @@ export const DashboardPage: React.FC = () => {
       <ReportRemarksPopupModal
         remarks={pendingPopupRemarks}
         currentUserId={currentUser.id}
+        isAdmin={isAdmin}
         onRespond={handleRespondToRemark}
         onCloseRemark={handleCloseRemark}
         onDismiss={handlePopupDismiss}

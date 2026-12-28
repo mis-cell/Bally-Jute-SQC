@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   FileSpreadsheet,
   MessageSquarePlus,
@@ -9,13 +10,17 @@ import {
   Lock,
   Clock,
   AlertCircle,
+  ClipboardCheck,
+  MousePointerClick,
 } from 'lucide-react';
 import { dataService } from '../services/dataService';
 import { FORM_REGISTRY } from '../constants/formsRegistry';
 import { useRealtimeData } from '../hooks/useRealtimeSync';
 import { useAuth } from '../context/AuthContext';
 import { buildFormReportHtml, buildSummaryReportHtml } from '../utils/reportPrintBuilders';
-import { ReportRemark } from '../types';
+import { enhanceReport2Html, SelectedReportCell } from '../utils/report2CellEnhancer';
+import { CellCorrectionModal } from '../components/CellCorrectionModal';
+import { CellCorrectionRequest, ReportRemark } from '../types';
 
 const formatDateTime = (iso?: string): string => {
   if (!iso) return '';
@@ -32,11 +37,19 @@ const formatDateTime = (iso?: string): string => {
 
 export const Report2Page: React.FC = () => {
   const { currentUser, isAdmin, canAccessModule, canAccessForm, canViewRecord } = useAuth();
-  const [selectedForm, setSelectedForm] = useState('ALL');
+  const isHodOrAdmin = isAdmin || currentUser?.role === 'HOD / Approver';
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [selectedForm, setSelectedForm] = useState(() => searchParams.get('form') || 'ALL');
+  const [selectedShift, setSelectedShift] = useState(() => searchParams.get('shift') || 'ALL');
   const [previewMode, setPreviewMode] = useState<'form' | 'summary'>('form');
 
-  const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+  const [endDate, setEndDate] = useState(
+    () => searchParams.get('date') || new Date().toISOString().split('T')[0]
+  );
   const [startDate, setStartDate] = useState(() => {
+    const qDate = searchParams.get('date');
+    if (qDate) return qDate;
     const date = new Date();
     date.setDate(date.getDate() - 1);
     return date.toISOString().split('T')[0];
@@ -53,11 +66,36 @@ export const Report2Page: React.FC = () => {
   const [busyRemarkId, setBusyRemarkId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  // Cell-wise correction modal state
+  const [selectedCell, setSelectedCell] = useState<SelectedReportCell | null>(null);
+  const [cellModalOpen, setCellModalOpen] = useState(false);
+  const [cellModalMode, setCellModalMode] = useState<'auto' | 'new' | 'history'>('auto');
+  const [cellModalRequestId, setCellModalRequestId] = useState<string | null>(null);
+  const [pendingHighlight, setPendingHighlight] = useState<{
+    recordId: string;
+    fieldId: string;
+    columnLabel?: string;
+    correctionId?: string;
+  } | null>(null);
+  const consumedDeepLinkRef = useRef<string | null>(null);
+
   const previewIframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const rawInspections = useRealtimeData(() => dataService.getInspections());
   const inspections = rawInspections.filter(item => canViewRecord(item));
   const reportRemarks = useRealtimeData(() => dataService.getReportRemarks());
+  const cellCorrections = useRealtimeData(() => dataService.getCellCorrections());
+
+  // Poll cell corrections periodically for live updates without full page reload
+  useEffect(() => {
+    void dataService.refreshCellCorrections();
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void dataService.refreshCellCorrections();
+      }
+    }, 20000);
+    return () => clearInterval(timer);
+  }, []);
 
   const authorizedForms = useMemo(
     () =>
@@ -67,24 +105,172 @@ export const Report2Page: React.FC = () => {
     [isAdmin, canAccessModule, canAccessForm]
   );
 
+  const shiftOptions = useMemo(() => {
+    const set = new Set<string>(['Shift-A', 'Shift-B', 'Shift-C']);
+    inspections.forEach(item => {
+      if (item.shiftId) set.add(item.shiftId);
+    });
+    return Array.from(set).sort();
+  }, [inspections]);
+
   const filtered = useMemo(
     () =>
       inspections.filter(item => {
         const matchForm = selectedForm === 'ALL' || item.formCode === selectedForm;
+        const matchShift =
+          selectedShift === 'ALL' ||
+          item.shiftId === selectedShift ||
+          item.shiftName === selectedShift;
         const matchDate =
           (!startDate || item.inspectionDate >= startDate) &&
           (!endDate || item.inspectionDate <= endDate);
-        return matchForm && matchDate;
+        return matchForm && matchShift && matchDate;
       }),
-    [inspections, selectedForm, startDate, endDate]
+    [inspections, selectedForm, selectedShift, startDate, endDate]
   );
 
   const previewHtml = useMemo(() => {
     if (filtered.length === 0) return '';
-    return previewMode === 'summary'
-      ? buildSummaryReportHtml(filtered, startDate)
-      : buildFormReportHtml(filtered);
-  }, [filtered, previewMode, startDate]);
+    if (previewMode === 'summary') {
+      return buildSummaryReportHtml(filtered, startDate);
+    }
+    const rawHtml = buildFormReportHtml(filtered);
+    return enhanceReport2Html(rawHtml, filtered, cellCorrections, {
+      enableInteractivity: true,
+    });
+  }, [filtered, previewMode, startDate, cellCorrections]);
+
+  const pendingCellCorrectionsCount = useMemo(
+    () =>
+      cellCorrections.filter(
+        c =>
+          c.status !== 'APPROVED' &&
+          (selectedForm === 'ALL' || c.formCode === selectedForm)
+      ).length,
+    [cellCorrections, selectedForm]
+  );
+
+  const getCorrectionsForCell = (cell: SelectedReportCell | null): CellCorrectionRequest[] => {
+    if (!cell) return [];
+    const exact = cellCorrections.filter(
+      c => c.recordId === cell.recordId && c.fieldId === cell.fieldId
+    );
+    if (exact.length > 0) return exact;
+    return cellCorrections.filter(
+      c =>
+        c.recordId === cell.recordId &&
+        (c.columnLabel || '').trim().toLowerCase() === (cell.columnLabel || '').trim().toLowerCase()
+    );
+  };
+
+  const activeCellCorrections = useMemo(() => {
+    if (cellModalRequestId && !selectedCell) {
+      const target = cellCorrections.find(c => c.id === cellModalRequestId);
+      if (!target) return [];
+      return cellCorrections.filter(
+        c => c.recordId === target.recordId && c.fieldId === target.fieldId
+      );
+    }
+    return getCorrectionsForCell(selectedCell);
+  }, [selectedCell, cellModalRequestId, cellCorrections]);
+
+  // Handle deep-links from Notification Bell / Dashboard / Remarks Management
+  useEffect(() => {
+    const correctionId = searchParams.get('correctionId') || '';
+    const recordId = searchParams.get('recordId') || '';
+    const fieldId = searchParams.get('fieldId') || '';
+    const qForm = searchParams.get('form') || '';
+    const qDate = searchParams.get('date') || '';
+    const qShift = searchParams.get('shift') || '';
+    const key = `${correctionId}|${recordId}|${fieldId}|${qForm}|${qDate}|${qShift}`;
+    if ((!correctionId && !recordId) || consumedDeepLinkRef.current === key) return;
+
+    const matched = correctionId
+      ? cellCorrections.find(c => c.id === correctionId)
+      : undefined;
+
+    if (qForm || matched?.formCode) setSelectedForm(qForm || matched!.formCode);
+    if (qDate || matched?.reportDate) {
+      const d = qDate || matched!.reportDate;
+      setStartDate(d);
+      setEndDate(d);
+    }
+    if (qShift || matched?.shiftId) {
+      setSelectedShift(qShift || matched!.shiftId || 'ALL');
+    }
+    setPreviewMode('form');
+    setPendingHighlight({
+      recordId: recordId || matched?.recordId || '',
+      fieldId: fieldId || matched?.fieldId || '',
+      columnLabel: matched?.columnLabel || '',
+      correctionId: correctionId || matched?.id || '',
+    });
+    if (matched) {
+      setCellModalRequestId(matched.id);
+      setCellModalMode('history');
+      setCellModalOpen(true);
+      consumedDeepLinkRef.current = key;
+    } else if (!correctionId && recordId) {
+      consumedDeepLinkRef.current = key;
+    }
+  }, [searchParams, cellCorrections]);
+
+  // Securely listen for cell interactions posted from the preview iframe
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.source !== previewIframeRef.current?.contentWindow) return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      const payload = data.payload as SelectedReportCell | undefined;
+      if (!payload || !payload.recordId) return;
+
+      if (data.type === 'SQC_CELL_SELECT') {
+        setSelectedCell(payload);
+        return;
+      }
+
+      if (data.type === 'SQC_CELL_OPEN_HISTORY') {
+        setSelectedCell(payload);
+        const matches = cellCorrections.filter(
+          c =>
+            c.recordId === payload.recordId &&
+            (c.fieldId === payload.fieldId ||
+              (c.columnLabel || '').trim().toLowerCase() === (payload.columnLabel || '').trim().toLowerCase())
+        );
+        setCellModalRequestId(matches[0]?.id || null);
+        setCellModalMode('history');
+        setCellModalOpen(true);
+        return;
+      }
+
+      if (data.type === 'SQC_CELL_DBLCLICK') {
+        setSelectedCell(payload);
+        const matches = cellCorrections.filter(
+          c =>
+            c.recordId === payload.recordId &&
+            (c.fieldId === payload.fieldId ||
+              (c.columnLabel || '').trim().toLowerCase() === (payload.columnLabel || '').trim().toLowerCase())
+        );
+        if (matches.length > 0) {
+          setCellModalRequestId(matches[0].id);
+          setCellModalMode('history');
+          setCellModalOpen(true);
+        } else if (isHodOrAdmin) {
+          setCellModalRequestId(null);
+          setCellModalMode('new');
+          setCellModalOpen(true);
+        } else {
+          setFeedback({
+            type: 'error',
+            text: 'No correction request is open for this cell. Only authorized HOD/Admin users can raise new cell remarks.',
+          });
+        }
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [cellCorrections, isHodOrAdmin]);
 
   const openRemarksCount = useMemo(
     () =>
@@ -130,6 +316,19 @@ export const Report2Page: React.FC = () => {
         760
       );
       iframe.style.height = `${measured + 32}px`;
+      if (pendingHighlight?.recordId && iframe.contentWindow) {
+        setTimeout(() => {
+          iframe.contentWindow?.postMessage(
+            {
+              type: 'SQC_HIGHLIGHT_CELL',
+              recordId: pendingHighlight.recordId,
+              fieldId: pendingHighlight.fieldId,
+              columnLabel: pendingHighlight.columnLabel,
+            },
+            '*'
+          );
+        }, 120);
+      }
     } catch {
       iframe.style.height = '880px';
     }
@@ -209,7 +408,7 @@ export const Report2Page: React.FC = () => {
     try {
       const res = await dataService.closeReportRemark(remarkId);
       if (!res.success) {
-        setFeedback({ type: 'error', text: res.message || 'Only the remark creator can close this remark.' });
+        setFeedback({ type: 'error', text: res.message || 'Only the remark creator or an Admin can close this remark.' });
         return;
       }
       setFeedback({ type: 'success', text: 'Remark closed. Notification cycle completed.' });
@@ -311,7 +510,25 @@ export const Report2Page: React.FC = () => {
           />
         </div>
 
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-2">
+          <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">Shift</label>
+          <select
+            id="report2-shift-select"
+            value={selectedShift}
+            onChange={e => setSelectedShift(e.target.value)}
+            aria-label="Filter by Shift"
+            className="w-full bg-[#FFFFFF] border border-[#F5D0CB] rounded px-2 py-1.5 text-xs text-[#393334]"
+          >
+            <option value="ALL">All Shifts</option>
+            {shiftOptions.map(s => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="lg:col-span-3">
           <label className="block text-[11px] font-semibold text-[#EA5551] mb-1">Form Format</label>
           <select
             id="report2-form-select"
@@ -329,14 +546,28 @@ export const Report2Page: React.FC = () => {
           </select>
         </div>
 
-        <div className="lg:col-span-3 flex items-center justify-start lg:justify-end">
+        <div className="lg:col-span-3 flex flex-wrap items-center justify-start lg:justify-end gap-2">
+          <Link
+            to="/remarks-management"
+            id="report2-remarks-dashboard-link"
+            className="px-3 py-1.5 rounded-lg border border-[#F5D0CB] bg-[#FFF1EE] hover:bg-[#FFE4DF] text-[#EA5551] text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs transition-colors"
+            title="Open Remarks & Correction Management Dashboard"
+          >
+            <ClipboardCheck size={14} />
+            <span>Corrections</span>
+            {pendingCellCorrectionsCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-[#EA5551] text-white text-[10px] font-mono tabular-nums">
+                {pendingCellCorrectionsCount}
+              </span>
+            )}
+          </Link>
           <button
             type="button"
             id="report2-open-remarks-btn"
             onClick={handleOpenRemarksModal}
-            className="w-full lg:w-auto px-4 py-1.5 rounded-lg bg-[#EA5551] hover:bg-[#D46764] text-[#FFFFFF] text-xs font-bold inline-flex items-center justify-center gap-2 shadow-xs border border-[#FFE0DA]/40 transition-colors cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg bg-[#EA5551] hover:bg-[#D46764] text-[#FFFFFF] text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs border border-[#FFE0DA]/40 transition-colors cursor-pointer"
           >
-            <MessageSquarePlus size={15} />
+            <MessageSquarePlus size={14} />
             <span>Remarks</span>
             <span className="px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-mono tabular-nums">
               {openRemarksCount} Open
@@ -481,6 +712,42 @@ export const Report2Page: React.FC = () => {
           </span>
         </div> */}
 
+        {/* Cell-Wise Correction Legend & Touch Hint (screen only, outside print iframe) */}
+        {previewMode === 'form' && filtered.length > 0 && (
+          <div className="px-4 py-2 bg-[#FFF8F6] border-b border-[#F5D0CB] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-3 text-[#393334] font-semibold">
+              <span className="inline-flex items-center gap-1">
+                <span className="w-3 h-3 rounded-xs bg-[#FEF9C3] border border-[#EAB308]" />
+                Pending
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-3 h-3 rounded-xs bg-[#FFEDD5] border border-[#F97316]" />
+                High
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-3 h-3 rounded-xs bg-[#FEE2E2] border border-[#DC2626]" />
+                Urgent / Rejected
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-3 h-3 rounded-xs bg-[#DBEAFE] border border-[#2563EB]" />
+                Awaiting Approval
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-3 h-3 rounded-xs bg-white border border-[#16A34A] relative overflow-hidden">
+                  <span className="absolute top-0 right-0 w-0 h-0 border-t-[6px] border-t-[#16A34A] border-l-[6px] border-l-transparent" />
+                </span>
+                Approved
+              </span>
+            </div>
+            <span className="text-[10px] text-[#806B68] inline-flex items-center gap-1">
+              <MousePointerClick size={12} className="text-[#EA5551]" />
+              {isHodOrAdmin
+                ? 'Double-click any cell (or tap & use bar below) to raise remarks · Click corner indicator for history'
+                : 'Tap or click corner indicator on highlighted cells to view/submit corrections'}
+            </span>
+          </div>
+        )}
+
         {filtered.length === 0 ? (
           <div className="py-16 px-6 text-center space-y-2">
             <p className="text-sm font-bold text-[#393334]">
@@ -521,7 +788,7 @@ export const Report2Page: React.FC = () => {
                   <span>Report 2 Remarks &amp; Multi-User Response Thread</span>
                 </h3>
                 <p className="text-[11px] text-white/90 mt-0.5">
-                  Remarks posted here appear on every user&apos;s Floor Dashboard until closed by the creator
+                  Remarks posted here appear on every user&apos;s Floor Dashboard until closed by the creator or an Admin
                 </p>
               </div>
               <button
@@ -661,6 +928,7 @@ export const Report2Page: React.FC = () => {
                 <div className="space-y-3">
                   {modalRemarks.map(remark => {
                     const isCreator = remark.createdById === currentUser.id;
+                    const canClose = isCreator || isAdmin;
                     const isBusy = busyRemarkId === remark.id;
                     return (
                       <div
@@ -706,7 +974,7 @@ export const Report2Page: React.FC = () => {
                             </p>
                           </div>
 
-                          {remark.status === 'OPEN' && isCreator && (
+                          {remark.status === 'OPEN' && canClose && (
                             <button
                               type="button"
                               disabled={isBusy}
@@ -786,9 +1054,9 @@ export const Report2Page: React.FC = () => {
                           </div>
                         )}
 
-                        {remark.status === 'OPEN' && !isCreator && (
+                        {remark.status === 'OPEN' && !canClose && (
                           <p className="text-[10px] text-[#806B68] italic">
-                            Active cycle: only creator ({remark.createdByName}) can close this remark.
+                            Active cycle: only creator ({remark.createdByName}) or an Admin can close this remark.
                           </p>
                         )}
                       </div>
@@ -800,6 +1068,87 @@ export const Report2Page: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Compact Touch-Friendly Cell Action Bar */}
+      {selectedCell && !cellModalOpen && previewMode === 'form' && (
+        <div
+          id="report2-touch-cell-bar"
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[75] max-w-[95vw] bg-[#393334] text-white border border-[#EA5551] rounded-xl px-3.5 py-2 shadow-xl flex flex-wrap items-center gap-2.5 text-xs"
+        >
+          <div className="min-w-0 truncate max-w-[55vw]">
+            <span className="text-[#F5D0CB] font-mono font-bold mr-1.5">{selectedCell.formCode}</span>
+            {selectedCell.batchNo && (
+              <span className="mr-1.5">Batch <strong>{selectedCell.batchNo}</strong> ·</span>
+            )}
+            <span className="font-semibold">{selectedCell.columnLabel}</span>
+            <span className="mx-1 text-[#F5D0CB]">=</span>
+            <span className="font-mono font-bold">{selectedCell.currentValue || '(empty)'}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const matches = getCorrectionsForCell(selectedCell);
+              if (matches.length > 0) {
+                setCellModalRequestId(matches[0].id);
+                setCellModalMode('history');
+              } else {
+                setCellModalRequestId(null);
+                setCellModalMode('new');
+              }
+              setCellModalOpen(true);
+            }}
+            disabled={!isHodOrAdmin && getCorrectionsForCell(selectedCell).length === 0}
+            className="px-3 py-1 rounded-lg bg-[#EA5551] hover:bg-[#D46764] disabled:opacity-50 text-white font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            <MessageSquarePlus size={13} />
+            <span>
+              {getCorrectionsForCell(selectedCell).length > 0
+                ? `View / Respond (${getCorrectionsForCell(selectedCell).length})`
+                : isHodOrAdmin
+                  ? 'Add Cell Remark'
+                  : 'No Remarks'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedCell(null)}
+            className="p-1 text-white/70 hover:text-white cursor-pointer"
+            aria-label="Dismiss selected cell bar"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      {/* Cell-Wise HOD Remarks & Correction Modal */}
+      <CellCorrectionModal
+        isOpen={cellModalOpen}
+        onClose={() => {
+          setCellModalOpen(false);
+          if (searchParams.get('correctionId')) {
+            const next = new URLSearchParams(searchParams);
+            next.delete('correctionId');
+            setSearchParams(next, { replace: true });
+          }
+        }}
+        cell={selectedCell}
+        corrections={activeCellCorrections}
+        initialRequestId={cellModalRequestId}
+        initialMode={cellModalMode}
+        onSuccess={(message, updated) => {
+          setFeedback({ type: 'success', text: message });
+          if (updated) {
+            setCellModalRequestId(updated.id);
+            setCellModalMode('history');
+            setPendingHighlight({
+              recordId: updated.recordId,
+              fieldId: updated.fieldId,
+              columnLabel: updated.columnLabel,
+              correctionId: updated.id,
+            });
+          }
+        }}
+      />
     </div>
   );
 };

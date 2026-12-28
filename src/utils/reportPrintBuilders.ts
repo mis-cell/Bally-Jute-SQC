@@ -11468,6 +11468,44 @@ export function buildFormReportHtml(
       return acc;
     }, {} as Record<string, typeof filtered>);
 
+    // Safe attribute escaper (empty string when null/undefined/empty)
+    const escapeAttr = (value: unknown): string => {
+      if (value === null || value === undefined || value === '') return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    };
+
+    // Non-visual data attributes linking printable Report 2 rows back to permanent DB record IDs
+    const buildRowDataAttrs = (
+      item: InspectionRecord | undefined,
+      code: string,
+      readingIdx?: number | null
+    ): string => {
+      if (!item) return '';
+      const fd = (item.formData || {}) as Record<string, any>;
+      const parts = [
+        `data-record-id="${escapeAttr(item.id)}"`,
+        `data-inspection-no="${escapeAttr(item.inspectionNo)}"`,
+        `data-form-code="${escapeAttr(code || item.formCode)}"`,
+        `data-form-title="${escapeAttr(item.formTitle)}"`,
+        `data-report-date="${escapeAttr(item.inspectionDate)}"`,
+        `data-shift-id="${escapeAttr(item.shiftId)}"`,
+        `data-shift-name="${escapeAttr(item.shiftName || item.shiftId)}"`,
+        `data-batch-no="${escapeAttr(fd.batchNo ?? fd.batch ?? fd.machineNo ?? fd.frameNo ?? fd.beamNo ?? fd.loomNo ?? '')}"`,
+        `data-selector-name="${escapeAttr(fd.selectorName ?? fd.selector ?? fd.operatorName ?? item.inspectorName ?? '')}"`,
+        `data-inspector-id="${escapeAttr(item.inspectorId)}"`,
+        `data-inspector-name="${escapeAttr(item.inspectorName)}"`,
+      ];
+      if (readingIdx !== undefined && readingIdx !== null && Number.isFinite(readingIdx)) {
+        parts.push(`data-reading-index="${readingIdx}"`);
+      }
+      return parts.join(' ');
+    };
+
     // Safe HTML values
     const escapeHtml = (value: unknown): string => {
       if (value === null || value === undefined || value === '') {
@@ -12057,21 +12095,21 @@ export function buildFormReportHtml(
                           ${
                             shiftRecords
                               .map(item => `
-                                <tr>
+                                <tr ${buildRowDataAttrs(item, formCode)}>
 
-                                  <td class="batch-column">
+                                  <td class="batch-column" data-field-id="formData.batchNo" data-field-path="formData.batchNo" data-column-label="Batch No" data-raw-value="${escapeAttr(item.formData?.batchNo)}" data-editable="true">
                                     ${formatValue(item.formData?.batchNo)}
                                   </td>
 
-                                  <td class="selector-column">
+                                  <td class="selector-column" data-field-id="formData.selectorName" data-field-path="formData.selectorName" data-column-label="Selector Name" data-raw-value="${escapeAttr(item.formData?.selectorName)}" data-editable="true">
                                     ${formatValue(item.formData?.selectorName)}
                                   </td>
 
-                                  <td class="quality-column">
+                                  <td class="quality-column" data-field-id="formData.quality" data-field-path="formData.quality" data-column-label="Quality" data-raw-value="${escapeAttr(item.formData?.quality)}" data-editable="true">
                                     ${formatValue(item.formData?.quality)}
                                   </td>
 
-                                  <td class="grade-column">
+                                  <td class="grade-column" data-field-id="formData.grade" data-field-path="formData.grade" data-column-label="Grade" data-raw-value="${escapeAttr(item.formData?.grade)}" data-editable="true">
                                     ${formatValue(item.formData?.grade)}
                                   </td>
 
@@ -12079,7 +12117,7 @@ export function buildFormReportHtml(
                                     Array.from(
                                       { length: maxReadingCount },
                                       (_, index) => `
-                                        <td class="reading-column">
+                                        <td class="reading-column" data-field-id="reading.${index}.morrahWeight" data-field-path="readingRows.${index}.morrahWeight" data-reading-index="${index}" data-column-label="Morrah Weight (${index + 1})" data-raw-value="${escapeAttr(item.readingRows?.[index]?.morrahWeight)}" data-editable="true">
                                           ${formatValue(
                                             item.readingRows?.[index]?.morrahWeight
                                           )}
@@ -12092,7 +12130,7 @@ export function buildFormReportHtml(
                                   ${
                                     summaryMetricKeys
                                       .map(key => `
-                                        <td class="summary-column">
+                                        <td class="summary-column" data-field-id="summary.${escapeAttr(key)}" data-field-path="summaryMetrics.${escapeAttr(key)}" data-column-label="${escapeAttr(formatMetricName(key))}" data-raw-value="${escapeAttr(getSummaryValue(item, key))}" data-editable="false">
                                           ${formatValue(
                                             getSummaryValue(item, key)
                                           )}
@@ -12101,7 +12139,7 @@ export function buildFormReportHtml(
                                   }
 
                                   <!-- RESULT VALUE -->
-                                  <td class="result-column">
+                                  <td class="result-column" data-field-id="result" data-field-path="result" data-column-label="Result" data-raw-value="${escapeAttr(item.result)}" data-editable="false">
                                     ${formatValue(item.result)}
                                   </td>
 
@@ -12779,7 +12817,7 @@ export function buildFormReportHtml(
 
                                   // Normal data rows
                                   const dataRows = qualityRecords.map(item => `
-                                    <tr>
+                                    <tr ${buildRowDataAttrs(item, formCode)}>
 
                                       <td>
                                         ${escapeHtml(item.formData?.machineNo)}
@@ -13536,9 +13574,9 @@ export function buildFormReportHtml(
 
                         if (readingRows.length > 0) {
 
-                          return readingRows.map((row: any) => `
+                          return readingRows.map((row: any, rowIdx: number) => `
 
-                            <tr>
+                            <tr ${buildRowDataAttrs(item, formCode, rowIdx)}>
 
                               <td>
                                 ${escapeHtml(getMachineNo(item))}
@@ -14494,7 +14532,7 @@ export function buildFormReportHtml(
                             ${
                               shiftRecords.map(item => `
 
-                                <tr>
+                                <tr ${buildRowDataAttrs(item, formCode)}>
 
                                   <!-- MACHINE NUMBER -->
                                   <td>
@@ -15141,8 +15179,9 @@ export function buildFormReportHtml(
                                       ? reading
                                       : {};
 
+
                                   return `
-                                    <tr>
+                                    <tr ${buildRowDataAttrs(item, formCode, index)}>
 
                                       <!-- READING DATA -->
                                       ${
@@ -15832,7 +15871,7 @@ export function buildFormReportHtml(
 
                                   // Normal data rows
                                   const dataRows = qualityRecords.map(item => `
-                                    <tr>
+                                    <tr ${buildRowDataAttrs(item, formCode)}>
 
                                       <td>
                                         ${escapeHtml(item.formData?.machineNo)}
@@ -16163,7 +16202,7 @@ export function buildFormReportHtml(
 
                               // Normal data rows
                               const dataRows = qualityRecords.map(item => `
-                                <tr>
+                                <tr ${buildRowDataAttrs(item, formCode)}>
 
                                   <td>
                                     ${escapeHtml(item.formData?.machineNo)}
@@ -16929,7 +16968,7 @@ export function buildFormReportHtml(
 
                                   // Normal data rows
                                   const dataRows = qualityRecords.map(item => `
-                                    <tr>
+                                    <tr ${buildRowDataAttrs(item, formCode)}>
 
                                       <td>
                                         ${escapeHtml(item.formData?.machineNo)}
@@ -17263,7 +17302,7 @@ export function buildFormReportHtml(
 
                               // Normal data rows
                               const dataRows = qualityRecords.map(item => `
-                                <tr>
+                                <tr ${buildRowDataAttrs(item, formCode)}>
 
                                   <td>
                                     ${escapeHtml(item.formData?.machineNo)}
@@ -18261,9 +18300,10 @@ export function buildFormReportHtml(
                             `
                             : '';
 
+
                           return `
 
-                            <tr>
+                            <tr ${buildRowDataAttrs(item, formCode)}>
 
                               <td class="machine-cell">
                                 ${escapeHtml(item.formData?.machineNo)}
@@ -18936,8 +18976,8 @@ export function buildFormReportHtml(
 
                               <!-- ALL READING ROWS -->
 
-                              ${readingRows.map((row: any) => `
-                                <tr>
+                              ${readingRows.map((row: any, rowIdx: number) => `
+                                <tr ${buildRowDataAttrs(item, formCode, rowIdx)}>
                                   ${readingColumns.map(column => `
                                     <td>
                                       ${formatValue(row[column.key])}
@@ -20008,11 +20048,12 @@ export function buildFormReportHtml(
                                           const reading =
                                             validReadingRows[rowIndex];
 
+
                                           const firstBsIndex =
                                             rowIndex * 5;
 
                                           return `
-                                            <tr>
+                                            <tr ${buildRowDataAttrs(item, formCode, rowIndex)}>
 
                                               <td>
                                                 ${rowIndex + 1}
@@ -20680,8 +20721,9 @@ export function buildFormReportHtml(
 
                             const formData = item.formData || {};
 
+
                             return `
-                              <tr>
+                              <tr ${buildRowDataAttrs(item, formCode, serialNo - 1)}>
                                 ${readingColumns.map(column => {
 
                                   let value: string | number = '';
@@ -21206,8 +21248,9 @@ export function buildFormReportHtml(
 
                             const formData = item.formData || {};
 
+
                             return `
-                              <tr>
+                              <tr ${buildRowDataAttrs(item, formCode, serialNo - 1)}>
                                 ${readingColumns.map(column => {
 
                                   let value: string | number = '';
@@ -22023,7 +22066,7 @@ export function buildFormReportHtml(
                                       readingRows.length > 0
                                         ? readingRows
                                             .map((row: any, index: number) => `
-                                              <tr>
+                                              <tr ${buildRowDataAttrs(item, formCode, index)}>
 
                                                 ${
                                                   readingColumns
@@ -23062,9 +23105,9 @@ export function buildFormReportHtml(
                                     readingRows.length > 0
 
                                       ? readingRows
-                                          .map((reading: any) => `
+                                          .map((reading: any, rowIdx: number) => `
 
-                                            <tr>
+                                            <tr ${buildRowDataAttrs(item, formCode, rowIdx)}>
 
                                               ${
                                                 allReadingColumns
@@ -24126,7 +24169,7 @@ export function buildFormReportHtml(
                                         ? readingRows
                                             .map((row: any, index: number) => `
 
-                                              <tr>
+                                              <tr ${buildRowDataAttrs(item, formCode, index)}>
 
                                                 ${
                                                   readingColumns
@@ -25144,9 +25187,10 @@ export function buildFormReportHtml(
                                                   startIndex + 5
                                                 );
 
+
                                               return `
 
-                                                <tr>
+                                                <tr ${buildRowDataAttrs(item, formCode, startIndex)}>
                                                   ${
                                                     cutLengthSubColumns
                                                       .map((_, columnIndex) => `
@@ -26062,8 +26106,8 @@ export function buildFormReportHtml(
 
                               <tbody>
 
-                                ${readingRows.map((row: any) => `
-                                  <tr>
+                                ${readingRows.map((row: any, rowIdx: number) => `
+                                  <tr ${buildRowDataAttrs(item, formCode, rowIdx)}>
                                     ${readingColumns.map(column => `
                                       <td>
                                         ${formatValue(
@@ -26790,7 +26834,7 @@ export function buildFormReportHtml(
                             const form = item.formData || {};
 
                             return `
-                              <tr>
+                              <tr ${buildRowDataAttrs(item, formCode, 0)}>
 
                                 <td>
                                   ${formatValue(

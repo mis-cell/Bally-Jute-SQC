@@ -17,6 +17,9 @@ import {
   ApplicationSettings,
   UserProfile,
   ReportRemark,
+  CellCorrectionRequest,
+  CellCorrectionNotification,
+  CellCorrectionPriority,
 } from '../types';
 import { INITIAL_SETTINGS } from '../constants/initialData';
 import { postgresService, AllPostgresPayload, broadcastDataChange } from './postgresService';
@@ -78,6 +81,8 @@ class DataService {
   private auditLogs: AuditLogItem[] = [];
   private notifications: AppNotification[] = [];
   private reportRemarks: ReportRemark[] = [];
+  private cellCorrections: CellCorrectionRequest[] = [];
+  private cellCorrectionNotifications: CellCorrectionNotification[] = [];
 
   constructor() {
     postgresService.registerDataHydrator(payload => this.hydrateFromPostgres(payload));
@@ -98,6 +103,8 @@ class DataService {
     this.auditLogs = [];
     this.notifications = [];
     this.reportRemarks = [];
+    this.cellCorrections = [];
+    this.cellCorrectionNotifications = [];
     broadcastDataChange('clear_cache');
   }
 
@@ -108,6 +115,8 @@ class DataService {
     this.auditLogs = [];
     this.notifications = [];
     this.reportRemarks = [];
+    this.cellCorrections = [];
+    this.cellCorrectionNotifications = [];
   }
 
   /**
@@ -137,6 +146,12 @@ class DataService {
     }
     if (Array.isArray(data.reportRemarks)) {
       this.reportRemarks = [...data.reportRemarks];
+    }
+    if (Array.isArray(data.cellCorrections)) {
+      this.cellCorrections = [...data.cellCorrections];
+    }
+    if (Array.isArray(data.cellCorrectionNotifications)) {
+      this.cellCorrectionNotifications = [...data.cellCorrectionNotifications];
     }
     if (data.settings) {
       this.settings = { ...INITIAL_SETTINGS, ...data.settings };
@@ -355,6 +370,168 @@ class DataService {
     this.upsertInMemoryReportRemark(pgRes.remark);
     broadcastDataChange('report_remark_close');
     return { success: true, remark: pgRes.remark };
+  }
+
+  // Cell-Wise HOD Remarks & Correction Workflow (PostgreSQL-persisted)
+  getCellCorrections(): CellCorrectionRequest[] {
+    return this.cellCorrections;
+  }
+
+  getCellCorrectionNotifications(): CellCorrectionNotification[] {
+    return this.cellCorrectionNotifications;
+  }
+
+  getUnreadCellCorrectionNotificationCount(): number {
+    return this.cellCorrectionNotifications.filter(n => !n.isRead || !n.isResolved).length;
+  }
+
+  private upsertInMemoryCellCorrection(correction: CellCorrectionRequest): CellCorrectionRequest {
+    const idx = this.cellCorrections.findIndex(c => c.id === correction.id);
+    if (idx >= 0) {
+      this.cellCorrections = [
+        correction,
+        ...this.cellCorrections.slice(0, idx),
+        ...this.cellCorrections.slice(idx + 1),
+      ];
+    } else {
+      this.cellCorrections = [correction, ...this.cellCorrections];
+    }
+    this.cellCorrections.sort(
+      (a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
+    );
+    return correction;
+  }
+
+  async refreshCellCorrections(): Promise<{
+    success: boolean;
+    corrections: CellCorrectionRequest[];
+    notifications: CellCorrectionNotification[];
+    message?: string;
+  }> {
+    const res = await postgresService.fetchCellCorrections();
+    if (res.success) {
+      this.cellCorrections = res.corrections;
+      this.cellCorrectionNotifications = res.notifications;
+      broadcastDataChange('cell_corrections_refresh');
+    }
+    return res;
+  }
+
+  async createCellCorrection(payload: {
+    recordId: string;
+    formCode: string;
+    formTitle?: string;
+    reportDate: string;
+    shiftId?: string;
+    shiftName?: string;
+    batchNo?: string;
+    selectorName?: string;
+    columnLabel: string;
+    fieldId: string;
+    fieldPath?: string;
+    readingIndex?: number | null;
+    isEditable: boolean;
+    originalValue: string;
+    suggestedValue?: string;
+    hodRemarks: string;
+    priority: CellCorrectionPriority;
+    assignedToId?: string;
+    dueDate?: string;
+  }): Promise<{ success: boolean; correction?: CellCorrectionRequest; duplicate?: boolean; message?: string }> {
+    const res = await postgresService.createCellCorrection(payload);
+    if (!res.success || !res.correction) {
+      return res;
+    }
+    this.upsertInMemoryCellCorrection(res.correction);
+    broadcastDataChange('cell_correction_create');
+    void this.refreshCellCorrections();
+    return res;
+  }
+
+  async addCellCorrectionRemark(
+    requestId: string,
+    message: string
+  ): Promise<{ success: boolean; correction?: CellCorrectionRequest; message?: string }> {
+    const res = await postgresService.addCellCorrectionRemark(requestId, message);
+    if (!res.success || !res.correction) {
+      return res;
+    }
+    this.upsertInMemoryCellCorrection(res.correction);
+    broadcastDataChange('cell_correction_remark');
+    void this.refreshCellCorrections();
+    return res;
+  }
+
+  async submitCellCorrection(
+    requestId: string,
+    payload: { correctedValue: string; userReply?: string }
+  ): Promise<{ success: boolean; correction?: CellCorrectionRequest; message?: string }> {
+    const res = await postgresService.submitCellCorrection(requestId, payload);
+    if (!res.success || !res.correction) {
+      return res;
+    }
+    this.upsertInMemoryCellCorrection(res.correction);
+    broadcastDataChange('cell_correction_submit');
+    void this.refreshCellCorrections();
+    return res;
+  }
+
+  async verifyCellCorrection(
+    requestId: string,
+    payload: {
+      action: 'APPROVE' | 'REJECT' | 'REQUEST_FURTHER' | 'REOPEN';
+      message?: string;
+      recalculatedMetrics?: Record<string, any>;
+      recalculatedResult?: string;
+    }
+  ): Promise<{
+    success: boolean;
+    correction?: CellCorrectionRequest;
+    updatedInspection?: InspectionRecord;
+    message?: string;
+  }> {
+    const res = await postgresService.verifyCellCorrection(requestId, payload);
+    if (!res.success || !res.correction) {
+      return res;
+    }
+    this.upsertInMemoryCellCorrection(res.correction);
+    if (res.updatedInspection) {
+      this.upsertInMemoryInspection(res.updatedInspection);
+    }
+    broadcastDataChange('cell_correction_verify');
+    void this.refreshCellCorrections();
+    return res;
+  }
+
+  async reassignCellCorrection(
+    requestId: string,
+    payload: { assignedToId: string; message?: string }
+  ): Promise<{ success: boolean; correction?: CellCorrectionRequest; message?: string }> {
+    const res = await postgresService.reassignCellCorrection(requestId, payload);
+    if (!res.success || !res.correction) {
+      return res;
+    }
+    this.upsertInMemoryCellCorrection(res.correction);
+    broadcastDataChange('cell_correction_reassign');
+    void this.refreshCellCorrections();
+    return res;
+  }
+
+  async markCellCorrectionNotificationsRead(notificationIds?: string[], markAll: boolean = false): Promise<void> {
+    if (markAll) {
+      this.cellCorrectionNotifications = this.cellCorrectionNotifications.map(n => ({
+        ...n,
+        isRead: true,
+        readAt: n.readAt || new Date().toISOString(),
+      }));
+    } else if (Array.isArray(notificationIds) && notificationIds.length > 0) {
+      const idSet = new Set(notificationIds);
+      this.cellCorrectionNotifications = this.cellCorrectionNotifications.map(n =>
+        idSet.has(n.id) ? { ...n, isRead: true, readAt: n.readAt || new Date().toISOString() } : n
+      );
+    }
+    broadcastDataChange('cell_correction_notifications_read');
+    await postgresService.markCellCorrectionNotificationsRead(notificationIds, markAll);
   }
 
   // Masters (PostgreSQL-first writes; memory updates only on server confirmation)
