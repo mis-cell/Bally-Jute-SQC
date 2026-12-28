@@ -17693,7 +17693,7 @@ export const ReportsPage: React.FC = () => {
           // --------------------------------------------------
 
           const passFailCriteria =
-            `Avg Converted Lbs Per 100 Yds must be 158–162 for V/L and T BAG, 160–170 for 12/16/10 LBS, and 165–175 for CUTTING, SKG WEFT, TOW and S-TWINE; CV Percent must be ≤ 5.`;
+            `Avg Converted Lbs Per 14400 Yds must be 158–162 for V/L and T BAG, 160–170 for 12/16/10 LBS, and 165–175 for CUTTING, SKG WEFT, TOW and S-TWINE; CV Percent must be ≤ 5.`;
 
           // --------------------------------------------------
           // RETURN COMPLETE REPORT
