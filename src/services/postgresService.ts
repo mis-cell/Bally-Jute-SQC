@@ -14,6 +14,10 @@ import {
   InspectionRecord,
   ApplicationSettings,
   ReportRemark,
+  CellCorrectionRequest,
+  CellCorrectionNotification,
+  CellCorrectionAssignee,
+  CellCorrectionPriority,
 } from '../types';
 import {
   emitMaintenanceLockout,
@@ -127,6 +131,8 @@ export interface AllPostgresPayload {
   standards: StandardDefinition[];
   inspections: InspectionRecord[];
   reportRemarks?: ReportRemark[];
+  cellCorrections?: CellCorrectionRequest[];
+  cellCorrectionNotifications?: CellCorrectionNotification[];
   settings?: Partial<ApplicationSettings>;
 }
 
@@ -527,6 +533,10 @@ class PostgresService {
           standards: Array.isArray(raw.standards) ? raw.standards : [],
           inspections: Array.isArray(raw.inspections) ? raw.inspections : [],
           reportRemarks: Array.isArray(raw.reportRemarks) ? raw.reportRemarks : [],
+          cellCorrections: Array.isArray(raw.cellCorrections) ? raw.cellCorrections : [],
+          cellCorrectionNotifications: Array.isArray(raw.cellCorrectionNotifications)
+            ? raw.cellCorrectionNotifications
+            : [],
           settings: raw.settings || undefined,
         },
       };
@@ -1706,6 +1716,308 @@ class PostgresService {
       return { success: true, remark: json.remark };
     } catch (err: any) {
       return { success: false, message: err?.message || 'Network error closing remark.' };
+    }
+  }
+
+  // ==========================================
+  // 4C. CELL-WISE HOD REMARKS & CORRECTION APIS
+  // ==========================================
+  public async fetchCellCorrections(filters?: {
+    formCode?: string;
+    recordId?: string;
+    status?: string;
+    priority?: string;
+    fromDate?: string;
+    toDate?: string;
+    shift?: string;
+    batchNo?: string;
+    assignedToId?: string;
+    requestedById?: string;
+    search?: string;
+  }): Promise<{
+    success: boolean;
+    corrections: CellCorrectionRequest[];
+    notifications: CellCorrectionNotification[];
+    message?: string;
+  }> {
+    if (!this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl) || !hasStoredAuthToken()) {
+      return { success: false, corrections: [], notifications: [], message: 'Authentication required.' };
+    }
+    try {
+      const params = new URLSearchParams();
+      if (filters) {
+        Object.entries(filters).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && String(v).trim() && String(v) !== 'ALL') {
+            params.set(k, String(v).trim());
+          }
+        });
+      }
+      const qs = params.toString();
+      const res = await fetch(`${this.apiUrl}/api/cell-corrections${qs ? `?${qs}` : ''}`, {
+        method: 'GET',
+        headers: this.getHeaders(),
+        cache: 'no-store',
+      });
+      await this.handleMaintenanceResponse(res);
+      if (!this.isJsonResponse(res)) {
+        return { success: false, corrections: [], notifications: [], message: 'Express backend API not responding.' };
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return {
+          success: false,
+          corrections: [],
+          notifications: [],
+          message: json?.message || `Failed to load corrections (HTTP ${res.status}).`,
+        };
+      }
+      return {
+        success: true,
+        corrections: Array.isArray(json.corrections) ? json.corrections : [],
+        notifications: Array.isArray(json.notifications) ? json.notifications : [],
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        corrections: [],
+        notifications: [],
+        message: err?.message || 'Network error fetching cell corrections.',
+      };
+    }
+  }
+
+  public async fetchCorrectionAssignees(): Promise<{
+    success: boolean;
+    assignees: CellCorrectionAssignee[];
+    message?: string;
+  }> {
+    if (!this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl) || !hasStoredAuthToken()) {
+      return { success: false, assignees: [], message: 'Authentication required.' };
+    }
+    try {
+      const res = await fetch(`${this.apiUrl}/api/cell-corrections/assignees`, {
+        method: 'GET',
+        headers: this.getHeaders(),
+        cache: 'no-store',
+      });
+      await this.handleMaintenanceResponse(res);
+      if (!this.isJsonResponse(res)) {
+        return { success: false, assignees: [], message: 'Express backend API not responding.' };
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return { success: false, assignees: [], message: json?.message || `HTTP ${res.status}` };
+      }
+      return { success: true, assignees: Array.isArray(json.assignees) ? json.assignees : [] };
+    } catch (err: any) {
+      return { success: false, assignees: [], message: err?.message || 'Network error fetching assignees.' };
+    }
+  }
+
+  public async createCellCorrection(payload: {
+    recordId: string;
+    formCode: string;
+    formTitle?: string;
+    reportDate: string;
+    shiftId?: string;
+    shiftName?: string;
+    batchNo?: string;
+    selectorName?: string;
+    columnLabel: string;
+    fieldId: string;
+    fieldPath?: string;
+    readingIndex?: number | null;
+    isEditable: boolean;
+    originalValue: string;
+    suggestedValue?: string;
+    hodRemarks: string;
+    priority: CellCorrectionPriority;
+    assignedToId?: string;
+    dueDate?: string;
+  }): Promise<{ success: boolean; correction?: CellCorrectionRequest; duplicate?: boolean; message?: string }> {
+    if (!this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl)) {
+      return { success: false, message: 'Backend server URL is not configured.' };
+    }
+    try {
+      const res = await fetch(`${this.apiUrl}/api/cell-corrections`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload),
+      });
+      await this.handleMaintenanceResponse(res);
+      if (!this.isJsonResponse(res)) {
+        return { success: false, message: 'Express backend API not responding.' };
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return {
+          success: false,
+          duplicate: Boolean(json?.duplicate || res.status === 409),
+          message: json?.message || `Failed to submit correction request (HTTP ${res.status}).`,
+        };
+      }
+      return { success: true, correction: json.correction, message: json.message };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error submitting correction request.' };
+    }
+  }
+
+  public async addCellCorrectionRemark(
+    requestId: string,
+    message: string
+  ): Promise<{ success: boolean; correction?: CellCorrectionRequest; message?: string }> {
+    if (!this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl)) {
+      return { success: false, message: 'Backend server URL is not configured.' };
+    }
+    try {
+      const res = await fetch(
+        `${this.apiUrl}/api/cell-corrections/${encodeURIComponent(requestId)}/remark`,
+        {
+          method: 'POST',
+          headers: this.getHeaders(),
+          body: JSON.stringify({ message }),
+        }
+      );
+      await this.handleMaintenanceResponse(res);
+      if (!this.isJsonResponse(res)) {
+        return { success: false, message: 'Express backend API not responding.' };
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return { success: false, message: json?.message || `Failed to add remark (HTTP ${res.status}).` };
+      }
+      return { success: true, correction: json.correction };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error adding remark.' };
+    }
+  }
+
+  public async submitCellCorrection(
+    requestId: string,
+    payload: { correctedValue: string; userReply?: string }
+  ): Promise<{ success: boolean; correction?: CellCorrectionRequest; message?: string }> {
+    if (!this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl)) {
+      return { success: false, message: 'Backend server URL is not configured.' };
+    }
+    try {
+      const res = await fetch(
+        `${this.apiUrl}/api/cell-corrections/${encodeURIComponent(requestId)}/submit`,
+        {
+          method: 'POST',
+          headers: this.getHeaders(),
+          body: JSON.stringify(payload),
+        }
+      );
+      await this.handleMaintenanceResponse(res);
+      if (!this.isJsonResponse(res)) {
+        return { success: false, message: 'Express backend API not responding.' };
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return { success: false, message: json?.message || `Failed to submit correction (HTTP ${res.status}).` };
+      }
+      return { success: true, correction: json.correction, message: json.message };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error submitting correction.' };
+    }
+  }
+
+  public async verifyCellCorrection(
+    requestId: string,
+    payload: {
+      action: 'APPROVE' | 'REJECT' | 'REQUEST_FURTHER' | 'REOPEN';
+      message?: string;
+      recalculatedMetrics?: Record<string, any>;
+      recalculatedResult?: string;
+    }
+  ): Promise<{
+    success: boolean;
+    correction?: CellCorrectionRequest;
+    updatedInspection?: InspectionRecord;
+    message?: string;
+  }> {
+    if (!this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl)) {
+      return { success: false, message: 'Backend server URL is not configured.' };
+    }
+    try {
+      const res = await fetch(
+        `${this.apiUrl}/api/cell-corrections/${encodeURIComponent(requestId)}/verify`,
+        {
+          method: 'POST',
+          headers: this.getHeaders(),
+          body: JSON.stringify(payload),
+        }
+      );
+      await this.handleMaintenanceResponse(res);
+      if (!this.isJsonResponse(res)) {
+        return { success: false, message: 'Express backend API not responding.' };
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return { success: false, message: json?.message || `Failed to verify correction (HTTP ${res.status}).` };
+      }
+      return {
+        success: true,
+        correction: json.correction,
+        updatedInspection: json.updatedInspection,
+        message: json.message,
+      };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error verifying correction.' };
+    }
+  }
+
+  public async reassignCellCorrection(
+    requestId: string,
+    payload: { assignedToId: string; message?: string }
+  ): Promise<{ success: boolean; correction?: CellCorrectionRequest; message?: string }> {
+    if (!this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl)) {
+      return { success: false, message: 'Backend server URL is not configured.' };
+    }
+    try {
+      const res = await fetch(
+        `${this.apiUrl}/api/cell-corrections/${encodeURIComponent(requestId)}/reassign`,
+        {
+          method: 'POST',
+          headers: this.getHeaders(),
+          body: JSON.stringify(payload),
+        }
+      );
+      await this.handleMaintenanceResponse(res);
+      if (!this.isJsonResponse(res)) {
+        return { success: false, message: 'Express backend API not responding.' };
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        return { success: false, message: json?.message || `Failed to reassign (HTTP ${res.status}).` };
+      }
+      return { success: true, correction: json.correction, message: json.message };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error reassigning correction.' };
+    }
+  }
+
+  public async markCellCorrectionNotificationsRead(
+    notificationIds?: string[],
+    markAll: boolean = false
+  ): Promise<{ success: boolean; message?: string }> {
+    if (!this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl) || !hasStoredAuthToken()) {
+      return { success: false, message: 'Authentication required.' };
+    }
+    try {
+      const res = await fetch(`${this.apiUrl}/api/cell-corrections/notifications/read`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify({ notificationIds, markAll }),
+      });
+      await this.handleMaintenanceResponse(res);
+      if (!this.isJsonResponse(res)) {
+        return { success: false, message: 'Express backend API not responding.' };
+      }
+      const json = await res.json().catch(() => ({}));
+      return { success: Boolean(res.ok && json?.success), message: json?.message };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Network error updating notifications.' };
     }
   }
 

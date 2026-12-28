@@ -318,3 +318,115 @@ export interface ReportRemark {
   responses: ReportRemarkResponse[];
 }
 
+export type CellCorrectionPriority = 'NORMAL' | 'HIGH' | 'URGENT';
+
+export type CellCorrectionStatus = 'PENDING' | 'CORRECTED' | 'APPROVED' | 'REJECTED';
+
+export interface CellCorrectionHistoryItem {
+  id: string;
+  requestId: string;
+  action:
+    | 'CREATED'
+    | 'REMARK'
+    | 'SUBMITTED_CORRECTION'
+    | 'APPROVED'
+    | 'REJECTED'
+    | 'REQUEST_FURTHER'
+    | 'REOPENED'
+    | 'REASSIGNED';
+  actorId: string;
+  actorName: string;
+  actorRole: string;
+  previousStatus?: CellCorrectionStatus | '';
+  newStatus?: CellCorrectionStatus | '';
+  previousValue?: string;
+  newValue?: string;
+  message: string;
+  metadata?: Record<string, any>;
+  createdAt: string;
+}
+
+export interface CellCorrectionRequest {
+  id: string;
+  requestCode: string;
+  recordId: string;
+  inspectionNo?: string;
+  formCode: string;
+  formTitle: string;
+  departmentId?: string;
+  departmentName?: string;
+  reportDate: string;
+  shiftId?: string;
+  shiftName?: string;
+  batchNo?: string;
+  selectorName?: string;
+  columnLabel: string;
+  fieldId: string;
+  fieldPath?: string;
+  readingIndex?: number | null;
+  isEditable: boolean;
+  originalValue: string;
+  suggestedValue?: string;
+  correctedValue?: string;
+  currentCommittedValue?: string;
+  hodRemarks: string;
+  userReply?: string;
+  priority: CellCorrectionPriority;
+  status: CellCorrectionStatus;
+  requestedById: string;
+  requestedByName: string;
+  requestedByRole: string;
+  assignedToId: string;
+  assignedToName: string;
+  assignedToRole?: string;
+  correctedById?: string;
+  correctedByName?: string;
+  correctedAt?: string;
+  resolvedById?: string;
+  resolvedByName?: string;
+  resolvedAt?: string;
+  dueDate?: string;
+  isOverdue: boolean;
+  reopenedCount: number;
+  createdAt: string;
+  updatedAt: string;
+  history: CellCorrectionHistoryItem[];
+}
+
+export interface CellCorrectionNotification {
+  id: string;
+  requestId: string;
+  recipientUserId: string;
+  title: string;
+  message: string;
+  notificationType:
+    | 'CORRECTION_REQUESTED'
+    | 'CORRECTION_SUBMITTED'
+    | 'CORRECTION_APPROVED'
+    | 'CORRECTION_REJECTED'
+    | 'CORRECTION_FURTHER'
+    | 'CORRECTION_REOPENED'
+    | 'CORRECTION_REMARK'
+    | 'CORRECTION_REASSIGNED';
+  formCode: string;
+  reportDate: string;
+  shiftId?: string;
+  shiftName?: string;
+  recordId: string;
+  fieldId: string;
+  batchNo?: string;
+  columnLabel: string;
+  isRead: boolean;
+  isResolved: boolean;
+  createdAt: string;
+  readAt?: string;
+}
+
+export interface CellCorrectionAssignee {
+  id: string;
+  displayName: string;
+  email: string;
+  role: UserRole;
+  departmentId?: string;
+  departmentName?: string;
+}

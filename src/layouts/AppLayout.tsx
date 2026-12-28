@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -21,10 +21,13 @@ import {
   Shield,
   KeyRound,
   Wrench,
+  ClipboardCheck,
+  ArrowUpRight,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { dataService } from '../services/dataService';
 import { FORM_REGISTRY } from '../constants/formsRegistry';
+import { useRealtimeData } from '../hooks/useRealtimeSync';
 
 export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -50,8 +53,26 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
   const location = useLocation();
   const navigate = useNavigate();
 
-  const notifications = dataService.getNotifications();
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const notifications = useRealtimeData(() => dataService.getNotifications());
+  const cellNotifications = useRealtimeData(() => dataService.getCellCorrectionNotifications());
+  const cellCorrections = useRealtimeData(() => dataService.getCellCorrections());
+
+  useEffect(() => {
+    void dataService.refreshCellCorrections();
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void dataService.refreshCellCorrections();
+      }
+    }, 25000);
+    return () => clearInterval(timer);
+  }, [currentUser?.id]);
+
+  const activeCellNotifications = cellNotifications.filter(n => !n.isResolved || !n.isRead);
+  const unreadCount =
+    notifications.filter(n => !n.read).length +
+    activeCellNotifications.filter(n => !n.isRead || !n.isResolved).length;
+
+  const pendingCorrectionBadge = cellCorrections.filter(c => c.status !== 'APPROVED').length;
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,40 +205,102 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
               </button>
 
               {notificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-[#FFFFFF] rounded-xl shadow-xl border border-[#F5D0CB] p-3 z-50 text-[#393334] space-y-2">
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#FFFFFF] rounded-xl shadow-xl border border-[#F5D0CB] p-3 z-50 text-[#393334] space-y-2">
                   <div className="flex items-center justify-between pb-2 border-b border-[#FDE8E4]">
                     <span className="font-bold text-xs text-[#393334]">
-                      Notifications
+                      Notifications ({unreadCount})
                     </span>
 
-                    <button
-                      onClick={() => dataService.markNotificationsAsRead()}
-                      className="text-[10px] text-[#EA5551] hover:underline font-semibold cursor-pointer"
-                    >
-                      Mark all read
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to="/remarks-management"
+                        onClick={() => setNotificationsOpen(false)}
+                        className="text-[10px] text-[#393334] hover:text-[#EA5551] font-semibold"
+                      >
+                        Dashboard
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          dataService.markNotificationsAsRead();
+                          void dataService.markCellCorrectionNotificationsRead(undefined, true);
+                        }}
+                        className="text-[10px] text-[#EA5551] hover:underline font-semibold cursor-pointer"
+                      >
+                        Mark all read
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="max-h-60 overflow-y-auto space-y-2 text-xs">
-                    {notifications.length === 0 ? (
+                  <div className="max-h-80 overflow-y-auto space-y-2 text-xs">
+                    {activeCellNotifications.length === 0 && notifications.length === 0 ? (
                       <p className="text-[#806B68] text-center py-4 text-xs">
-                        No notifications
+                        No pending notifications
                       </p>
                     ) : (
-                      notifications.slice(0, 5).map(n => (
-                        <div
-                          key={n.id}
-                          className="p-2 rounded bg-[#FFF1EE] border border-[#FDE8E4]"
-                        >
-                          <p className="font-semibold text-[#393334] text-[11px]">
-                            {n.title}
-                          </p>
+                      <>
+                        {activeCellNotifications.slice(0, 12).map(n => {
+                          const targetUrl = `/reports-2?correctionId=${encodeURIComponent(
+                            n.requestId
+                          )}&form=${encodeURIComponent(n.formCode)}&date=${encodeURIComponent(
+                            n.reportDate
+                          )}&shift=${encodeURIComponent(n.shiftId || '')}&recordId=${encodeURIComponent(
+                            n.recordId
+                          )}&fieldId=${encodeURIComponent(n.fieldId)}`;
+                          return (
+                            <div
+                              key={n.id}
+                              className={`p-2.5 rounded-lg border space-y-1.5 ${
+                                !n.isRead
+                                  ? 'bg-[#FFF1EE] border-[#EA5551]/40'
+                                  : 'bg-[#FFF8F6] border-[#FDE8E4]'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="font-bold text-[#393334] text-[11px] leading-snug">
+                                  {n.title}
+                                </p>
+                                {!n.isRead && (
+                                  <span className="w-2 h-2 rounded-full bg-[#EA5551] shrink-0 mt-1" />
+                                )}
+                              </div>
+                              <p className="text-[#806B68] text-[10px] leading-snug">
+                                {n.message}
+                              </p>
+                              <div className="flex items-center justify-between pt-0.5">
+                                <span className="text-[9px] font-mono text-[#806B68]">
+                                  {n.formCode} · {n.columnLabel}
+                                  {n.batchNo ? ` · Batch ${n.batchNo}` : ''}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    void dataService.markCellCorrectionNotificationsRead([n.id]);
+                                    setNotificationsOpen(false);
+                                    navigate(targetUrl);
+                                  }}
+                                  className="px-2 py-0.5 rounded bg-[#EA5551] hover:bg-[#D46764] text-white text-[10px] font-bold inline-flex items-center gap-0.5 cursor-pointer shrink-0"
+                                >
+                                  <span>View Correction</span>
+                                  <ArrowUpRight size={10} />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
 
-                          <p className="text-[#806B68] text-[10px]">
-                            {n.message}
-                          </p>
-                        </div>
-                      ))
+                        {notifications.slice(0, 5).map(n => (
+                          <div
+                            key={n.id}
+                            className="p-2 rounded bg-[#FFF8F6] border border-[#FDE8E4]"
+                          >
+                            <p className="font-semibold text-[#393334] text-[11px]">
+                              {n.title}
+                            </p>
+                            <p className="text-[#806B68] text-[10px]">{n.message}</p>
+                          </div>
+                        ))}
+                      </>
                     )}
                   </div>
                 </div>
@@ -482,6 +565,30 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({
                 <span>Department Report</span>
               </NavLink>
             )}
+
+            {/* Remarks & Correction Management */}
+            <NavLink
+              to="/remarks-management"
+              id="nav-link-remarks-management"
+              onClick={() => setSidebarOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg font-bold text-[13px] transition-colors ${
+                  isActive
+                    ? 'bg-[#B93E3A] text-[#FFFFFF] shadow-sm'
+                    : 'text-[#393334] hover:bg-[#FFFFFF] hover:text-[#EA5551]'
+                }`
+              }
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <ClipboardCheck size={18} className="shrink-0" />
+                <span className="truncate">Remarks &amp; Corrections</span>
+              </span>
+              {pendingCorrectionBadge > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-[#EA5551] text-white text-[10px] font-mono tabular-nums shrink-0">
+                  {pendingCorrectionBadge}
+                </span>
+              )}
+            </NavLink>
 
             {/* Masters (Visible to Admins / HODs) */}
             {hasPermission('MANAGE_MASTERS') && (

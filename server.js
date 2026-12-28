@@ -544,6 +544,264 @@ async function fetchReportRemarksWithResponses(dbClient, limit = 200) {
   return remarksRes.rows.map(row => mapReportRemarkRow(row, respMap[row.id] || []));
 }
 
+// Cell-wise HOD Correction Requests Mappers & Helpers
+function mapCellCorrectionHistoryRow(r) {
+  return {
+    id: r.id,
+    correctionId: r.correction_id,
+    action: r.action,
+    actorId: r.actor_id,
+    actorName: r.actor_name,
+    actorRole: r.actor_role || '',
+    previousValue: r.previous_value ?? undefined,
+    newValue: r.new_value ?? undefined,
+    message: r.message || '',
+    createdAt: r.created_at,
+  };
+}
+
+function mapCellCorrectionRow(r, history = []) {
+  const dueAtIso = r.due_at || null;
+  const isOverdue =
+    (r.status === 'PENDING' || r.status === 'REJECTED') &&
+    dueAtIso &&
+    new Date(dueAtIso).getTime() < Date.now();
+  return {
+    id: r.id,
+    correctionCode: r.correction_code,
+    recordId: r.record_id,
+    inspectionNo: r.inspection_no || '',
+    formCode: r.form_code,
+    formTitle: r.form_title || '',
+    reportDate: r.report_date || '',
+    shiftId: r.shift_id || '',
+    shiftName: r.shift_name || '',
+    batchNo: r.batch_no || '',
+    selectorName: r.selector_name || '',
+    fieldId: r.field_id,
+    fieldPath: r.field_path,
+    readingIndex: r.reading_index !== null && r.reading_index !== undefined ? Number(r.reading_index) : undefined,
+    columnLabel: r.column_label,
+    originalValue: r.original_value ?? '',
+    suggestedValue: r.suggested_value ?? '',
+    correctedValue: r.corrected_value ?? undefined,
+    hodRemarks: r.hod_remarks || '',
+    userReply: r.user_reply || '',
+    priority: r.priority || 'NORMAL',
+    status: r.status || 'PENDING',
+    isEditable: r.is_editable !== false,
+    requestedById: r.requested_by_id,
+    requestedByName: r.requested_by_name,
+    requestedByRole: r.requested_by_role || '',
+    assignedToId: r.assigned_to_id || '',
+    assignedToName: r.assigned_to_name || '',
+    resolvedById: r.resolved_by_id || undefined,
+    resolvedByName: r.resolved_by_name || undefined,
+    resolvedAt: r.resolved_at || undefined,
+    correctedAt: r.corrected_at || undefined,
+    reopenedCount: Number(r.reopened_count || 0),
+    dueAt: dueAtIso || undefined,
+    isOverdue: Boolean(isOverdue),
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+    history,
+  };
+}
+
+function mapCellCorrectionNotificationRow(n) {
+  return {
+    id: n.id,
+    correctionId: n.correction_id,
+    userId: n.user_id,
+    title: n.title,
+    message: n.message,
+    isRead: Boolean(n.is_read),
+    isResolved: Boolean(n.is_resolved),
+    createdAt: n.created_at,
+    readAt: n.read_at || undefined,
+  };
+}
+
+async function fetchCellCorrectionsForUser(dbClient, user, limit = 500) {
+  const safeLimit = Math.min(Math.max(Number(limit) || 500, 1), 1000);
+  const admin = isAdminRole(user.role);
+  const hod = isHodRole(user.role);
+  const viewer = String(user.role || '').toLowerCase().includes('viewer');
+  const params = [];
+  let whereSql = '';
+
+  if (admin || (hod && sanitizeDataScope(user.data_scope, user.role) === 'ALL')) {
+    whereSql = '';
+  } else if (hod) {
+    params.push(user.id);
+    const uidParam = `$${params.length}`;
+    if (user.department_id) {
+      params.push(user.department_id);
+      const deptParam = `$${params.length}`;
+      whereSql = `WHERE (c.requested_by_id = ${uidParam} OR c.assigned_to_id = ${uidParam} OR EXISTS (SELECT 1 FROM inspections i WHERE i.id = c.record_id AND i.department_id = ${deptParam}))`;
+    } else {
+      whereSql = `WHERE (c.requested_by_id = ${uidParam} OR c.assigned_to_id = ${uidParam})`;
+    }
+  } else if (viewer) {
+    if (sanitizeDataScope(user.data_scope, user.role) === 'ALL') {
+      whereSql = '';
+    } else if (user.department_id) {
+      params.push(user.id);
+      const uidParam = `$${params.length}`;
+      params.push(user.department_id);
+      const deptParam = `$${params.length}`;
+      whereSql = `WHERE (c.assigned_to_id = ${uidParam} OR EXISTS (SELECT 1 FROM inspections i WHERE i.id = c.record_id AND i.department_id = ${deptParam}))`;
+    } else {
+      params.push(user.id);
+      const uidParam = `$${params.length}`;
+      whereSql = `WHERE (c.assigned_to_id = ${uidParam})`;
+    }
+  } else {
+    params.push(user.id);
+    const uidParam = `$${params.length}`;
+    whereSql = `WHERE (c.assigned_to_id = ${uidParam} OR EXISTS (SELECT 1 FROM inspections i WHERE i.id = c.record_id AND i.inspector_id = ${uidParam}))`;
+  }
+
+  params.push(safeLimit);
+  const rowsRes = await dbClient.query(
+    `SELECT c.* FROM cell_correction_requests c
+     ${whereSql}
+     ORDER BY
+       CASE
+         WHEN c.status = 'CORRECTED' THEN 0
+         WHEN c.status = 'PENDING' AND c.priority = 'URGENT' THEN 1
+         WHEN c.status = 'PENDING' AND c.priority = 'HIGH' THEN 2
+         WHEN c.status = 'REJECTED' THEN 3
+         WHEN c.status = 'PENDING' THEN 4
+         ELSE 5
+       END,
+       c.updated_at DESC
+     LIMIT $${params.length}`,
+    params
+  );
+
+  if (rowsRes.rows.length === 0) return [];
+  const ids = rowsRes.rows.map(r => r.id);
+  const histRes = await dbClient.query(
+    `SELECT * FROM cell_correction_history WHERE correction_id = ANY($1::text[]) ORDER BY created_at ASC`,
+    [ids]
+  );
+  const histMap = {};
+  for (const h of histRes.rows) {
+    if (!histMap[h.correction_id]) histMap[h.correction_id] = [];
+    histMap[h.correction_id].push(mapCellCorrectionHistoryRow(h));
+  }
+  return rowsRes.rows.map(row => mapCellCorrectionRow(row, histMap[row.id] || []));
+}
+
+async function fetchCellCorrectionNotificationsForUser(dbClient, userId, limit = 100) {
+  const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 300);
+  const res = await dbClient.query(
+    `SELECT * FROM cell_correction_notifications
+     WHERE user_id = $1 AND is_resolved = FALSE
+     ORDER BY is_read ASC, created_at DESC
+     LIMIT $2`,
+    [userId, safeLimit]
+  );
+  return res.rows.map(mapCellCorrectionNotificationRow);
+}
+
+async function fetchSingleCellCorrection(dbClient, id) {
+  const r = await dbClient.query(`SELECT * FROM cell_correction_requests WHERE id = $1 LIMIT 1`, [id]);
+  if (r.rows.length === 0) return null;
+  const h = await dbClient.query(
+    `SELECT * FROM cell_correction_history WHERE correction_id = $1 ORDER BY created_at ASC`,
+    [id]
+  );
+  return mapCellCorrectionRow(r.rows[0], h.rows.map(mapCellCorrectionHistoryRow));
+}
+
+function applyCorrectionValueToInspection(insRow, fieldPath, readingIndex, newValueRaw, formCode, clientRecalcMetrics, clientRecalcResult) {
+  const formData = { ...parseJsonSafe(insRow.form_data, {}) };
+  const readingRows = Array.isArray(parseJsonSafe(insRow.reading_rows, []))
+    ? parseJsonSafe(insRow.reading_rows, []).map(r => (r && typeof r === 'object' ? { ...r } : r))
+    : [];
+  let summaryMetrics = { ...parseJsonSafe(insRow.summary_metrics, {}) };
+  let result = insRow.result || 'PASS';
+  let qualityName = insRow.quality_name || '';
+
+  const safePath = String(fieldPath || '').trim();
+  const strVal = newValueRaw === null || newValueRaw === undefined ? '' : String(newValueRaw);
+  const asNum = strVal.trim() !== '' && Number.isFinite(Number(strVal)) ? Number(strVal) : null;
+
+  if (safePath.startsWith('readingRows.')) {
+    const parts = safePath.split('.');
+    const idx = Number.isInteger(readingIndex) && readingIndex >= 0 ? readingIndex : Number(parts[1]);
+    const key = parts.slice(2).join('.');
+    if (Number.isInteger(idx) && idx >= 0 && key) {
+      while (readingRows.length <= idx) readingRows.push({});
+      const existingVal = readingRows[idx][key];
+      const shouldBeNum = typeof existingVal === 'number' || (asNum !== null && /weight|wt|gm|kg|count|mr|moisture|twist|ends|picks|width|length|rpm|speed|pct|percent|cv|val|reading|avg|min|max/i.test(key));
+      readingRows[idx][key] = shouldBeNum && asNum !== null ? asNum : strVal;
+    }
+  } else if (safePath.startsWith('formData.')) {
+    const key = safePath.slice('formData.'.length);
+    if (key) {
+      const existingVal = formData[key];
+      const shouldBeNum = typeof existingVal === 'number';
+      formData[key] = shouldBeNum && asNum !== null ? asNum : strVal;
+      if (key === 'quality') {
+        qualityName = strVal;
+      }
+    }
+  } else if (safePath === 'result') {
+    const up = strVal.trim().toUpperCase();
+    if (up === 'PASS' || up === 'WARNING' || up === 'FAIL') {
+      result = up;
+    }
+  } else if (safePath === 'qualityName') {
+    qualityName = strVal;
+    formData.quality = strVal;
+  }
+
+  // Server-authoritative recalculation for FORM-01 summary metrics
+  if (String(formCode || insRow.form_code).toUpperCase() === 'FORM-01') {
+    const vals = readingRows
+      .map(r => Number(r?.morrahWeight))
+      .filter(v => Number.isFinite(v) && v > 0);
+    if (vals.length > 0) {
+      const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const min = Math.min(...vals);
+      const max = Math.max(...vals);
+      const variance = vals.reduce((acc, v) => acc + Math.pow(v - avg, 2), 0) / vals.length;
+      const sd = Math.sqrt(variance);
+      const cvPercent = avg > 0 ? (sd / avg) * 100 : 0;
+      summaryMetrics = {
+        ...summaryMetrics,
+        sampleCount: vals.length,
+        avgMorrahWeightGm: Number(avg.toFixed(2)),
+        miMorrahnWeightGm: Number(min.toFixed(2)),
+        minMorrahWeightGm: Number(min.toFixed(2)),
+        maxMorrahWeightGm: Number(max.toFixed(2)),
+        rangeMorrahGm: Number((max - min).toFixed(2)),
+        cvPercent: Number(cvPercent.toFixed(2)),
+      };
+    }
+  } else if (clientRecalcMetrics && typeof clientRecalcMetrics === 'object') {
+    // Allow sanitized numeric summary updates produced by FORM_REGISTRY calculations for other forms
+    const allowedMerged = { ...summaryMetrics };
+    for (const [k, v] of Object.entries(clientRecalcMetrics)) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        allowedMerged[k] = Number(v.toFixed(4));
+      } else if (typeof v === 'string' && v.length <= 60) {
+        allowedMerged[k] = v;
+      }
+    }
+    summaryMetrics = allowedMerged;
+  }
+
+  if (clientRecalcResult && (clientRecalcResult === 'PASS' || clientRecalcResult === 'WARNING' || clientRecalcResult === 'FAIL') && safePath !== 'result') {
+    result = clientRecalcResult;
+  }
+
+  return { formData, readingRows, summaryMetrics, result, qualityName };
+}
+
 function normalizeInspectionPayload(raw = {}) {
   const inspectionNo = raw.inspectionNo || raw.inspection_no;
   const formCode = raw.formCode || raw.form_code;
@@ -933,6 +1191,78 @@ async function initDatabase() {
       );
       CREATE INDEX IF NOT EXISTS idx_report_remark_responses_remark ON report_remark_responses (remark_id);
       CREATE INDEX IF NOT EXISTS idx_report_remark_responses_created ON report_remark_responses (created_at ASC);
+
+      CREATE TABLE IF NOT EXISTS cell_correction_requests (
+        id VARCHAR(100) PRIMARY KEY,
+        correction_code VARCHAR(60) UNIQUE NOT NULL,
+        record_id VARCHAR(100) NOT NULL,
+        inspection_no VARCHAR(100) DEFAULT '',
+        form_code VARCHAR(50) NOT NULL,
+        form_title VARCHAR(255) DEFAULT '',
+        report_date VARCHAR(30) DEFAULT '',
+        shift_id VARCHAR(80) DEFAULT '',
+        shift_name VARCHAR(120) DEFAULT '',
+        batch_no VARCHAR(80) DEFAULT '',
+        selector_name VARCHAR(150) DEFAULT '',
+        field_id VARCHAR(120) NOT NULL,
+        field_path VARCHAR(180) NOT NULL,
+        reading_index INT,
+        column_label VARCHAR(150) NOT NULL,
+        original_value TEXT DEFAULT '',
+        suggested_value TEXT DEFAULT '',
+        corrected_value TEXT,
+        hod_remarks TEXT NOT NULL,
+        user_reply TEXT DEFAULT '',
+        priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+        status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+        is_editable BOOLEAN NOT NULL DEFAULT TRUE,
+        requested_by_id VARCHAR(100) NOT NULL,
+        requested_by_name VARCHAR(150) NOT NULL,
+        requested_by_role VARCHAR(80) DEFAULT '',
+        assigned_to_id VARCHAR(100) DEFAULT '',
+        assigned_to_name VARCHAR(150) DEFAULT '',
+        resolved_by_id VARCHAR(100),
+        resolved_by_name VARCHAR(150),
+        resolved_at TIMESTAMP WITH TIME ZONE,
+        corrected_at TIMESTAMP WITH TIME ZONE,
+        reopened_count INT NOT NULL DEFAULT 0,
+        due_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP + INTERVAL '24 hours'),
+        duplicate_key VARCHAR(220) DEFAULT '',
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_cell_corr_record ON cell_correction_requests (record_id);
+      CREATE INDEX IF NOT EXISTS idx_cell_corr_form_date ON cell_correction_requests (form_code, report_date);
+      CREATE INDEX IF NOT EXISTS idx_cell_corr_status ON cell_correction_requests (status);
+      CREATE INDEX IF NOT EXISTS idx_cell_corr_assigned ON cell_correction_requests (assigned_to_id);
+      CREATE INDEX IF NOT EXISTS idx_cell_corr_updated ON cell_correction_requests (updated_at DESC);
+
+      CREATE TABLE IF NOT EXISTS cell_correction_history (
+        id VARCHAR(100) PRIMARY KEY,
+        correction_id VARCHAR(100) NOT NULL REFERENCES cell_correction_requests(id) ON DELETE CASCADE,
+        action VARCHAR(40) NOT NULL,
+        actor_id VARCHAR(100) NOT NULL,
+        actor_name VARCHAR(150) NOT NULL,
+        actor_role VARCHAR(80) DEFAULT '',
+        previous_value TEXT,
+        new_value TEXT,
+        message TEXT DEFAULT '',
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE INDEX IF NOT EXISTS idx_cell_corr_hist_corr ON cell_correction_history (correction_id, created_at ASC);
+
+      CREATE TABLE IF NOT EXISTS cell_correction_notifications (
+        id VARCHAR(100) PRIMARY KEY,
+        correction_id VARCHAR(100) NOT NULL REFERENCES cell_correction_requests(id) ON DELETE CASCADE,
+        user_id VARCHAR(100) NOT NULL,
+        title VARCHAR(200) NOT NULL,
+        message TEXT NOT NULL,
+        is_read BOOLEAN NOT NULL DEFAULT FALSE,
+        is_resolved BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        read_at TIMESTAMP WITH TIME ZONE
+      );
+      CREATE INDEX IF NOT EXISTS idx_cell_corr_notif_user ON cell_correction_notifications (user_id, is_resolved, is_read);
     `);
 
     // Load persisted Maintenance Mode setting from PostgreSQL
@@ -3238,20 +3568,34 @@ app.post('/api/report-remarks/:id/close', ensureDatabaseMiddleware, authenticate
       return res.status(404).json({ success: false, message: 'Report remark not found.' });
     }
     const existing = existingRes.rows[0];
-    if (existing.created_by_id !== req.user.id) {
+    const isCreator = existing.created_by_id === req.user.id;
+    const isAdmin = isAdminRole(req.user.role);
+    if (!isCreator && !isAdmin) {
       return res.status(403).json({
         success: false,
-        message: 'Only the user who raised this remark can close it.',
+        message: 'Only the remark creator or an Admin can close this remark.',
+      });
+    }
+    if (existing.status === 'CLOSED') {
+      return res.status(409).json({
+        success: false,
+        message: 'This remark is already closed.',
       });
     }
 
     const upd = await pool.query(
       `UPDATE report_remarks
        SET status = 'CLOSED', closed_by_id = $2, closed_by_name = $3, closed_at = NOW(), updated_at = NOW()
-       WHERE id = $1
+       WHERE id = $1 AND status = 'OPEN'
        RETURNING *`,
       [id, req.user.id, actorName]
     );
+    if (upd.rows.length === 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'This remark is already closed.',
+      });
+    }
     const allResp = await pool.query(
       `SELECT * FROM report_remark_responses WHERE remark_id = $1 ORDER BY created_at ASC`,
       [id]
@@ -3262,7 +3606,11 @@ app.post('/api/report-remarks/:id/close', ensureDatabaseMiddleware, authenticate
       entityId: id,
       action: 'CLOSE_REMARK',
       user: req.user,
-      details: { formCode: existing.form_code },
+      details: {
+        formCode: existing.form_code,
+        closedByRole: req.user.role,
+        closedByAdminOverride: isAdmin && !isCreator,
+      },
     });
 
     res.json({
@@ -3279,6 +3627,744 @@ app.post('/api/report-remarks/:id/close', ensureDatabaseMiddleware, authenticate
   }
 });
 
+// ==============================================================================
+// 12C. CELL-WISE HOD REMARKS, CORRECTION REQUEST & NOTIFICATION API ROUTES
+// ==============================================================================
+app.get('/api/cell-corrections', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
+  try {
+    const [corrections, notifications] = await Promise.all([
+      fetchCellCorrectionsForUser(pool, req.user, 500),
+      fetchCellCorrectionNotificationsForUser(pool, req.user.id, 150),
+    ]);
+    const unreadCount = notifications.filter(n => !n.isRead && !n.isResolved).length;
+    res.json({ success: true, corrections, notifications, unreadCount });
+  } catch (err) {
+    if (isPgConnectionError(err)) {
+      isDatabaseConnected = false;
+      lastDbError = err.message;
+      return res.status(503).json({ success: false, dbUnavailable: true, message: `PostgreSQL error: ${err.message}` });
+    }
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/cell-corrections/assignees', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
+  if (!isAdminRole(req.user.role) && !isHodRole(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'Only HOD or Admin can view assignee directory.' });
+  }
+  try {
+    const uRes = await pool.query(
+      `SELECT id, display_name, username, role, department_name
+       FROM users
+       WHERE is_active = TRUE
+       ORDER BY display_name ASC`
+    );
+    res.json({
+      success: true,
+      users: uRes.rows.map(u => ({
+        id: u.id,
+        displayName: u.display_name || u.username,
+        role: u.role,
+        departmentName: u.department_name || '',
+      })),
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/cell-corrections', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
+  if (!isAdminRole(req.user.role) && !isHodRole(req.user.role)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Only authorized HOD or Admin users can raise cell-level correction requests.',
+    });
+  }
+  const {
+    recordId,
+    fieldId,
+    fieldPath,
+    readingIndex,
+    columnLabel,
+    originalValue,
+    suggestedValue,
+    hodRemarks,
+    priority,
+    assignedToId,
+    batchNo,
+    selectorName,
+    reportDate,
+    shiftId,
+    shiftName,
+    isEditable,
+  } = req.body || {};
+
+  const cleanRemarks = String(hodRemarks || '').trim();
+  if (!recordId || !fieldId || !fieldPath || !columnLabel || !cleanRemarks) {
+    return res.status(400).json({
+      success: false,
+      message: 'Permanent record ID, column/field info, and HOD remarks are required.',
+    });
+  }
+
+  const allowedPriorities = new Set(['NORMAL', 'HIGH', 'URGENT']);
+  const safePriority = allowedPriorities.has(String(priority || '').toUpperCase())
+    ? String(priority).toUpperCase()
+    : 'NORMAL';
+
+  const safeReadingIndex =
+    readingIndex !== null && readingIndex !== undefined && Number.isInteger(Number(readingIndex)) && Number(readingIndex) >= 0
+      ? Number(readingIndex)
+      : null;
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const insRes = await client.query(`SELECT * FROM inspections WHERE id = $1 LIMIT 1`, [String(recordId)]);
+    if (insRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Inspection record not found.' });
+    }
+    const insRow = insRes.rows[0];
+    if (!canAccessInspectionRow(req.user, insRow)) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ success: false, message: 'Access Denied: Record is outside your authorized scope.' });
+    }
+
+    // Duplicate double-click guard (within last 10 seconds for exact same record + field + remarks + actor)
+    const dupKey = `${req.user.id}|${insRow.id}|${fieldId}|${cleanRemarks.toLowerCase().slice(0, 80)}`;
+    const dupCheck = await client.query(
+      `SELECT id FROM cell_correction_requests
+       WHERE duplicate_key = $1 AND created_at > NOW() - INTERVAL '10 seconds'
+       LIMIT 1`,
+      [dupKey]
+    );
+    if (dupCheck.rows.length > 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        success: false,
+        message: 'Duplicate correction request detected. Please wait a moment before submitting again.',
+      });
+    }
+
+    // Auto-identify assignee from record if not explicitly provided
+    let targetUserId = String(assignedToId || insRow.inspector_id || '').trim();
+    let targetUserName = String(insRow.inspector_name || insRow.created_by || 'Data Entry User').trim();
+    if (targetUserId) {
+      const uRes = await client.query(`SELECT id, display_name, username FROM users WHERE id = $1 LIMIT 1`, [targetUserId]);
+      if (uRes.rows[0]) {
+        targetUserId = uRes.rows[0].id;
+        targetUserName = uRes.rows[0].display_name || uRes.rows[0].username || targetUserName;
+      }
+    }
+
+    const cntRes = await client.query(`SELECT COUNT(*)::int AS cnt FROM cell_correction_requests`);
+    const nextNum = (cntRes.rows[0]?.cnt || 0) + 1;
+    const year = new Date().getFullYear();
+    const correctionCode = `COR-${year}-${String(nextNum).padStart(4, '0')}`;
+    const id = `cc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const actorName = req.user.display_name || req.user.username || 'HOD';
+    const formData = parseJsonSafe(insRow.form_data, {});
+
+    const resolvedBatchNo = String(batchNo ?? formData.batchNo ?? '').trim();
+    const resolvedSelector = String(selectorName ?? formData.selectorName ?? '').trim();
+    const resolvedDate = String(reportDate || insRow.inspection_date || '').trim();
+    const resolvedShiftId = String(shiftId || insRow.shift_id || '').trim();
+    const resolvedShiftName = String(shiftName || insRow.shift_name || resolvedShiftId || '').trim();
+    const cleanOrig = String(originalValue ?? '');
+    const cleanSugg = String(suggestedValue ?? '');
+    const editableFlag = isEditable !== false && fieldPath !== 'result' && !String(fieldPath).startsWith('summaryMetrics.');
+    const dueIntervalHours = safePriority === 'URGENT' ? 4 : safePriority === 'HIGH' ? 12 : 24;
+
+    await client.query(
+      `INSERT INTO cell_correction_requests (
+         id, correction_code, record_id, inspection_no, form_code, form_title,
+         report_date, shift_id, shift_name, batch_no, selector_name,
+         field_id, field_path, reading_index, column_label,
+         original_value, suggested_value, hod_remarks, priority, status, is_editable,
+         requested_by_id, requested_by_name, requested_by_role,
+         assigned_to_id, assigned_to_name, due_at, duplicate_key, created_at, updated_at
+       ) VALUES (
+         $1, $2, $3, $4, $5, $6,
+         $7, $8, $9, $10, $11,
+         $12, $13, $14, $15,
+         $16, $17, $18, $19, 'PENDING', $20,
+         $21, $22, $23,
+         $24, $25, NOW() + make_interval(hours => $26::int), $27, NOW(), NOW()
+       )`,
+      [
+        id,
+        correctionCode,
+        insRow.id,
+        insRow.inspection_no || '',
+        insRow.form_code,
+        insRow.form_title || insRow.form_code,
+        resolvedDate,
+        resolvedShiftId,
+        resolvedShiftName,
+        resolvedBatchNo,
+        resolvedSelector,
+        String(fieldId).slice(0, 120),
+        String(fieldPath).slice(0, 180),
+        safeReadingIndex,
+        String(columnLabel).slice(0, 150),
+        cleanOrig,
+        cleanSugg,
+        cleanRemarks,
+        safePriority,
+        editableFlag,
+        req.user.id,
+        actorName,
+        req.user.role,
+        targetUserId,
+        targetUserName,
+        dueIntervalHours,
+        dupKey,
+      ]
+    );
+
+    await client.query(
+      `INSERT INTO cell_correction_history (id, correction_id, action, actor_id, actor_name, actor_role, previous_value, new_value, message, created_at)
+       VALUES ($1, $2, 'CREATED', $3, $4, $5, $6, $7, $8, NOW())`,
+      [
+        `cch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id,
+        req.user.id,
+        actorName,
+        req.user.role,
+        cleanOrig,
+        cleanSugg || null,
+        cleanRemarks,
+      ]
+    );
+
+    if (targetUserId) {
+      await client.query(
+        `INSERT INTO cell_correction_notifications (id, correction_id, user_id, title, message, is_read, is_resolved, created_at)
+         VALUES ($1, $2, $3, $4, $5, FALSE, FALSE, NOW())`,
+        [
+          `ccn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id,
+          targetUserId,
+          `${safePriority === 'URGENT' ? 'Urgent ' : ''}Correction Required: ${insRow.form_code}`,
+          `${actorName} flagged ${columnLabel}${resolvedBatchNo ? ` (Batch ${resolvedBatchNo})` : ''}: "${cleanRemarks.slice(0, 120)}"`,
+        ]
+      );
+    }
+
+    await logAuditEvent(client, {
+      entityType: 'CELL_CORRECTION',
+      entityId: id,
+      action: 'CREATE_CORRECTION',
+      user: req.user,
+      details: {
+        correctionCode,
+        recordId: insRow.id,
+        formCode: insRow.form_code,
+        columnLabel,
+        priority: safePriority,
+        assignedToId: targetUserId,
+      },
+    });
+
+    const created = await fetchSingleCellCorrection(client, id);
+    await client.query('COMMIT');
+    res.json({ success: true, correction: created });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    if (isPgConnectionError(err)) {
+      isDatabaseConnected = false;
+      lastDbError = err.message;
+      return res.status(503).json({ success: false, dbUnavailable: true, message: `PostgreSQL error: ${err.message}` });
+    }
+    res.status(500).json({ success: false, message: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+app.post('/api/cell-corrections/:id/remark', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  const cleanMsg = String(req.body?.message || '').trim();
+  if (!cleanMsg) {
+    return res.status(400).json({ success: false, message: 'Remark message cannot be empty.' });
+  }
+  const actorName = req.user.display_name || req.user.username || 'SQC User';
+  const admin = isAdminRole(req.user.role);
+  const hod = isHodRole(req.user.role);
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const exRes = await client.query(`SELECT * FROM cell_correction_requests WHERE id = $1 LIMIT 1`, [id]);
+    if (exRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Correction request not found.' });
+    }
+    const existing = exRes.rows[0];
+    const isAssigned = existing.assigned_to_id === req.user.id;
+    const isRequester = existing.requested_by_id === req.user.id;
+    if (!admin && !hod && !isAssigned && !isRequester) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ success: false, message: 'Not authorized to comment on this correction request.' });
+    }
+
+    await client.query(
+      `INSERT INTO cell_correction_history (id, correction_id, action, actor_id, actor_name, actor_role, message, created_at)
+       VALUES ($1, $2, 'REMARK', $3, $4, $5, $6, NOW())`,
+      [
+        `cch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id,
+        req.user.id,
+        actorName,
+        req.user.role,
+        cleanMsg,
+      ]
+    );
+    await client.query(`UPDATE cell_correction_requests SET updated_at = NOW() WHERE id = $1`, [id]);
+
+    // Notify counterpart
+    const notifyUserId = req.user.id === existing.assigned_to_id ? existing.requested_by_id : existing.assigned_to_id;
+    if (notifyUserId && notifyUserId !== req.user.id) {
+      await client.query(
+        `INSERT INTO cell_correction_notifications (id, correction_id, user_id, title, message, is_read, is_resolved, created_at)
+         VALUES ($1, $2, $3, $4, $5, FALSE, FALSE, NOW())`,
+        [
+          `ccn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id,
+          notifyUserId,
+          `New Remark: ${existing.form_code} (${existing.column_label})`,
+          `${actorName}: "${cleanMsg.slice(0, 120)}"`,
+        ]
+      );
+    }
+
+    const updated = await fetchSingleCellCorrection(client, id);
+    await client.query('COMMIT');
+    res.json({ success: true, correction: updated });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ success: false, message: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+app.post('/api/cell-corrections/:id/submit', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
+  const { id } = req.params;
+  const correctedValue = String(req.body?.correctedValue ?? '').trim();
+  const userReply = String(req.body?.userReply || '').trim();
+  if (correctedValue === '' && !userReply) {
+    return res.status(400).json({ success: false, message: 'Please enter a corrected value or explanation.' });
+  }
+  const actorName = req.user.display_name || req.user.username || 'SQC User';
+  const admin = isAdminRole(req.user.role);
+  const hod = isHodRole(req.user.role);
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const exRes = await client.query(`SELECT * FROM cell_correction_requests WHERE id = $1 LIMIT 1`, [id]);
+    if (exRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Correction request not found.' });
+    }
+    const existing = exRes.rows[0];
+    const isAssigned = existing.assigned_to_id === req.user.id;
+    const insOwnerRes = await client.query(`SELECT inspector_id FROM inspections WHERE id = $1 LIMIT 1`, [existing.record_id]);
+    const isRecordOwner = insOwnerRes.rows[0]?.inspector_id === req.user.id;
+    if (!admin && !hod && !isAssigned && !isRecordOwner) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ success: false, message: 'Only the assigned user can submit a correction for this request.' });
+    }
+    if (!existing.is_editable) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ success: false, message: 'This calculated/system cell cannot be edited directly.' });
+    }
+    if (existing.status === 'APPROVED') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ success: false, message: 'This correction is already approved and resolved.' });
+    }
+
+    await client.query(
+      `UPDATE cell_correction_requests
+       SET corrected_value = $2, user_reply = $3, status = 'CORRECTED', corrected_at = NOW(), updated_at = NOW()
+       WHERE id = $1`,
+      [id, correctedValue, userReply]
+    );
+
+    await client.query(
+      `INSERT INTO cell_correction_history (id, correction_id, action, actor_id, actor_name, actor_role, previous_value, new_value, message, created_at)
+       VALUES ($1, $2, 'CORRECTED', $3, $4, $5, $6, $7, $8, NOW())`,
+      [
+        `cch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id,
+        req.user.id,
+        actorName,
+        req.user.role,
+        existing.original_value,
+        correctedValue,
+        userReply || 'Submitted correction for HOD verification.',
+      ]
+    );
+
+    // Mark user's previous pending notification read; notify requesting HOD
+    await client.query(
+      `UPDATE cell_correction_notifications SET is_read = TRUE, read_at = NOW() WHERE correction_id = $1 AND user_id = $2`,
+      [id, req.user.id]
+    );
+
+    if (existing.requested_by_id && existing.requested_by_id !== req.user.id) {
+      await client.query(
+        `INSERT INTO cell_correction_notifications (id, correction_id, user_id, title, message, is_read, is_resolved, created_at)
+         VALUES ($1, $2, $3, $4, $5, FALSE, FALSE, NOW())`,
+        [
+          `ccn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id,
+          existing.requested_by_id,
+          `Awaiting Approval: ${existing.form_code} (${existing.column_label})`,
+          `${actorName} corrected "${existing.original_value}" → "${correctedValue}" for review.`,
+        ]
+      );
+    }
+
+    await logAuditEvent(client, {
+      entityType: 'CELL_CORRECTION',
+      entityId: id,
+      action: 'SUBMIT_CORRECTION',
+      user: req.user,
+      details: {
+        correctionCode: existing.correction_code,
+        originalValue: existing.original_value,
+        correctedValue,
+      },
+    });
+
+    const updated = await fetchSingleCellCorrection(client, id);
+    await client.query('COMMIT');
+    res.json({ success: true, correction: updated });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ success: false, message: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+app.post('/api/cell-corrections/:id/verify', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
+  if (!isAdminRole(req.user.role) && !isHodRole(req.user.role)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Only authorized HOD or Admin users can approve, reject, or reopen corrections.',
+    });
+  }
+  const { id } = req.params;
+  const action = String(req.body?.action || '').toUpperCase();
+  const message = String(req.body?.message || '').trim();
+  const recalculatedMetrics = req.body?.recalculatedMetrics;
+  const recalculatedResult = req.body?.recalculatedResult;
+
+  if (!['APPROVE', 'REJECT', 'REQUEST_FURTHER', 'REOPEN'].includes(action)) {
+    return res.status(400).json({ success: false, message: 'Invalid verification action.' });
+  }
+
+  const actorName = req.user.display_name || req.user.username || 'HOD';
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const exRes = await client.query(`SELECT * FROM cell_correction_requests WHERE id = $1 LIMIT 1`, [id]);
+    if (exRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Correction request not found.' });
+    }
+    const existing = exRes.rows[0];
+    if (!isAdminRole(req.user.role) && sanitizeDataScope(req.user.data_scope, req.user.role) !== 'ALL') {
+      const scopeRes = await client.query(`SELECT * FROM inspections WHERE id = $1 LIMIT 1`, [existing.record_id]);
+      if (scopeRes.rows[0] && !canAccessInspectionRow(req.user, scopeRes.rows[0]) && existing.requested_by_id !== req.user.id) {
+        await client.query('ROLLBACK');
+        return res.status(403).json({ success: false, message: 'Access Denied: Correction record is outside your authorized scope.' });
+      }
+    }
+    let updatedInspection = null;
+
+    if (action === 'APPROVE') {
+      if (existing.status !== 'CORRECTED' && existing.status !== 'PENDING') {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ success: false, message: 'Only pending or submitted corrections can be approved.' });
+      }
+      const valueToCommit =
+        existing.corrected_value !== null && existing.corrected_value !== undefined && String(existing.corrected_value) !== ''
+          ? existing.corrected_value
+          : existing.suggested_value;
+
+      if (valueToCommit === null || valueToCommit === undefined || String(valueToCommit) === '') {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ success: false, message: 'No corrected value available to approve.' });
+      }
+
+      const insRes = await client.query(`SELECT * FROM inspections WHERE id = $1 LIMIT 1`, [existing.record_id]);
+      if (insRes.rows.length > 0) {
+        const insRow = insRes.rows[0];
+        const patched = applyCorrectionValueToInspection(
+          insRow,
+          existing.field_path,
+          existing.reading_index,
+          valueToCommit,
+          existing.form_code,
+          recalculatedMetrics,
+          recalculatedResult
+        );
+
+        const nextPayload = normalizeInspectionPayload({
+          ...mapInspectionRow(insRow),
+          formData: patched.formData,
+          readingRows: patched.readingRows,
+          summaryMetrics: patched.summaryMetrics,
+          result: patched.result,
+          qualityName: patched.qualityName,
+          correctionRemarks: message || existing.hod_remarks,
+          version: Number(insRow.version || 1) + 1,
+          updatedBy: actorName,
+        });
+        const saved = await upsertInspectionAndFormTable(client, nextPayload);
+        updatedInspection = saved.inspection;
+      }
+
+      await client.query(
+        `UPDATE cell_correction_requests
+         SET status = 'APPROVED', corrected_value = $2, resolved_by_id = $3, resolved_by_name = $4, resolved_at = NOW(), updated_at = NOW()
+         WHERE id = $1`,
+        [id, String(valueToCommit), req.user.id, actorName]
+      );
+      await client.query(
+        `UPDATE cell_correction_notifications SET is_resolved = TRUE, is_read = TRUE, read_at = COALESCE(read_at, NOW()) WHERE correction_id = $1`,
+        [id]
+      );
+      await client.query(
+        `INSERT INTO cell_correction_history (id, correction_id, action, actor_id, actor_name, actor_role, previous_value, new_value, message, created_at)
+         VALUES ($1, $2, 'APPROVED', $3, $4, $5, $6, $7, $8, NOW())`,
+        [
+          `cch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id,
+          req.user.id,
+          actorName,
+          req.user.role,
+          existing.original_value,
+          String(valueToCommit),
+          message || 'Correction verified and approved. Report record updated.',
+        ]
+      );
+    } else if (action === 'REJECT') {
+      await client.query(
+        `UPDATE cell_correction_requests SET status = 'REJECTED', updated_at = NOW() WHERE id = $1`,
+        [id]
+      );
+      await client.query(
+        `INSERT INTO cell_correction_history (id, correction_id, action, actor_id, actor_name, actor_role, message, created_at)
+         VALUES ($1, $2, 'REJECTED', $3, $4, $5, $6, NOW())`,
+        [
+          `cch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id,
+          req.user.id,
+          actorName,
+          req.user.role,
+          message || 'Correction rejected by HOD.',
+        ]
+      );
+      if (existing.assigned_to_id) {
+        await client.query(
+          `INSERT INTO cell_correction_notifications (id, correction_id, user_id, title, message, is_read, is_resolved, created_at)
+           VALUES ($1, $2, $3, $4, $5, FALSE, FALSE, NOW())`,
+          [
+            `ccn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            id,
+            existing.assigned_to_id,
+            `Correction Rejected: ${existing.form_code} (${existing.column_label})`,
+            message || `${actorName} rejected your submitted correction.`,
+          ]
+        );
+      }
+    } else if (action === 'REQUEST_FURTHER') {
+      const nextRemarks = message || existing.hod_remarks;
+      await client.query(
+        `UPDATE cell_correction_requests
+         SET status = 'PENDING', hod_remarks = $2, due_at = NOW() + INTERVAL '24 hours', updated_at = NOW()
+         WHERE id = $1`,
+        [id, nextRemarks]
+      );
+      await client.query(
+        `INSERT INTO cell_correction_history (id, correction_id, action, actor_id, actor_name, actor_role, message, created_at)
+         VALUES ($1, $2, 'FURTHER_CORRECTION', $3, $4, $5, $6, NOW())`,
+        [
+          `cch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id,
+          req.user.id,
+          actorName,
+          req.user.role,
+          message || 'Further correction requested by HOD.',
+        ]
+      );
+      if (existing.assigned_to_id) {
+        await client.query(
+          `INSERT INTO cell_correction_notifications (id, correction_id, user_id, title, message, is_read, is_resolved, created_at)
+           VALUES ($1, $2, $3, $4, $5, FALSE, FALSE, NOW())`,
+          [
+            `ccn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            id,
+            existing.assigned_to_id,
+            `Further Correction Requested: ${existing.form_code}`,
+            message || `${actorName} requested an update on ${existing.column_label}.`,
+          ]
+        );
+      }
+    } else if (action === 'REOPEN') {
+      await client.query(
+        `UPDATE cell_correction_requests
+         SET status = 'PENDING', resolved_by_id = NULL, resolved_by_name = NULL, resolved_at = NULL,
+             reopened_count = COALESCE(reopened_count, 0) + 1, due_at = NOW() + INTERVAL '24 hours', updated_at = NOW()
+         WHERE id = $1`,
+        [id]
+      );
+      await client.query(
+        `INSERT INTO cell_correction_history (id, correction_id, action, actor_id, actor_name, actor_role, message, created_at)
+         VALUES ($1, $2, 'REOPENED', $3, $4, $5, $6, NOW())`,
+        [
+          `cch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id,
+          req.user.id,
+          actorName,
+          req.user.role,
+          message || 'Correction request reopened by HOD.',
+        ]
+      );
+      if (existing.assigned_to_id) {
+        await client.query(
+          `INSERT INTO cell_correction_notifications (id, correction_id, user_id, title, message, is_read, is_resolved, created_at)
+           VALUES ($1, $2, $3, $4, $5, FALSE, FALSE, NOW())`,
+          [
+            `ccn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            id,
+            existing.assigned_to_id,
+            `Reopened Correction: ${existing.form_code} (${existing.column_label})`,
+            message || `${actorName} reopened this correction request.`,
+          ]
+        );
+      }
+    }
+
+    await logAuditEvent(client, {
+      entityType: 'CELL_CORRECTION',
+      entityId: id,
+      action: `VERIFY_${action}`,
+      user: req.user,
+      details: { correctionCode: existing.correction_code, message },
+    });
+
+    const updated = await fetchSingleCellCorrection(client, id);
+    await client.query('COMMIT');
+    res.json({ success: true, correction: updated, updatedInspection });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ success: false, message: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+app.post('/api/cell-corrections/:id/reassign', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
+  if (!isAdminRole(req.user.role) && !isHodRole(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'Only HOD or Admin can reassign correction requests.' });
+  }
+  const { id } = req.params;
+  const targetUserId = String(req.body?.assignedToId || '').trim();
+  if (!targetUserId) {
+    return res.status(400).json({ success: false, message: 'Assignee user ID is required.' });
+  }
+  const actorName = req.user.display_name || req.user.username || 'HOD';
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const uRes = await client.query(`SELECT id, display_name, username FROM users WHERE id = $1 AND is_active = TRUE LIMIT 1`, [targetUserId]);
+    if (uRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Target user not found or inactive.' });
+    }
+    const targetName = uRes.rows[0].display_name || uRes.rows[0].username;
+    const exCheck = await client.query(`SELECT * FROM cell_correction_requests WHERE id = $1 LIMIT 1`, [id]);
+    if (exCheck.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Correction request not found.' });
+    }
+    if (!isAdminRole(req.user.role) && sanitizeDataScope(req.user.data_scope, req.user.role) !== 'ALL') {
+      const scopeRes = await client.query(`SELECT * FROM inspections WHERE id = $1 LIMIT 1`, [exCheck.rows[0].record_id]);
+      if (scopeRes.rows[0] && !canAccessInspectionRow(req.user, scopeRes.rows[0]) && exCheck.rows[0].requested_by_id !== req.user.id) {
+        await client.query('ROLLBACK');
+        return res.status(403).json({ success: false, message: 'Access Denied: Correction record is outside your authorized scope.' });
+      }
+    }
+    const upd = await client.query(
+      `UPDATE cell_correction_requests SET assigned_to_id = $2, assigned_to_name = $3, updated_at = NOW() WHERE id = $1 RETURNING *`,
+      [id, targetUserId, targetName]
+    );
+    if (upd.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Correction request not found.' });
+    }
+    await client.query(
+      `INSERT INTO cell_correction_history (id, correction_id, action, actor_id, actor_name, actor_role, message, created_at)
+       VALUES ($1, $2, 'REASSIGNED', $3, $4, $5, $6, NOW())`,
+      [
+        `cch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id,
+        req.user.id,
+        actorName,
+        req.user.role,
+        `Reassigned to ${targetName}.`,
+      ]
+    );
+    await client.query(
+      `INSERT INTO cell_correction_notifications (id, correction_id, user_id, title, message, is_read, is_resolved, created_at)
+       VALUES ($1, $2, $3, $4, $5, FALSE, FALSE, NOW())`,
+      [
+        `ccn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id,
+        targetUserId,
+        `Assigned Correction: ${upd.rows[0].form_code} (${upd.rows[0].column_label})`,
+        `${actorName} assigned this correction request to you.`,
+      ]
+    );
+    const updated = await fetchSingleCellCorrection(client, id);
+    await client.query('COMMIT');
+    res.json({ success: true, correction: updated });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(500).json({ success: false, message: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+app.post('/api/cell-corrections/notifications/read', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
+  const notifId = req.body?.notificationId ? String(req.body.notificationId) : null;
+  try {
+    if (notifId) {
+      await pool.query(
+        `UPDATE cell_correction_notifications SET is_read = TRUE, read_at = NOW() WHERE id = $1 AND user_id = $2`,
+        [notifId, req.user.id]
+      );
+    } else {
+      await pool.query(
+        `UPDATE cell_correction_notifications SET is_read = TRUE, read_at = NOW() WHERE user_id = $1 AND is_read = FALSE`,
+        [req.user.id]
+      );
+    }
+    const notifications = await fetchCellCorrectionNotificationsForUser(pool, req.user.id, 150);
+    res.json({ success: true, notifications, unreadCount: notifications.filter(n => !n.isRead).length });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // Full Combined Snapshot Sync (/api/all-data) - Strictly Scoped Per Authenticated User
 app.get('/api/all-data', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
   try {
@@ -3289,7 +4375,7 @@ app.get('/api/all-data', ensureDatabaseMiddleware, authenticateToken, async (req
     const insParams = [];
     const insScopeSql = canViewInspections ? buildInspectionScopeWhere(req.user, insParams) : ' AND 1=0';
 
-    const [u, perms, d, s, m, l, q, std, ins, appSet, reportRemarks] = await Promise.all([
+    const [u, perms, d, s, m, l, q, std, ins, appSet, reportRemarks, cellCorrections, cellCorrectionNotifications] = await Promise.all([
       admin
         ? pool.query('SELECT id, username, employee_code, display_name, email, role, department_id, department_name, phone, is_active, can_edit_entries, can_delete_entries, permitted_modules, data_scope, token_version, created_at, updated_at FROM users ORDER BY display_name ASC')
         : Promise.resolve({ rows: [] }),
@@ -3307,6 +4393,8 @@ app.get('/api/all-data', ensureDatabaseMiddleware, authenticateToken, async (req
         : Promise.resolve({ rows: [] }),
       pool.query(`SELECT value FROM system_settings WHERE key = 'app_settings' LIMIT 1`),
       fetchReportRemarksWithResponses(pool, 200),
+      fetchCellCorrectionsForUser(pool, req.user, 500),
+      fetchCellCorrectionNotificationsForUser(pool, req.user.id, 150),
     ]);
 
     const permsMap = {};
@@ -3327,6 +4415,8 @@ app.get('/api/all-data', ensureDatabaseMiddleware, authenticateToken, async (req
       standards: std.rows.map(mapStandardRow),
       inspections: ins.rows.map(mapInspectionRow),
       reportRemarks,
+      cellCorrections,
+      cellCorrectionNotifications,
       settings: settingsVal,
     };
 

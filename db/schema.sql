@@ -1707,4 +1707,78 @@ CREATE TABLE IF NOT EXISTS report_remark_responses (
 CREATE INDEX IF NOT EXISTS idx_report_remark_responses_remark ON report_remark_responses (remark_id);
 CREATE INDEX IF NOT EXISTS idx_report_remark_responses_created ON report_remark_responses (created_at ASC);
 
+-- REPORT 2 CELL-WISE HOD REMARKS, CORRECTION REQUEST & NOTIFICATION TABLES
+CREATE TABLE IF NOT EXISTS cell_correction_requests (
+    id VARCHAR(100) PRIMARY KEY,
+    correction_code VARCHAR(60) UNIQUE NOT NULL,
+    record_id VARCHAR(100) NOT NULL,
+    inspection_no VARCHAR(100) DEFAULT '',
+    form_code VARCHAR(50) NOT NULL,
+    form_title VARCHAR(255) DEFAULT '',
+    report_date VARCHAR(30) DEFAULT '',
+    shift_id VARCHAR(80) DEFAULT '',
+    shift_name VARCHAR(120) DEFAULT '',
+    batch_no VARCHAR(80) DEFAULT '',
+    selector_name VARCHAR(150) DEFAULT '',
+    field_id VARCHAR(120) NOT NULL,
+    field_path VARCHAR(180) NOT NULL,
+    reading_index INT,
+    column_label VARCHAR(150) NOT NULL,
+    original_value TEXT DEFAULT '',
+    suggested_value TEXT DEFAULT '',
+    corrected_value TEXT,
+    hod_remarks TEXT NOT NULL,
+    user_reply TEXT DEFAULT '',
+    priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    is_editable BOOLEAN NOT NULL DEFAULT TRUE,
+    requested_by_id VARCHAR(100) NOT NULL,
+    requested_by_name VARCHAR(150) NOT NULL,
+    requested_by_role VARCHAR(80) DEFAULT '',
+    assigned_to_id VARCHAR(100) DEFAULT '',
+    assigned_to_name VARCHAR(150) DEFAULT '',
+    resolved_by_id VARCHAR(100),
+    resolved_by_name VARCHAR(150),
+    resolved_at TIMESTAMP WITH TIME ZONE,
+    corrected_at TIMESTAMP WITH TIME ZONE,
+    reopened_count INT NOT NULL DEFAULT 0,
+    due_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP + INTERVAL '24 hours'),
+    duplicate_key VARCHAR(220) DEFAULT '',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_cell_corr_record ON cell_correction_requests (record_id);
+CREATE INDEX IF NOT EXISTS idx_cell_corr_form_date ON cell_correction_requests (form_code, report_date);
+CREATE INDEX IF NOT EXISTS idx_cell_corr_status ON cell_correction_requests (status);
+CREATE INDEX IF NOT EXISTS idx_cell_corr_assigned ON cell_correction_requests (assigned_to_id);
+CREATE INDEX IF NOT EXISTS idx_cell_corr_updated ON cell_correction_requests (updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS cell_correction_history (
+    id VARCHAR(100) PRIMARY KEY,
+    correction_id VARCHAR(100) NOT NULL REFERENCES cell_correction_requests(id) ON DELETE CASCADE,
+    action VARCHAR(40) NOT NULL,
+    actor_id VARCHAR(100) NOT NULL,
+    actor_name VARCHAR(150) NOT NULL,
+    actor_role VARCHAR(80) DEFAULT '',
+    previous_value TEXT,
+    new_value TEXT,
+    message TEXT DEFAULT '',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_cell_corr_hist_corr ON cell_correction_history (correction_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS cell_correction_notifications (
+    id VARCHAR(100) PRIMARY KEY,
+    correction_id VARCHAR(100) NOT NULL REFERENCES cell_correction_requests(id) ON DELETE CASCADE,
+    user_id VARCHAR(100) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    is_resolved BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    read_at TIMESTAMP WITH TIME ZONE
+);
+CREATE INDEX IF NOT EXISTS idx_cell_corr_notif_user ON cell_correction_notifications (user_id, is_resolved, is_read);
+
+
 

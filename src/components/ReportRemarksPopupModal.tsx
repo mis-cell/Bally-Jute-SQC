@@ -5,6 +5,7 @@ import { ReportRemark } from '../types';
 interface ReportRemarksPopupModalProps {
   remarks: ReportRemark[];
   currentUserId: string;
+  isAdmin?: boolean;
   onRespond: (remarkId: string, responseText: string) => Promise<{ success: boolean; message?: string }>;
   onCloseRemark: (remarkId: string) => Promise<{ success: boolean; message?: string }>;
   onDismiss: () => void;
@@ -26,6 +27,7 @@ const formatDateTime = (iso?: string): string => {
 export const ReportRemarksPopupModal: React.FC<ReportRemarksPopupModalProps> = ({
   remarks,
   currentUserId,
+  isAdmin = false,
   onRespond,
   onCloseRemark,
   onDismiss,
@@ -62,7 +64,7 @@ export const ReportRemarksPopupModal: React.FC<ReportRemarksPopupModalProps> = (
     try {
       const res = await onCloseRemark(remarkId);
       if (!res.success) {
-        setErrorMsg(res.message || 'Only the remark creator can close this remark.');
+        setErrorMsg(res.message || 'Only the remark creator or an Admin can close this remark.');
       }
     } finally {
       setBusyId(null);
@@ -89,7 +91,7 @@ export const ReportRemarksPopupModal: React.FC<ReportRemarksPopupModalProps> = (
                 Please Update &amp; Respond to Report Remarks ({remarks.length})
               </h3>
               <p className="text-[11px] text-white/90 mt-0.5">
-                Active remarks from Report 2 require team review until closed by the creator
+                Active remarks from Report 2 require team review until closed by the creator or an Admin
               </p>
             </div>
           </div>
@@ -114,6 +116,7 @@ export const ReportRemarksPopupModal: React.FC<ReportRemarksPopupModalProps> = (
 
           {remarks.map(remark => {
             const isCreator = remark.createdById === currentUserId;
+            const canClose = isCreator || isAdmin;
             const isBusy = busyId === remark.id;
 
             return (
@@ -142,7 +145,7 @@ export const ReportRemarksPopupModal: React.FC<ReportRemarksPopupModalProps> = (
                     </p>
                   </div>
 
-                  {isCreator && (
+                  {canClose && (
                     <button
                       type="button"
                       disabled={isBusy}
@@ -150,7 +153,7 @@ export const ReportRemarksPopupModal: React.FC<ReportRemarksPopupModalProps> = (
                       className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-[#FFFFFF] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
                     >
                       <CheckCircle2 size={13} />
-                      <span>Close My Remark</span>
+                      <span>{isCreator ? 'Close My Remark' : 'Close Remark'}</span>
                     </button>
                   )}
                 </div>
