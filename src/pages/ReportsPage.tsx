@@ -11062,470 +11062,470 @@ export const ReportsPage: React.FC = () => {
     // ==========================================
 
     printWindow.document.open();
-printWindow.document.write(`
-  <!DOCTYPE html>
-  <html>
-    <head>
-      <title>Bally Jute Company LTD.</title>
-      <meta charset="UTF-8" />
-
-      <style>
-        * {
-          box-sizing: border-box;
-        }
-
-        html,
-        body {
-          width: 100%;
-          margin: 0;
-          padding: 0;
-          font-family: Arial, sans-serif;
-          color: #333;
-        }
-
-        body {
-          padding: 20px;
-        }
-
-        /* ==========================================
-           COMMON REPORT HEADER
-        ========================================== */
-
-        .common-header {
-          width: 100%;
-          margin-bottom: 20px;
-        }
-
-        .common-header h1 {
-          width: 100%;
-          text-align: center;
-          color: #393334;
-          font-size: 30px;
-          margin: 0;
-          padding: 0;
-        }
-
-        .header-subtitle-row {
-          position: relative;
-          width: 100%;
-          min-height: 22px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin-top: 3px;
-        }
-
-        .header-subtitle {
-          width: 100%;
-          text-align: center;
-          font-size: 13px;
-          font-weight: bold;
-          color: #393334;
-          margin: 0;
-        }
-
-        .report-date {
-          position: absolute;
-          right: 0;
-          top: 50%;
-          transform: translateY(-50%);
-          font-size: 11px;
-          font-weight: bold;
-          color: #333;
-          white-space: nowrap;
-        }
-
-        /* ==========================================
-           SUMMARY
-        ========================================== */
-
-        .summary {
-          text-align: center;
-          margin-bottom: 25px;
-          font-size: 12px;
-        }
-
-        /* ==========================================
-           UNIVERSAL FORM SECTION
-           KEEP FORM TOGETHER WHEN POSSIBLE
-        ========================================== */
-
-        .form-section,
-        .form-section[class*="form"] {
-          display: flow-root !important;
-
-          width: calc(100% - 10px) !important;
-          max-width: calc(100% - 10px) !important;
-          min-width: 0 !important;
-
-          box-sizing: border-box !important;
-
-          /* THICK OUTER FORM BORDER */
-          border: 2px solid #393334 !important;
-
-          /* EQUAL INNER GAP */
-          padding: 6px !important;
-
-          /* GAP BETWEEN FORMS */
-          margin: 10px 5px !important;
-
-          overflow: visible !important;
-
-          /*
-            KEEP COMPLETE FORM ON ONE PAGE
-            IF IT CAN FIT ON THAT PAGE
-          */
-          page-break-inside: avoid !important;
-          break-inside: avoid-page !important;
-
-          -webkit-print-color-adjust: exact !important;
-          print-color-adjust: exact !important;
-        }
-
-        /* CONSISTENT FORM SPACING */
-
-        .form-section + .form-section {
-          margin-top: 10px !important;
-        }
-
-        /* ==========================================
-           FORM TITLE
-        ========================================== */
-
-        .form-section > h2 {
-          background: #FFF1EE;
-          color: #D95F68;
-          padding: 10px;
-          font-size: 14px;
-          border: 1px solid #F4C4C5;
-          margin: 0 0 12px 0;
-        }
-
-        /* ==========================================
-           SHIFT SECTION
-        ========================================== */
-
-        .shift-section {
-          display: block;
-          width: 100%;
-          margin: 0;
-          padding: 0;
-          overflow: visible;
-        }
-
-        .shift-heading {
-          background: #FCE7E6;
-          color: #393334;
-          padding: 9px;
-          font-size: 13px;
-          border-left: 4px solid #D95F68;
-          margin: 0 0 10px 0;
-        }
-
-        /* ==========================================
-           TABLE
-        ========================================== */
-
-        table {
-          width: 100%;
-          max-width: 100%;
-          border-collapse: collapse;
-          table-layout: auto;
-          font-size: 10px;
-          margin: 0;
-        }
-
-        th,
-        td {
-          border: 1px solid #ccc;
-          padding: 7px;
-          text-align: center;
-          vertical-align: middle;
-        }
-
-        th {
-          background: #FCE7E6;
-          color: #393334;
-          white-space: normal;
-          overflow-wrap: anywhere;
-          word-wrap: break-word;
-        }
-
-        td {
-          overflow-wrap: anywhere;
-          word-wrap: break-word;
-        }
-
-        /* ==========================================
-           TOTAL
-        ========================================== */
-
-        .total {
-          text-align: right;
-          font-weight: bold;
-          font-size: 11px;
-        }
-
-        /* ==========================================
-           A4 LANDSCAPE
-        ========================================== */
-
-        @page {
-          size: A4 landscape;
-          margin: 10mm;
-        }
-
-        /* ==========================================
-           PRINT STYLING
-        ========================================== */
-
-        @media print {
-
-          html,
-          body {
-            width: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: visible !important;
-
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-
-          /* ==========================================
-             COMMON HEADER
-          ========================================== */
-
-          .common-header {
-            width: 100% !important;
-            margin-bottom: 18px !important;
-          }
-
-          .common-header h1 {
-            width: 100% !important;
-            text-align: center !important;
-            font-size: 18px !important;
-            margin: 0 !important;
-          }
-
-          .header-subtitle-row {
-            position: relative !important;
-            width: 100% !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            margin-top: 3px !important;
-          }
-
-          .header-subtitle {
-            width: 100% !important;
-            text-align: center !important;
-            font-size: 13px !important;
-            font-weight: bold !important;
-            margin: 0 !important;
-          }
-
-          .report-date {
-            position: absolute !important;
-            right: 0 !important;
-            top: 50% !important;
-            transform: translateY(-50%) !important;
-            font-size: 11px !important;
-            font-weight: bold !important;
-            white-space: nowrap !important;
-          }
-
-          /* ==========================================
-             FORM SECTION
-             KEEP EACH FORM TOGETHER WHEN POSSIBLE
-          ========================================== */
-
-          .form-section,
-          .form-section[class*="form"] {
-            display: flow-root !important;
-
-            width: calc(100% - 10px) !important;
-            max-width: calc(100% - 10px) !important;
-            min-width: 0 !important;
-
-            box-sizing: border-box !important;
-
-            /* THICK OUTER BORDER */
-            border: 2px solid #393334 !important;
-
-            /* INNER SPACING */
-            padding: 6px !important;
-
-            /* GAP BETWEEN FORM BLOCKS */
-            margin: 10px 5px !important;
-
-            overflow: visible !important;
-
-            /*
-              IMPORTANT:
-
-              If a complete form fits on one page,
-              don't split it between two pages.
-
-              If it is longer than one page,
-              browser can continue it naturally.
-            */
-            page-break-inside: avoid !important;
-            break-inside: avoid-page !important;
-
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-
-          .form-section + .form-section {
-            margin-top: 10px !important;
-          }
-
-          /* ==========================================
-             FORM TITLE
-          ========================================== */
-
-          .form-section > h2 {
-            margin-top: 0 !important;
-            break-after: avoid-page !important;
-            page-break-after: avoid !important;
-          }
-
-          /* ==========================================
-             SHIFT SECTION
-          ========================================== */
-
-          .shift-section {
-            display: block !important;
-            width: 100% !important;
-            margin: 0 !important;
-            padding: 0 !important;
-
-            /*
-              Allow long shift sections to continue
-              across pages.
-            */
-            break-inside: auto !important;
-            page-break-inside: auto !important;
-
-            overflow: visible !important;
-          }
-
-          /* ==========================================
-             KEEP HEADINGS WITH CONTENT
-          ========================================== */
-
-          h2,
-          .shift-heading {
-            break-after: avoid-page !important;
-            page-break-after: avoid !important;
-          }
-
-          /* ==========================================
-             REPEAT TABLE HEADINGS
-          ========================================== */
-
-          thead {
-            display: table-header-group !important;
-          }
-
-          tfoot {
-            display: table-footer-group !important;
-          }
-
-          /* ==========================================
-             PREVENT TABLE ROW SPLITTING
-          ========================================== */
-
-          tr {
-            break-inside: avoid !important;
-            page-break-inside: avoid !important;
-          }
-
-          /* ==========================================
-             ALLOW LONG TABLES TO CONTINUE
-          ========================================== */
-
-          table {
-            width: 100% !important;
-            max-width: 100% !important;
-
-            border-collapse: collapse !important;
-            margin: 0 !important;
-
-            break-inside: auto !important;
-            page-break-inside: auto !important;
-          }
-
-          /* ==========================================
-             TABLE BORDERS
-          ========================================== */
-
-          th,
-          td {
-            border: 1px solid #ccc !important;
-            break-inside: avoid !important;
-            page-break-inside: avoid !important;
-          }
-
-          th {
-            white-space: normal !important;
-            overflow-wrap: anywhere !important;
-            word-wrap: break-word !important;
-          }
-
-          td {
-            overflow-wrap: anywhere !important;
-            word-wrap: break-word !important;
-          }
-
-          /* ==========================================
-             TOTAL
-          ========================================== */
-
-          .total {
-            break-before: avoid !important;
-            page-break-before: avoid !important;
-          }
-
-        }
-
-      </style>
-    </head>
-
-    <body>
-
-      <!-- ==========================================
-           COMMON HEADER FOR ALL FORMS
-      ========================================== -->
-
-      <div class="common-header">
-
-        <h1>BALLY JUTE COMPANY LIMITED</h1>
-
-        <div class="header-subtitle-row">
-
-          <div class="header-subtitle">
-            Daily Summary Report S.Q.C
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Bally Jute Company LTD.</title>
+          <meta charset="UTF-8" />
+
+          <style>
+            * {
+              box-sizing: border-box;
+            }
+
+            html,
+            body {
+              width: 100%;
+              margin: 0;
+              padding: 0;
+              font-family: Arial, sans-serif;
+              color: #333;
+            }
+
+            body {
+              padding: 20px;
+            }
+
+            /* ==========================================
+              COMMON REPORT HEADER
+            ========================================== */
+
+            .common-header {
+              width: 100%;
+              margin-bottom: 20px;
+            }
+
+            .common-header h1 {
+              width: 100%;
+              text-align: center;
+              color: #393334;
+              font-size: 30px;
+              margin: 0;
+              padding: 0;
+            }
+
+            .header-subtitle-row {
+              position: relative;
+              width: 100%;
+              min-height: 22px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              margin-top: 3px;
+            }
+
+            .header-subtitle {
+              width: 100%;
+              text-align: center;
+              font-size: 13px;
+              font-weight: bold;
+              color: #393334;
+              margin: 0;
+            }
+
+            .report-date {
+              position: absolute;
+              right: 0;
+              top: 50%;
+              transform: translateY(-50%);
+              font-size: 11px;
+              font-weight: bold;
+              color: #333;
+              white-space: nowrap;
+            }
+
+            /* ==========================================
+              SUMMARY
+            ========================================== */
+
+            .summary {
+              text-align: center;
+              margin-bottom: 25px;
+              font-size: 12px;
+            }
+
+            /* ==========================================
+              UNIVERSAL FORM SECTION
+              KEEP FORM TOGETHER WHEN POSSIBLE
+            ========================================== */
+
+            .form-section,
+            .form-section[class*="form"] {
+              display: flow-root !important;
+
+              width: calc(100% - 10px) !important;
+              max-width: calc(100% - 10px) !important;
+              min-width: 0 !important;
+
+              box-sizing: border-box !important;
+
+              /* THICK OUTER FORM BORDER */
+              border: 2px solid #393334 !important;
+
+              /* EQUAL INNER GAP */
+              padding: 6px !important;
+
+              /* GAP BETWEEN FORMS */
+              margin: 10px 5px !important;
+
+              overflow: visible !important;
+
+              /*
+                KEEP COMPLETE FORM ON ONE PAGE
+                IF IT CAN FIT ON THAT PAGE
+              */
+              page-break-inside: avoid !important;
+              break-inside: avoid-page !important;
+
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+
+            /* CONSISTENT FORM SPACING */
+
+            .form-section + .form-section {
+              margin-top: 10px !important;
+            }
+
+            /* ==========================================
+              FORM TITLE
+            ========================================== */
+
+            .form-section > h2 {
+              background: #FFF1EE;
+              color: #D95F68;
+              padding: 10px;
+              font-size: 14px;
+              border: 1px solid #F4C4C5;
+              margin: 0 0 12px 0;
+            }
+
+            /* ==========================================
+              SHIFT SECTION
+            ========================================== */
+
+            .shift-section {
+              display: block;
+              width: 100%;
+              margin: 0;
+              padding: 0;
+              overflow: visible;
+            }
+
+            .shift-heading {
+              background: #FCE7E6;
+              color: #393334;
+              padding: 9px;
+              font-size: 13px;
+              border-left: 4px solid #D95F68;
+              margin: 0 0 10px 0;
+            }
+
+            /* ==========================================
+              TABLE
+            ========================================== */
+
+            table {
+              width: 100%;
+              max-width: 100%;
+              border-collapse: collapse;
+              table-layout: auto;
+              font-size: 10px;
+              margin: 0;
+            }
+
+            th,
+            td {
+              border: 1px solid #ccc;
+              padding: 7px;
+              text-align: center;
+              vertical-align: middle;
+            }
+
+            th {
+              background: #FCE7E6;
+              color: #393334;
+              white-space: normal;
+              overflow-wrap: anywhere;
+              word-wrap: break-word;
+            }
+
+            td {
+              overflow-wrap: anywhere;
+              word-wrap: break-word;
+            }
+
+            /* ==========================================
+              TOTAL
+            ========================================== */
+
+            .total {
+              text-align: right;
+              font-weight: bold;
+              font-size: 11px;
+            }
+
+            /* ==========================================
+              A4 LANDSCAPE
+            ========================================== */
+
+            @page {
+              size: A4 landscape;
+              margin: 10mm;
+            }
+
+            /* ==========================================
+              PRINT STYLING
+            ========================================== */
+
+            @media print {
+
+              html,
+              body {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+              }
+
+              /* ==========================================
+                COMMON HEADER
+              ========================================== */
+
+              .common-header {
+                width: 100% !important;
+                margin-bottom: 18px !important;
+              }
+
+              .common-header h1 {
+                width: 100% !important;
+                text-align: center !important;
+                font-size: 18px !important;
+                margin: 0 !important;
+              }
+
+              .header-subtitle-row {
+                position: relative !important;
+                width: 100% !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                margin-top: 3px !important;
+              }
+
+              .header-subtitle {
+                width: 100% !important;
+                text-align: center !important;
+                font-size: 13px !important;
+                font-weight: bold !important;
+                margin: 0 !important;
+              }
+
+              .report-date {
+                position: absolute !important;
+                right: 0 !important;
+                top: 50% !important;
+                transform: translateY(-50%) !important;
+                font-size: 11px !important;
+                font-weight: bold !important;
+                white-space: nowrap !important;
+              }
+
+              /* ==========================================
+                FORM SECTION
+                KEEP EACH FORM TOGETHER WHEN POSSIBLE
+              ========================================== */
+
+              .form-section,
+              .form-section[class*="form"] {
+                display: flow-root !important;
+
+                width: calc(100% - 10px) !important;
+                max-width: calc(100% - 10px) !important;
+                min-width: 0 !important;
+
+                box-sizing: border-box !important;
+
+                /* THICK OUTER BORDER */
+                border: 2px solid #393334 !important;
+
+                /* INNER SPACING */
+                padding: 6px !important;
+
+                /* GAP BETWEEN FORM BLOCKS */
+                margin: 10px 5px !important;
+
+                overflow: visible !important;
+
+                /*
+                  IMPORTANT:
+
+                  If a complete form fits on one page,
+                  don't split it between two pages.
+
+                  If it is longer than one page,
+                  browser can continue it naturally.
+                */
+                page-break-inside: avoid !important;
+                break-inside: avoid-page !important;
+
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+              }
+
+              .form-section + .form-section {
+                margin-top: 10px !important;
+              }
+
+              /* ==========================================
+                FORM TITLE
+              ========================================== */
+
+              .form-section > h2 {
+                margin-top: 0 !important;
+                break-after: avoid-page !important;
+                page-break-after: avoid !important;
+              }
+
+              /* ==========================================
+                SHIFT SECTION
+              ========================================== */
+
+              .shift-section {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+
+                /*
+                  Allow long shift sections to continue
+                  across pages.
+                */
+                break-inside: auto !important;
+                page-break-inside: auto !important;
+
+                overflow: visible !important;
+              }
+
+              /* ==========================================
+                KEEP HEADINGS WITH CONTENT
+              ========================================== */
+
+              h2,
+              .shift-heading {
+                break-after: avoid-page !important;
+                page-break-after: avoid !important;
+              }
+
+              /* ==========================================
+                REPEAT TABLE HEADINGS
+              ========================================== */
+
+              thead {
+                display: table-header-group !important;
+              }
+
+              tfoot {
+                display: table-footer-group !important;
+              }
+
+              /* ==========================================
+                PREVENT TABLE ROW SPLITTING
+              ========================================== */
+
+              tr {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+              }
+
+              /* ==========================================
+                ALLOW LONG TABLES TO CONTINUE
+              ========================================== */
+
+              table {
+                width: 100% !important;
+                max-width: 100% !important;
+
+                border-collapse: collapse !important;
+                margin: 0 !important;
+
+                break-inside: auto !important;
+                page-break-inside: auto !important;
+              }
+
+              /* ==========================================
+                TABLE BORDERS
+              ========================================== */
+
+              th,
+              td {
+                border: 1px solid #ccc !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+              }
+
+              th {
+                white-space: normal !important;
+                overflow-wrap: anywhere !important;
+                word-wrap: break-word !important;
+              }
+
+              td {
+                overflow-wrap: anywhere !important;
+                word-wrap: break-word !important;
+              }
+
+              /* ==========================================
+                TOTAL
+              ========================================== */
+
+              .total {
+                break-before: avoid !important;
+                page-break-before: avoid !important;
+              }
+
+            }
+
+          </style>
+        </head>
+
+        <body>
+
+          <!-- ==========================================
+              COMMON HEADER FOR ALL FORMS
+          ========================================== -->
+
+          <div class="common-header">
+
+            <h1>BALLY JUTE COMPANY LIMITED</h1>
+
+            <div class="header-subtitle-row">
+
+              <div class="header-subtitle">
+                Daily Summary Report S.Q.C
+              </div>
+
+              <div class="report-date">
+                Date: ${formatDate(startDate)}
+              </div>
+
+            </div>
+
           </div>
 
-          <div class="report-date">
-            Date: ${formatDate(startDate)}
-          </div>
+          <!-- ==========================================
+              ALL SELECTED FORM REPORTS
+          ========================================== -->
 
-        </div>
+          ${formSections}
 
-      </div>
-
-      <!-- ==========================================
-           ALL SELECTED FORM REPORTS
-      ========================================== -->
-
-      ${formSections}
-
-    </body>
-  </html>
-`);
+        </body>
+      </html>
+    `);
 
     printWindow.document.close();
 
@@ -18602,7 +18602,6 @@ printWindow.document.write(`
           // --------------------------------------------------
           // FORM-10: Spinning – Yarn Count Checking
           // A4 PORTRAIT PRINT LAYOUT
-          // Improved PDF table alignment and readability
           // --------------------------------------------------
 
           const readingColumns = [
@@ -18723,6 +18722,7 @@ printWindow.document.write(`
               }
 
               /* TABLE */
+
               .form10-report table {
                 width: 100% !important;
                 border-collapse: collapse !important;
@@ -18878,14 +18878,18 @@ printWindow.document.write(`
                   font-family: Arial, Helvetica, sans-serif !important;
                 }
 
+                /* PRINT FORM TITLE */
+
                 .form10-report h2 {
-                  font-size: 16px !important;
+                  font-size: 18px !important;
                   font-weight: 900 !important;
                   margin-bottom: 7px !important;
                 }
 
+                /* PRINT DESCRIPTION */
+
                 .form10-report p {
-                  font-size: 10px !important;
+                  font-size: 12px !important;
                   font-weight: 800 !important;
                   line-height: 1.4 !important;
                   margin: 4px 0 8px !important;
@@ -18915,34 +18919,34 @@ printWindow.document.write(`
                   line-height: 1.25 !important;
                 }
 
-                /* PRINT COLUMN HEADERS */
+                /* PRINT COLUMN HEADERS: 11px */
 
                 .form10-report th {
-                  font-size: 9px !important;
+                  font-size: 11px !important;
                   font-weight: 900 !important;
                   line-height: 1.25 !important;
                   padding: 5px 2px !important;
                 }
 
-                /* PRINT DATA */
+                /* PRINT TABLE DATA: 12px → 14px */
 
                 .form10-report td {
-                  font-size: 10px !important;
+                  font-size: 14px !important;
                   font-weight: 600 !important;
                   line-height: 1.3 !important;
                 }
 
-                /* FRAME NO. AND QUALITY */
+                /* QUALITY COLUMN: KEEP AT 12px */
 
-                .form10-report tbody td:first-child,
                 .form10-report tbody td:nth-child(5) {
-                  font-size: 10px !important;
+                  font-size: 12px !important;
                   font-weight: 900 !important;
                 }
 
-                /* AVERAGE ROW */
+                /* AVERAGE ROW: 14px → 13px */
 
                 .form10-report tbody tr[style*="font-weight"] td {
+                  font-size: 13px !important;
                   font-weight: 900 !important;
                   border-top: 2px solid #000 !important;
                 }
@@ -18970,8 +18974,10 @@ printWindow.document.write(`
                   margin-bottom: 10px !important;
                 }
 
+                /* SHIFT HEADING */
+
                 .form10-report .shift-heading {
-                  font-size: 11px !important;
+                  font-size: 13px !important;
                   font-weight: 900 !important;
                   margin: 8px 0 5px !important;
                 }
@@ -19094,7 +19100,7 @@ printWindow.document.write(`
 
                                     } else if (column.key === 'frameNo') {
 
-                                      averageValue = 'AVERAGE';
+                                      averageValue = 'AVG';
                                     }
 
                                     return `
