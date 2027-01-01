@@ -11606,14 +11606,7 @@ export const ReportsPage: React.FC = () => {
         const formTitle = records[0].formTitle;
 
         // FORM-01: SHIFT-WISE REPORT
-
         if (formCode === 'FORM-01') {
-          // Maximum reading count across all records
-          const maxReadingCount = Math.max(
-            0,
-            ...records.map(item => item.readingRows?.length || 0)
-          );
-
           // Fixed summary columns in required sequence
           const summaryMetricKeys = [
             'avgWeight',
@@ -11777,7 +11770,7 @@ export const ReportsPage: React.FC = () => {
                 width: 100%;
                 border-collapse: collapse;
                 table-layout: auto;
-                font-size: 10px;
+                font-size: 12px;
               }
 
               .form01-report thead {
@@ -11802,14 +11795,14 @@ export const ReportsPage: React.FC = () => {
               }
 
               .form01-report th {
-                font-size: 10px !important;
+                font-size: 12px !important;
                 font-weight: 800 !important;
                 color: #000 !important;
                 line-height: 1.25;
               }
 
               .form01-report td {
-                font-size: 10px;
+                font-size: 12px;
                 font-weight: 500;
                 color: #000 !important;
                 line-height: 1.25;
@@ -11822,18 +11815,22 @@ export const ReportsPage: React.FC = () => {
                 min-width: 28px;
               }
 
-              /* Selector Name column */
+              /* Selector Name column: keep the complete name on one line */
               .form01-report th.selector-column,
               .form01-report td.selector-column {
                 width: 9%;
                 min-width: 55px;
+                white-space: nowrap !important;
+                overflow-wrap: normal !important;
+                word-break: keep-all !important;
               }
 
-              /* Quality column */
+              /* Quality column: keep its existing text size */
               .form01-report th.quality-column,
               .form01-report td.quality-column {
                 width: 9%;
                 min-width: 42px;
+                font-size: 10px !important;
                 font-weight: bold;
               }
 
@@ -11847,13 +11844,12 @@ export const ReportsPage: React.FC = () => {
                 overflow-wrap: normal !important;
               }
 
-              /* Summary columns */
-              .form01-report th.summary-column,
-              .form01-report td.summary-column {
+              /* Summary sub-column headings */
+              .form01-report th.summary-column {
                 width: 42px;
                 min-width: 42px;
                 max-width: 42px;
-                font-size: 9px;
+                font-size: 11px;
                 padding: 2px 1px;
                 white-space: normal;
                 overflow-wrap: anywhere;
@@ -11861,25 +11857,43 @@ export const ReportsPage: React.FC = () => {
                 line-height: 1.2;
               }
 
-              /* Morrah Weight reading columns */
-              .form01-report th.reading-column,
-              .form01-report td.reading-column {
-                width: 34px !important;
-                min-width: 34px !important;
-                max-width: 34px !important;
-                font-size: 10px !important;
-                padding: 3px 2px !important;
-                white-space: nowrap !important;
-                overflow-wrap: normal !important;
-                word-break: keep-all !important;
+              /* Summary sub-column data: increase by 2px */
+              .form01-report td.summary-column {
+                width: 42px;
+                min-width: 42px;
+                max-width: 42px;
+                font-size: 13px !important;
+                padding: 2px 1px;
+                white-space: normal;
+                overflow-wrap: anywhere;
+                word-break: break-word;
+                line-height: 1.2;
               }
 
-              /* Result column */
+              /* Single Morrah Weight column: five readings per line */
+              .form01-report th.reading-column,
+              .form01-report td.reading-column {
+                width: 25% !important;
+                min-width: 150px !important;
+                font-size: 11px !important;
+                padding: 3px 4px !important;
+                white-space: normal !important;
+                overflow-wrap: normal !important;
+                word-break: normal !important;
+                line-height: 1.5 !important;
+              }
+
+              .form01-report .morrah-reading-line {
+                display: block;
+                white-space: nowrap;
+              }
+
+              /* Result column: increase by 2px */
               .form01-report th.result-column,
               .form01-report td.result-column {
                 width: 8%;
                 min-width: 40px;
-                font-size: 8.5px;
+                font-size: 10.5px;
                 font-weight: bold;
                 white-space: normal;
                 overflow-wrap: anywhere;
@@ -11946,7 +11960,7 @@ export const ReportsPage: React.FC = () => {
                   width: 100% !important;
                   table-layout: auto !important;
                   border-collapse: collapse !important;
-                  font-size: 9.5px !important;
+                  font-size: 13px !important;
                 }
 
                 .form01-report thead {
@@ -11957,7 +11971,7 @@ export const ReportsPage: React.FC = () => {
                 .form01-report td {
                   padding: 3px 2px !important;
                   border: 1px solid #000 !important;
-                  font-size: 11px !important;
+                  font-size: 13px !important;
                   font-weight: 600 !important;
                   color: #000 !important;
                   line-height: 1.25 !important;
@@ -11967,43 +11981,71 @@ export const ReportsPage: React.FC = () => {
                 }
 
                 .form01-report th {
-                  font-size: 11px !important;
+                  font-size: 13px !important;
                   font-weight: 800 !important;
                   color: #000 !important;
                 }
 
+                /* Keep Quality column text size unchanged */
                 .form01-report th.quality-column,
                 .form01-report td.quality-column {
+                  font-size: 11px !important;
                   font-weight: 800 !important;
                 }
 
-                /* Summary columns */
-                .form01-report th.summary-column,
-                .form01-report td.summary-column {
+                /* Selector Name must remain on one line */
+                .form01-report th.selector-column,
+                .form01-report td.selector-column {
+                  white-space: nowrap !important;
+                  overflow-wrap: normal !important;
+                  word-break: keep-all !important;
+                }
+
+                /* Summary sub-column headings: preserve existing size */
+                .form01-report th.summary-column {
                   width: 44px !important;
                   min-width: 44px !important;
                   max-width: 44px !important;
-                  font-size: 9.5px !important;
+                  font-size: 11.5px !important;
                   padding: 3px 1px !important;
                   line-height: 1.2 !important;
                 }
 
-                /* Reading columns */
-                .form01-report th.reading-column,
-                .form01-report td.reading-column {
-                  width: 25px !important;
-                  min-width: 25px !important;
-                  max-width: 25px !important;
-                  font-size: 10px !important;
+                /* Summary sub-column data: increase by 2px */
+                .form01-report td.summary-column {
+                  width: 44px !important;
+                  min-width: 44px !important;
+                  max-width: 44px !important;
+                  font-size: 13.5px !important;
                   padding: 3px 1px !important;
+                  line-height: 1.2 !important;
                 }
 
-                /* Result column */
+                /* Single Morrah Weight column: increase by 1px */
+                .form01-report th.reading-column,
+                .form01-report td.reading-column {
+                  width: 25% !important;
+                  min-width: 150px !important;
+                  max-width: none !important;
+                  font-size: 11px !important;
+                  padding: 3px 4px !important;
+                  white-space: normal !important;
+                  overflow-wrap: normal !important;
+                  word-break: normal !important;
+                  line-height: 1.5 !important;
+                }
+
+                .form01-report .morrah-reading-line {
+                  display: block !important;
+                  white-space: nowrap !important;
+                }
+
+                /* Result column: increase by 2px */
                 .form01-report th.result-column,
                 .form01-report td.result-column {
                   width: 8% !important;
                   min-width: 38px !important;
-                  font-size: 10px !important;
+                  font-size: 12px !important;
                   font-weight: 800 !important;
                 }
 
@@ -12112,15 +12154,12 @@ export const ReportsPage: React.FC = () => {
                               Grade
                             </th>
 
-                            ${
-                              maxReadingCount > 0
-                                ? `
-                                  <th colspan="${maxReadingCount}">
-                                    Morrah Weight (gm/5y)
-                                  </th>
-                                `
-                                : ''
-                            }
+                            <th
+                              class="reading-column"
+                              rowspan="2"
+                            >
+                              Morrah Weight (gm/5y)
+                            </th>
 
                             <th colspan="${summaryMetricKeys.length}">
                               Summary
@@ -12137,17 +12176,6 @@ export const ReportsPage: React.FC = () => {
                           </tr>
 
                           <tr>
-
-                            ${
-                              Array.from(
-                                { length: maxReadingCount },
-                                (_, index) => `
-                                  <th class="reading-column">
-                                    (${index + 1})
-                                  </th>
-                                `
-                              ).join('')
-                            }
 
                             ${
                               summaryMetricKeys
@@ -12184,18 +12212,30 @@ export const ReportsPage: React.FC = () => {
                                     ${formatValue(item.formData?.grade)}
                                   </td>
 
-                                  ${
-                                    Array.from(
-                                      { length: maxReadingCount },
-                                      (_, index) => `
-                                        <td class="reading-column">
-                                          ${formatValue(
-                                            item.readingRows?.[index]?.morrahWeight
-                                          )}
-                                        </td>
-                                      `
-                                    ).join('')
-                                  }
+                                  <td class="reading-column">
+                                    ${
+                                      (item.readingRows || [])
+                                        .reduce((lines: any[], reading: any, index: number) => {
+                                          const lineIndex = Math.floor(index / 5);
+
+                                          if (!lines[lineIndex]) {
+                                            lines[lineIndex] = [];
+                                          }
+
+                                          lines[lineIndex].push(
+                                            formatValue(reading?.morrahWeight)
+                                          );
+
+                                          return lines;
+                                        }, [])
+                                        .map((line: string[]) => `
+                                          <span class="morrah-reading-line">
+                                            ${line.join(', ')}
+                                          </span>
+                                        `)
+                                        .join('')
+                                    }
+                                  </td>
 
                                   <!-- ALL FIVE SUMMARY VALUES -->
                                   ${
@@ -17483,25 +17523,13 @@ export const ReportsPage: React.FC = () => {
           formCode === 'FORM-09B'
         ) {
 
-          // --------------------------------------------------
-          // FORM-09B: REPORT DATE
-          // --------------------------------------------------
-
           const firstRecord = records[0];
           const reportDate = firstRecord?.inspectionDate || '';
-
-          // --------------------------------------------------
-          // MAXIMUM READING COUNT
-          // --------------------------------------------------
 
           const maxReadingCount = Math.max(
             0,
             ...records.map(item => item.readingRows?.length || 0)
           );
-
-          // --------------------------------------------------
-          // REQUIRED SUMMARY COLUMN ORDER
-          // --------------------------------------------------
 
           const summaryColumnOrder = [
             {
@@ -17526,10 +17554,6 @@ export const ReportsPage: React.FC = () => {
             }
           ];
 
-          // --------------------------------------------------
-          // GET ALL DYNAMIC SUMMARY METRIC KEYS
-          // --------------------------------------------------
-
           const allSummaryMetricKeys = Array.from(
             new Set(
               records.flatMap(item =>
@@ -17537,10 +17561,6 @@ export const ReportsPage: React.FC = () => {
               )
             )
           ).filter(key => key !== 'sampleCount');
-
-          // --------------------------------------------------
-          // ARRANGE SUMMARY COLUMNS
-          // --------------------------------------------------
 
           const summaryMetricKeys = [
             ...summaryColumnOrder
@@ -17558,10 +17578,6 @@ export const ReportsPage: React.FC = () => {
             )
           ];
 
-          // --------------------------------------------------
-          // FIND AVG OBSERVED WEIGHT KEY
-          // --------------------------------------------------
-
           const avgObservedWeightKey = summaryMetricKeys.find(key => {
             const normalized = key
               .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -17573,10 +17589,6 @@ export const ReportsPage: React.FC = () => {
               /observed.*weight.*avg/.test(normalized)
             );
           });
-
-          // --------------------------------------------------
-          // FORMAT SUMMARY METRIC NAMES
-          // --------------------------------------------------
 
           const formatMetricName = (key: string) => {
 
@@ -17607,10 +17619,6 @@ export const ReportsPage: React.FC = () => {
                 .replace(/^./, char => char.toUpperCase());
           };
 
-          // --------------------------------------------------
-          // SAFELY CONVERT VALUES TO NUMBERS
-          // --------------------------------------------------
-
           const toNumber = (value: any): number => {
 
             if (
@@ -17626,10 +17634,6 @@ export const ReportsPage: React.FC = () => {
             return Number.isFinite(number) ? number : NaN;
           };
 
-          // --------------------------------------------------
-          // CALCULATE AVERAGE
-          // --------------------------------------------------
-
           const calculateAverage = (values: any[]) => {
 
             const validValues = values
@@ -17643,14 +17647,6 @@ export const ReportsPage: React.FC = () => {
               validValues.length
             ).toFixed(2);
           };
-
-          // --------------------------------------------------
-          // CALCULATE AVG OBSERVED WEIGHT LBS / 14400 YDS
-          //
-          // Formula:
-          // (Avg Observed Weight Gm * 14400)
-          // / (453.6 * Standard Test Length)
-          // --------------------------------------------------
 
           const calculateAvgObservedLbs = (item: typeof records[number]) => {
 
@@ -17681,10 +17677,6 @@ export const ReportsPage: React.FC = () => {
               : '';
           };
 
-          // --------------------------------------------------
-          // FIND CV AND CONVERTED LBS SUMMARY KEYS
-          // --------------------------------------------------
-
           const cvKey = summaryMetricKeys.find(key =>
             /cv/i.test(key)
           );
@@ -17692,10 +17684,6 @@ export const ReportsPage: React.FC = () => {
           const convertedLbsKey = summaryMetricKeys.find(key =>
             /avg.*converted.*lbs|converted.*lbs.*avg/i.test(key)
           );
-
-          // --------------------------------------------------
-          // GROUP RECORDS BY SHIFT
-          // --------------------------------------------------
 
           const shiftGroups = records.reduce((acc, item) => {
 
@@ -17711,24 +17699,12 @@ export const ReportsPage: React.FC = () => {
 
           }, {} as Record<string, typeof records>);
 
-          // --------------------------------------------------
-          // CLEAN FORM TITLE
-          // --------------------------------------------------
-
           const displayFormTitle = formTitle
             .replace(/^Selection\s*[–-]\s*/i, '')
             .replace(/^[^-–]+?\s*[–-]\s*/, '');
 
-          // --------------------------------------------------
-          // INSPECTION CRITERIA
-          // --------------------------------------------------
-
           const passFailCriteria =
             `Avg Converted Lbs Per 14400 Yds must be 158–162 for V/L and T BAG, 160–170 for 12/16/10 LBS, and 165–175 for CUTTING, SKG WEFT, TOW and S-TWINE; CV Percent must be ≤ 5.`;
-
-          // --------------------------------------------------
-          // RETURN COMPLETE REPORT
-          // --------------------------------------------------
 
           return `
 
@@ -17778,9 +17754,7 @@ export const ReportsPage: React.FC = () => {
                 white-space: normal;
               }
 
-              /* =========================================
-                SHIFT SECTION
-              ========================================= */
+              /* SHIFT SECTION */
 
               .form09b-shift-section {
                 width: 100%;
@@ -17799,9 +17773,7 @@ export const ReportsPage: React.FC = () => {
                 color: #000;
               }
 
-              /* =========================================
-                TABLE
-              ========================================= */
+              /* TABLE */
 
               .form09b-table {
                 width: 100%;
@@ -17846,30 +17818,33 @@ export const ReportsPage: React.FC = () => {
               }
 
               .form09b-table th {
-                font-size: 11px;
+                font-size: 12px;
                 font-weight: 900;
                 color: #000;
                 background: #f2f2f2;
                 line-height: 1.25;
               }
 
-              /* MACHINE NUMBER */
+              /* MACHINE COLUMN */
 
+              .form09b-table .machine-heading,
               .form09b-table .machine-cell {
+                width: 55px;
+                min-width: 55px;
+                max-width: 55px;
                 font-weight: 800;
                 white-space: nowrap;
+                padding-left: 2px;
+                padding-right: 2px;
               }
 
-              /* =========================================
-                QUALITY COLUMN
-                REDUCED WIDTH + AUTOMATIC WRAPPING
-              ========================================= */
+              /* QUALITY COLUMN */
 
               .form09b-table .quality-heading,
               .form09b-table .quality-cell {
-                width: 75px;
-                min-width: 75px;
-                max-width: 75px;
+                width: 65px;
+                min-width: 65px;
+                max-width: 65px;
                 box-sizing: border-box;
                 white-space: normal !important;
                 overflow-wrap: anywhere !important;
@@ -17877,6 +17852,8 @@ export const ReportsPage: React.FC = () => {
                 line-height: 1.2;
                 text-align: center;
                 vertical-align: middle;
+                padding-left: 2px;
+                padding-right: 2px;
               }
 
               .form09b-table .quality-cell {
@@ -17891,8 +17868,6 @@ export const ReportsPage: React.FC = () => {
                 white-space: nowrap;
               }
 
-              /* NUMERIC VALUES */
-
               .form09b-table .numeric-cell {
                 white-space: nowrap;
                 overflow-wrap: normal;
@@ -17900,22 +17875,44 @@ export const ReportsPage: React.FC = () => {
                 font-variant-numeric: tabular-nums;
               }
 
-              /* OBSERVED WEIGHT COLUMNS */
+              /* MR% COLUMN */
 
-              .form09b-table .observed-weight-column {
-                width: 48px;
-                min-width: 48px;
+              .form09b-table .mr-column {
+                width: 38px;
+                min-width: 38px;
+                max-width: 38px;
+                padding-left: 2px;
+                padding-right: 2px;
                 white-space: nowrap;
+              }
+
+              /* OBSERVED WEIGHT */
+
+              .form09b-table .observed-weight-column,
+              .form09b-table .observed-weight-heading {
+                width: 120px;
+                min-width: 120px;
+                max-width: 120px;
+                padding: 5px 2px;
+                font-size: 12px;
+                font-weight: 700;
+                white-space: normal;
                 overflow-wrap: normal;
-                word-break: keep-all;
+                word-break: normal;
+                line-height: 1.4;
+                font-variant-numeric: tabular-nums;
+              }
+
+              .form09b-table .observed-weight-heading {
+                font-weight: 900;
               }
 
               /* SUMMARY COLUMNS */
 
               .form09b-table .summary-column {
-                width: 55px;
-                min-width: 55px;
-                max-width: 55px;
+                width: 50px;
+                min-width: 50px;
+                max-width: 50px;
                 padding: 5px 3px;
                 font-size: 10px;
                 font-weight: 800;
@@ -17926,23 +17923,15 @@ export const ReportsPage: React.FC = () => {
               }
 
               .form09b-table .summary-heading {
-                font-size: 11px;
+                font-size: 12px;
                 font-weight: 900;
                 white-space: normal;
               }
-
-              .form09b-table .observed-weight-heading {
-                font-size: 11px;
-                font-weight: 900;
-                white-space: normal;
-              }
-
-              /* CALCULATED SUMMARY COLUMN */
 
               .form09b-table .calculated-summary-column {
-                width: 65px;
-                min-width: 65px;
-                max-width: 65px;
+                width: 60px;
+                min-width: 60px;
+                max-width: 60px;
                 padding: 5px 2px;
                 font-size: 9px;
                 font-weight: 800;
@@ -17953,8 +17942,51 @@ export const ReportsPage: React.FC = () => {
               }
 
               /* =========================================
-                AVERAGE ROW
+                SCREEN DATA FONT SIZES
               ========================================= */
+
+              /* Other columns: 12px */
+              .form09b-table tbody td,
+              .form09b-table tbody tr.form09b-average-row td {
+                font-size: 12px !important;
+              }
+
+              /* Machine No: 11px (-2px) */
+              .form09b-table tbody td.machine-cell {
+                font-size: 11px !important;
+              }
+
+              /* Quality: unchanged */
+              .form09b-table tbody td.quality-cell {
+                font-size: 12px !important;
+              }
+
+              /* Observed Weight: 10px (-1px) */
+              .form09b-table tbody td.observed-weight-column {
+                font-size: 10px !important;
+              }
+
+              /* Conv. Range: 10px (-2px) */
+              .form09b-table tbody td.summary-column.conv-range-cell {
+                font-size: 10px !important;
+              }
+
+              /* Other summary columns: 12px */
+              .form09b-table tbody td.summary-column:not(.conv-range-cell) {
+                font-size: 12px !important;
+              }
+
+              /* Calculated summary: 12px */
+              .form09b-table tbody td.calculated-summary-column {
+                font-size: 12px !important;
+              }
+
+              /* Result: 12px */
+              .form09b-table tbody td.result-cell {
+                font-size: 12px !important;
+              }
+
+              /* AVERAGE ROW */
 
               .form09b-table .form09b-average-row td {
                 background: #eeeeee;
@@ -17969,9 +18001,18 @@ export const ReportsPage: React.FC = () => {
                 white-space: normal;
               }
 
-              /* =========================================
-                TOTAL
-              ========================================= */
+              /* SPACER ROW */
+
+              .form09b-table .form09b-spacer-row td {
+                height: 12px;
+                padding: 0 !important;
+                line-height: 1 !important;
+                border-top: 0;
+                border-bottom: 0;
+                background: #fff;
+              }
+
+              /* TOTAL */
 
               .form09b-total {
                 text-align: right;
@@ -17979,6 +18020,29 @@ export const ReportsPage: React.FC = () => {
                 font-weight: 900;
                 color: #000;
                 margin: 6px 0 12px;
+              }
+
+              /* =========================================
+                SCREEN COLUMN HEADERS
+                NORMAL HEADERS MATCH QUALITY
+              ========================================= */
+
+              .form09b-table thead th:not(.summary-heading):not(.summary-column):not(.calculated-summary-column) {
+                font-size: 12px !important;
+                font-weight: 900 !important;
+              }
+
+              /* Summary parent header */
+              .form09b-table thead th.summary-heading {
+                font-size: 12px !important;
+                font-weight: 900 !important;
+              }
+
+              /* Summary sub-column headers */
+              .form09b-table thead th.summary-column,
+              .form09b-table thead th.calculated-summary-column {
+                font-size: 10px !important;
+                font-weight: 900 !important;
               }
 
               /* =========================================
@@ -18006,16 +18070,12 @@ export const ReportsPage: React.FC = () => {
                   break-inside: auto !important;
                 }
 
-                /* TITLE */
-
                 .form09b-title {
                   font-size: 18px !important;
                   font-weight: 900 !important;
                   margin: 0 0 6px !important;
                   color: #000 !important;
                 }
-
-                /* DATE */
 
                 .form09b-date {
                   font-size: 14px !important;
@@ -18024,8 +18084,6 @@ export const ReportsPage: React.FC = () => {
                   margin: 4px 0 8px !important;
                 }
 
-                /* CRITERIA */
-
                 .form09b-criteria {
                   font-size: 10.5px !important;
                   font-weight: 800 !important;
@@ -18033,8 +18091,6 @@ export const ReportsPage: React.FC = () => {
                   line-height: 1.4 !important;
                   margin: 6px 0 10px !important;
                 }
-
-                /* SHIFT SECTION */
 
                 .form09b-shift-section {
                   width: 100% !important;
@@ -18045,8 +18101,6 @@ export const ReportsPage: React.FC = () => {
                   page-break-inside: auto !important;
                   break-inside: auto !important;
                 }
-
-                /* TABLE */
 
                 .form09b-table {
                   width: 100% !important;
@@ -18078,7 +18132,7 @@ export const ReportsPage: React.FC = () => {
                 .form09b-table th,
                 .form09b-table td {
                   padding: 4px 2px !important;
-                  font-size: 10px !important;
+                  font-size: 12.5px !important;
                   font-weight: 800 !important;
                   color: #000 !important;
                   border: 1px solid #000 !important;
@@ -18089,40 +18143,56 @@ export const ReportsPage: React.FC = () => {
                   box-sizing: border-box !important;
                 }
 
-                .form09b-table th {
-                  font-size: 10px !important;
+                /* =========================================
+                  PRINT NORMAL COLUMN HEADERS
+                  MATCH QUALITY HEADER
+                ========================================= */
+
+                .form09b-table thead th:not(.summary-heading):not(.summary-column):not(.calculated-summary-column) {
+                  font-size: 11px !important;
                   font-weight: 900 !important;
                   background: #eeeeee !important;
                   color: #000 !important;
+                  line-height: 1.2 !important;
+                  white-space: normal !important;
+                  overflow-wrap: anywhere !important;
+                  word-break: normal !important;
+                  text-align: center !important;
+                  vertical-align: middle !important;
+                  padding: 4px 2px !important;
+
                   -webkit-print-color-adjust: exact !important;
                   print-color-adjust: exact !important;
                 }
 
-                /* NUMERIC CELLS */
+                /* MACHINE COLUMN */
 
-                .form09b-table .numeric-cell {
-                  font-size: 10px !important;
-                  font-weight: 800 !important;
-                  white-space: nowrap !important;
-                  overflow-wrap: normal !important;
-                  word-break: keep-all !important;
+                .form09b-table .machine-heading,
+                .form09b-table .machine-cell {
+                  width: 55px !important;
+                  min-width: 55px !important;
+                  max-width: 55px !important;
+                  font-weight: 900 !important;
+                  white-space: normal !important;
+                  overflow-wrap: anywhere !important;
+                  word-break: normal !important;
+                  padding-left: 2px !important;
+                  padding-right: 2px !important;
                 }
 
-                /* MACHINE NUMBER */
+                /* MACHINE DATA: 11.5PX */
 
-                .form09b-table .machine-cell {
-                  font-weight: 900 !important;
-                  white-space: nowrap !important;
+                .form09b-table tbody td.machine-cell {
+                  font-size: 11.5px !important;
                 }
 
                 /* QUALITY COLUMN */
 
                 .form09b-table .quality-heading,
                 .form09b-table .quality-cell {
-                  width: 75px !important;
-                  min-width: 75px !important;
-                  max-width: 75px !important;
-                  font-size: 9px !important;
+                  width: 65px !important;
+                  min-width: 65px !important;
+                  max-width: 65px !important;
                   font-weight: 900 !important;
                   white-space: normal !important;
                   overflow-wrap: anywhere !important;
@@ -18132,45 +18202,95 @@ export const ReportsPage: React.FC = () => {
                   box-sizing: border-box !important;
                 }
 
-                /* RESULT */
+                /* QUALITY DATA: 12.5PX */
 
-                .form09b-table .result-cell {
-                  font-weight: 900 !important;
+                .form09b-table tbody td.quality-cell {
+                  font-size: 12.5px !important;
+                }
+
+                /* MR% COLUMN */
+
+                .form09b-table .mr-column {
+                  width: 38px !important;
+                  min-width: 38px !important;
+                  max-width: 38px !important;
+                  padding-left: 2px !important;
+                  padding-right: 2px !important;
                   white-space: nowrap !important;
                 }
 
-                /* OBSERVED WEIGHT COLUMNS */
+                /* OBSERVED WEIGHT */
 
-                .form09b-table .observed-weight-column {
-                  width: 48px !important;
-                  min-width: 48px !important;
-                  white-space: nowrap !important;
-                  font-size: 9px !important;
+                .form09b-table .observed-weight-column,
+                .form09b-table .observed-weight-heading {
+                  width: 120px !important;
+                  min-width: 120px !important;
+                  max-width: 120px !important;
+                  padding: 4px 2px !important;
+                  font-weight: 800 !important;
+                  white-space: normal !important;
+                  overflow-wrap: normal !important;
+                  word-break: normal !important;
+                  line-height: 1.4 !important;
+                  font-variant-numeric: tabular-nums;
+                }
+
+                /* OBSERVED WEIGHT DATA: 10PX */
+
+                .form09b-table tbody td.observed-weight-column {
+                  font-size: 10px !important;
                 }
 
                 /* SUMMARY COLUMNS */
 
                 .form09b-table .summary-column {
-                  width: 50px !important;
-                  min-width: 50px !important;
-                  max-width: 50px !important;
+                  width: 45px !important;
+                  min-width: 45px !important;
+                  max-width: 45px !important;
                   padding: 4px 2px !important;
-                  font-size: 9px !important;
                   font-weight: 800 !important;
                   line-height: 1.2 !important;
                   white-space: normal !important;
                   overflow-wrap: break-word !important;
                   word-break: normal !important;
+                }
+
+                /* SUMMARY SUB HEADINGS */
+
+                .form09b-table thead th.summary-column,
+                .form09b-table thead th.calculated-summary-column {
+                  font-size: 9px !important;
+                  font-weight: 900 !important;
+                }
+
+                /* CONV. RANGE HEADING */
+
+                .form09b-table thead th.summary-column.conv-range-heading {
+                  font-size: 10px !important;
+                  line-height: 1.15 !important;
+                  overflow-wrap: anywhere !important;
+                  word-break: normal !important;
+                }
+
+                /* CONV. RANGE DATA: 10.5PX */
+
+                .form09b-table tbody td.summary-column.conv-range-cell {
+                  font-size: 10.5px !important;
+                }
+
+                /* OTHER SUMMARY DATA: 12.5PX */
+
+                .form09b-table tbody td.summary-column:not(.conv-range-cell) {
+                  font-size: 12.5px !important;
                 }
 
                 /* CALCULATED SUMMARY COLUMN */
 
                 .form09b-table .calculated-summary-column {
-                  width: 60px !important;
-                  min-width: 60px !important;
-                  max-width: 60px !important;
+                  width: 55px !important;
+                  min-width: 55px !important;
+                  max-width: 55px !important;
                   padding: 4px 2px !important;
-                  font-size: 8.5px !important;
                   font-weight: 800 !important;
                   line-height: 1.2 !important;
                   white-space: normal !important;
@@ -18178,11 +18298,30 @@ export const ReportsPage: React.FC = () => {
                   word-break: normal !important;
                 }
 
-                .form09b-table .summary-heading,
-                .form09b-table .observed-weight-heading {
-                  font-size: 9.5px !important;
+                .form09b-table tbody td.calculated-summary-column {
+                  font-size: 12.5px !important;
+                }
+
+                /* SUMMARY PARENT HEADING */
+
+                .form09b-table thead th.summary-heading {
+                  font-size: 12px !important;
                   font-weight: 900 !important;
                   white-space: normal !important;
+                }
+
+                /* RESULT DATA: 10.5PX */
+
+                .form09b-table tbody td.result-cell {
+                  font-size: 10.5px !important;
+                  font-weight: 900 !important;
+                  white-space: nowrap !important;
+                }
+
+                /* OTHER DATA COLUMNS: 12.5PX */
+
+                .form09b-table tbody td:not(.machine-cell):not(.quality-cell):not(.observed-weight-column):not(.conv-range-cell):not(.result-cell):not(.calculated-summary-column) {
+                  font-size: 12.5px !important;
                 }
 
                 /* AVERAGE ROW */
@@ -18201,6 +18340,18 @@ export const ReportsPage: React.FC = () => {
                   font-weight: 900 !important;
                 }
 
+                /* SPACER ROW */
+
+                .form09b-table .form09b-spacer-row td {
+                  height: 12px !important;
+                  min-height: 12px !important;
+                  padding: 0 !important;
+                  line-height: 1 !important;
+                  border-top: 0 !important;
+                  border-bottom: 0 !important;
+                  background: #fff !important;
+                }
+
                 /* SHIFT HEADING */
 
                 .form09b-shift-heading {
@@ -18213,15 +18364,11 @@ export const ReportsPage: React.FC = () => {
                   break-after: avoid !important;
                 }
 
-                /* TOTAL RECORDS */
-
                 .form09b-total {
                   font-size: 11px !important;
                   font-weight: 900 !important;
                   color: #000 !important;
                 }
-
-                /* BLACK TEXT IN SAVED PDF */
 
                 .form09b-report,
                 .form09b-report * {
@@ -18235,34 +18382,24 @@ export const ReportsPage: React.FC = () => {
 
             <div class="form-section form09b-report">
 
-              <!-- FORM TITLE -->
-
               <h2 class="form09b-title">
                 ${escapeHtml(formCode)} -
                 ${escapeHtml(displayFormTitle)}
               </h2>
 
-              <!-- DATE -->
-
               <p class="form09b-date">
                 Date: ${escapeHtml(reportDate)}
               </p>
-
-              <!-- CRITERIA -->
 
               <p class="form09b-criteria">
                 ${escapeHtml(passFailCriteria)}
               </p>
 
-              <!-- SHIFT-WISE REPORT -->
-
               ${
                 Object.entries(shiftGroups)
                   .map(([shiftId, shiftRecords]) => {
 
-                    // --------------------------------------------------
-                    // GROUP RECORDS BY QUALITY
-                    // --------------------------------------------------
+                    /* GROUP RECORDS BY QUALITY */
 
                     const qualityGroups = shiftRecords.reduce((acc, item) => {
 
@@ -18278,31 +18415,23 @@ export const ReportsPage: React.FC = () => {
 
                     }, {} as Record<string, typeof records>);
 
-                    // --------------------------------------------------
-                    // STANDARD TEST LENGTH FOR OBSERVED WEIGHT HEADING
-                    // --------------------------------------------------
+                    const qualityEntries = Object.entries(qualityGroups);
 
                     const standardTestLength =
                       shiftRecords[0]?.formData?.standardTestLength || '-';
 
-                    // --------------------------------------------------
-                    // SUMMARY COLUMN COUNT
-                    // Includes one additional calculated column
-                    // --------------------------------------------------
-
                     const totalSummaryColumns =
                       summaryMetricKeys.length + 1;
 
-                    // --------------------------------------------------
-                    // SUMMARY HEADERS
-                    // Insert calculated column immediately after
-                    // Avg Obs Wt (Gm)
-                    // --------------------------------------------------
+                    /* SUMMARY HEADERS */
 
                     const summaryHeaders = summaryMetricKeys.map(key => {
 
+                      const isConvertedRange =
+                        /converted.*range/i.test(key);
+
                       const originalHeader = `
-                        <th class="summary-column">
+                        <th class="summary-column ${isConvertedRange ? 'conv-range-heading' : ''}">
                           ${escapeHtml(formatMetricName(key))}
                         </th>
                       `;
@@ -18319,8 +18448,6 @@ export const ReportsPage: React.FC = () => {
 
                     }).join('');
 
-                    // If no matching average observed weight key exists,
-                    // display the calculated column at the end.
                     const extraCalculatedHeader = !avgObservedWeightKey
                       ? `
                         <th class="calculated-summary-column">
@@ -18329,19 +18456,46 @@ export const ReportsPage: React.FC = () => {
                       `
                       : '';
 
-                    // --------------------------------------------------
-                    // NORMAL DATA ROWS
-                    // --------------------------------------------------
+                    /* DATA ROWS */
 
-                    const qualityRows = Object.entries(qualityGroups)
-                      .map(([quality, qualityRecords]) => {
+                    const qualityRows = qualityEntries
+                      .map(([quality, qualityRecords], qualityIndex) => {
 
                         const dataRows = qualityRecords.map(item => {
 
+                          const observedWeightReadings = (item.readingRows || [])
+                            .map((reading: any) => reading?.observedWeightLbs)
+                            .filter((value: any) =>
+                              value !== null &&
+                              value !== undefined &&
+                              String(value).trim() !== ''
+                            )
+                            .map((value: any) => String(value).trim());
+
+                          /*
+                          * THREE READINGS PER LINE
+                          */
+
+                          const observedWeightValues = Array.from(
+                            {
+                              length: Math.ceil(
+                                observedWeightReadings.length / 3
+                              )
+                            },
+                            (_, lineIndex) =>
+                              observedWeightReadings
+                                .slice(lineIndex * 3, lineIndex * 3 + 3)
+                                .map((value: string) => escapeHtml(value))
+                                .join(', ')
+                          ).join('<br>');
+
                           const summaryCells = summaryMetricKeys.map(key => {
 
+                            const isConvertedRange =
+                              /converted.*range/i.test(key);
+
                             const originalCell = `
-                              <td class="summary-column numeric-cell">
+                              <td class="summary-column numeric-cell ${isConvertedRange ? 'conv-range-cell' : ''}">
                                 ${escapeHtml(item.summaryMetrics?.[key])}
                               </td>
                             `;
@@ -18382,20 +18536,11 @@ export const ReportsPage: React.FC = () => {
                                 ${escapeHtml(item.formData?.quality || quality)}
                               </td>
 
-                              ${
-                                Array.from(
-                                  { length: maxReadingCount },
-                                  (_, index) => `
-                                    <td class="observed-weight-column numeric-cell">
-                                      ${escapeHtml(
-                                        item.readingRows?.[index]?.observedWeightLbs
-                                      )}
-                                    </td>
-                                  `
-                                ).join('')
-                              }
+                              <td class="observed-weight-column">
+                                ${observedWeightValues}
+                              </td>
 
-                              <td class="numeric-cell">
+                              <td class="numeric-cell mr-column">
                                 ${escapeHtml(item.formData?.observedMR)}
                               </td>
 
@@ -18413,16 +18558,14 @@ export const ReportsPage: React.FC = () => {
 
                         }).join('');
 
-                        // --------------------------------------------------
-                        // AVERAGE ROW
-                        // --------------------------------------------------
+                        /* AVERAGE ROW */
 
                         const averageRow = qualityRecords.length > 1 ? `
 
                           <tr class="form09b-average-row">
 
                             <td
-                              colspan="${3 + maxReadingCount}"
+                              colspan="4"
                               class="form09b-average-label"
                             >
                               Average
@@ -18447,8 +18590,11 @@ export const ReportsPage: React.FC = () => {
 
                                 }
 
+                                const isConvertedRange =
+                                  /converted.*range/i.test(key);
+
                                 const originalCell = `
-                                  <td class="summary-column numeric-cell">
+                                  <td class="summary-column numeric-cell ${isConvertedRange ? 'conv-range-cell' : ''}">
                                     ${escapeHtml(averageValue)}
                                   </td>
                                 `;
@@ -18495,13 +18641,23 @@ export const ReportsPage: React.FC = () => {
 
                         ` : '';
 
-                        return dataRows + averageRow;
+                        /* SPACER ROW */
+
+                        const spacerRow =
+                          qualityRecords.length === 1 &&
+                          qualityIndex < qualityEntries.length - 1
+                            ? `
+                              <tr class="form09b-spacer-row">
+                                <td colspan="${5 + totalSummaryColumns}"></td>
+                              </tr>
+                            `
+                            : '';
+
+                        return dataRows + averageRow + spacerRow;
 
                       }).join('');
 
-                    // --------------------------------------------------
-                    // RETURN SHIFT SECTION
-                    // --------------------------------------------------
+                    /* RETURN SHIFT SECTION */
 
                     return `
 
@@ -18517,7 +18673,7 @@ export const ReportsPage: React.FC = () => {
 
                             <tr>
 
-                              <th rowspan="2">
+                              <th rowspan="2" class="machine-heading">
                                 Machine No
                               </th>
 
@@ -18525,18 +18681,11 @@ export const ReportsPage: React.FC = () => {
                                 Quality
                               </th>
 
-                              ${
-                                maxReadingCount > 0 ? `
-                                  <th
-                                    colspan="${maxReadingCount}"
-                                    class="observed-weight-heading"
-                                  >
-                                    Obs Wt (Gm/${escapeHtml(standardTestLength)})
-                                  </th>
-                                ` : ''
-                              }
+                              <th rowspan="2" class="observed-weight-heading">
+                                Obs Wt (Gm/${escapeHtml(standardTestLength)})
+                              </th>
 
-                              <th rowspan="2">
+                              <th rowspan="2" class="mr-column">
                                 MR %
                               </th>
 
@@ -18551,24 +18700,13 @@ export const ReportsPage: React.FC = () => {
                                 ` : ''
                               }
 
-                              <th rowspan="2">
+                              <th rowspan="2" class="result-heading">
                                 Result
                               </th>
 
                             </tr>
 
                             <tr>
-
-                              ${
-                                Array.from(
-                                  { length: maxReadingCount },
-                                  (_, index) => `
-                                    <th class="observed-weight-column">
-                                      (${index + 1})
-                                    </th>
-                                  `
-                                ).join('')
-                              }
 
                               ${summaryHeaders}
 
