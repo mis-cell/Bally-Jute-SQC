@@ -948,6 +948,7 @@ class PostgresService {
         permittedModules: Array.isArray(user.permittedModules) ? user.permittedModules : [],
         permittedForms: Array.isArray(user.permittedForms) ? user.permittedForms : [],
         dataScope: user.dataScope || 'OWN',
+        connectionMode: user.connectionMode || 'ONLINE',
       };
       if (plainPassword && plainPassword.trim()) {
         payload.password = plainPassword.trim();
@@ -2106,8 +2107,8 @@ BEGIN;
     sql += `\n-- USERS (${data.users.length} records)\n`;
     data.users.forEach(u => {
       const modsJson = JSON.stringify(Array.isArray(u.permittedModules) ? u.permittedModules : []).replace(/'/g, "''");
-      sql += `INSERT INTO users (id, employee_code, display_name, email, role, department_id, department_name, permitted_modules, data_scope, is_active, updated_at)
-VALUES (${escapeSql(u.id)}, ${escapeSql(u.employeeCode || u.id)}, ${escapeSql(u.displayName)}, ${escapeSql(u.email)}, ${escapeSql(u.role)}, ${escapeSql(u.departmentId)}, ${escapeSql(u.departmentName)}, '${modsJson}'::jsonb, ${escapeSql(u.dataScope || 'OWN')}, ${u.isActive ? 'TRUE' : 'FALSE'}, NOW())
+      sql += `INSERT INTO users (id, employee_code, display_name, email, role, department_id, department_name, permitted_modules, data_scope, connection_mode, is_active, updated_at)
+VALUES (${escapeSql(u.id)}, ${escapeSql(u.employeeCode || u.id)}, ${escapeSql(u.displayName)}, ${escapeSql(u.email)}, ${escapeSql(u.role)}, ${escapeSql(u.departmentId)}, ${escapeSql(u.departmentName)}, '${modsJson}'::jsonb, ${escapeSql(u.dataScope || 'OWN')}, ${escapeSql(u.connectionMode || 'ONLINE')}, ${u.isActive ? 'TRUE' : 'FALSE'}, NOW())
 ON CONFLICT (email) DO UPDATE SET
   employee_code = EXCLUDED.employee_code,
   display_name = EXCLUDED.display_name,
@@ -2116,6 +2117,7 @@ ON CONFLICT (email) DO UPDATE SET
   department_name = EXCLUDED.department_name,
   permitted_modules = EXCLUDED.permitted_modules,
   data_scope = EXCLUDED.data_scope,
+  connection_mode = EXCLUDED.connection_mode,
   is_active = EXCLUDED.is_active,
   updated_at = NOW();\n`;
     });

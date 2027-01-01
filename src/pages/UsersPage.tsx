@@ -16,6 +16,8 @@ import {
   KeyRound,
   Layers,
   Database,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { dataService } from '../services/dataService';
@@ -23,6 +25,8 @@ import { useRealtimeData } from '../hooks/useRealtimeSync';
 import {
   ALL_MODULES,
   AppModule,
+  CONNECTION_MODE_URLS,
+  ConnectionMode,
   DataScope,
   GRANTABLE_MODULES,
   MODULE_DEFINITIONS,
@@ -75,6 +79,7 @@ export const UsersPage: React.FC = () => {
     permittedModules: [],
     permittedForms: [],
     dataScope: 'OWN',
+    connectionMode: 'ONLINE',
     createdAt: new Date().toISOString(),
   });
 
@@ -123,6 +128,7 @@ export const UsersPage: React.FC = () => {
       permittedModules: [],
       permittedForms: [],
       dataScope: 'OWN',
+      connectionMode: 'ONLINE',
       createdAt: new Date().toISOString(),
     });
     setPasswordInput('');
@@ -145,6 +151,7 @@ export const UsersPage: React.FC = () => {
         : [],
       permittedForms: Array.isArray(user.permittedForms) ? [...user.permittedForms] : [],
       dataScope: adminUser ? 'ALL' : user.dataScope || 'OWN',
+      connectionMode: user.connectionMode === 'OFFLINE' ? 'OFFLINE' : 'ONLINE',
     });
     setPasswordInput('');
     setChangePasswordToggle(false);
@@ -227,6 +234,33 @@ export const UsersPage: React.FC = () => {
     }
   };
 
+  const handleQuickToggleConnectionMode = async (user: UserProfile) => {
+    const nextMode: ConnectionMode = user.connectionMode === 'OFFLINE' ? 'ONLINE' : 'OFFLINE';
+    setTogglingId(`${user.id}-connectionMode`);
+    try {
+      const updatedUser: UserProfile = {
+        ...user,
+        connectionMode: nextMode,
+        serverUrl: CONNECTION_MODE_URLS[nextMode],
+      };
+      const res = await saveUser(updatedUser);
+      if (res.success) {
+        setStatusNotice({
+          isError: false,
+          message: `"${user.displayName}" set to ${nextMode === 'ONLINE' ? 'Online' : 'Offline'} User (${CONNECTION_MODE_URLS[nextMode]}).`,
+        });
+      } else {
+        setStatusNotice({
+          isError: true,
+          message: res.message || 'Failed to update connection mode.',
+        });
+      }
+      setTimeout(() => setStatusNotice(null), 4000);
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
@@ -259,6 +293,7 @@ export const UsersPage: React.FC = () => {
         );
     const sanitizedForms = adminRole ? [...allFormCodes] : formData.permittedForms || [];
     const sanitizedScope: DataScope = adminRole ? 'ALL' : formData.dataScope || 'OWN';
+    const sanitizedMode: ConnectionMode = formData.connectionMode === 'OFFLINE' ? 'OFFLINE' : 'ONLINE';
 
     const userToSave: UserProfile = {
       ...formData,
@@ -267,6 +302,8 @@ export const UsersPage: React.FC = () => {
       permittedModules: sanitizedModules,
       permittedForms: sanitizedForms,
       dataScope: sanitizedScope,
+      connectionMode: sanitizedMode,
+      serverUrl: CONNECTION_MODE_URLS[sanitizedMode],
       username: (formData.username || formData.email.split('@')[0] || formData.employeeCode)
         .trim()
         .toLowerCase(),
@@ -535,6 +572,24 @@ export const UsersPage: React.FC = () => {
                             <Database size={11} />
                             Scope: {scope}
                           </span>
+                          <button
+                            type="button"
+                            disabled={togglingId === `${user.id}-connectionMode`}
+                            onClick={() => handleQuickToggleConnectionMode(user)}
+                            className={`w-fit inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                              user.connectionMode === 'OFFLINE'
+                                ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                                : 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                            }`}
+                            title={`Android App URL: ${
+                              user.connectionMode === 'OFFLINE'
+                                ? CONNECTION_MODE_URLS.OFFLINE
+                                : CONNECTION_MODE_URLS.ONLINE
+                            } (Click to toggle)`}
+                          >
+                            {user.connectionMode === 'OFFLINE' ? <WifiOff size={10} /> : <Wifi size={10} />}
+                            <span>{user.connectionMode === 'OFFLINE' ? 'Offline User' : 'Online User'}</span>
+                          </button>
                         </div>
                       </td>
 
@@ -974,6 +1029,96 @@ export const UsersPage: React.FC = () => {
                 </div>
               </div>
 
+              {/* Android App Connection Mode (Online / Offline User) */}
+              <div className="p-3.5 rounded-xl bg-[#FFF1EE] border border-[#F5D0CB] space-y-2.5">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <h4 className="font-bold text-xs text-[#EA5551] flex items-center gap-1.5">
+                    {formData.connectionMode === 'OFFLINE' ? (
+                      <WifiOff size={14} className="text-amber-700" />
+                    ) : (
+                      <Wifi size={14} className="text-[#EA5551]" />
+                    )}
+                    <span>Android App Connection Mode (Online / Offline User)</span>
+                  </h4>
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded font-mono font-bold border ${
+                      formData.connectionMode === 'OFFLINE'
+                        ? 'bg-amber-50 text-amber-900 border-amber-300'
+                        : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                    }`}
+                  >
+                    {formData.connectionMode === 'OFFLINE'
+                      ? CONNECTION_MODE_URLS.OFFLINE
+                      : CONNECTION_MODE_URLS.ONLINE}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {(
+                    [
+                      {
+                        value: 'ONLINE',
+                        title: 'Online User',
+                        url: CONNECTION_MODE_URLS.ONLINE,
+                        desc: 'Android app connects via public internet server URL.',
+                      },
+                      {
+                        value: 'OFFLINE',
+                        title: 'Offline User',
+                        url: CONNECTION_MODE_URLS.OFFLINE,
+                        desc: 'Android app connects via local hotspot / offline server URL.',
+                      },
+                    ] as Array<{ value: ConnectionMode; title: string; url: string; desc: string }>
+                  ).map(opt => {
+                    const currentMode: ConnectionMode =
+                      formData.connectionMode === 'OFFLINE' ? 'OFFLINE' : 'ONLINE';
+                    const selected = currentMode === opt.value;
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`flex items-start gap-2.5 p-2.5 rounded-lg border transition-colors cursor-pointer ${
+                          selected
+                            ? opt.value === 'OFFLINE'
+                              ? 'bg-amber-50/70 border-amber-500 shadow-2xs'
+                              : 'bg-white border-[#EA5551] shadow-2xs'
+                            : 'bg-[#FFFFFF] border-[#F5D0CB] hover:bg-[#FFF8F6]'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="user-connection-mode"
+                          checked={selected}
+                          onChange={() =>
+                            setFormData({
+                              ...formData,
+                              connectionMode: opt.value,
+                              serverUrl: opt.url,
+                            })
+                          }
+                          className="mt-0.5 text-[#EA5551]"
+                        />
+                        <div className="min-w-0">
+                          <span className="font-bold text-[#393334] flex items-center gap-1.5 text-xs">
+                            {opt.value === 'OFFLINE' ? (
+                              <WifiOff size={13} className="text-amber-700" />
+                            ) : (
+                              <Wifi size={13} className="text-emerald-700" />
+                            )}
+                            <span>{opt.title}</span>
+                          </span>
+                          <span className="text-[10px] font-mono font-semibold text-[#EA5551] block mt-0.5 break-all">
+                            {opt.url}
+                          </span>
+                          <span className="text-[10px] text-[#806B68] leading-snug block mt-0.5">
+                            {opt.desc}
+                          </span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Individual Form Log Privileges */}
               <div className="p-3.5 rounded-xl bg-[#FFF1EE] border border-[#F5D0CB] space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -1187,9 +1332,22 @@ export const UsersPage: React.FC = () => {
                 <h3 className="font-bold text-sm text-[#393334]">
                   Permissions Overview: {viewPermsCandidate.displayName}
                 </h3>
-                <span className="text-[11px] text-[#806B68]">
+                <span className="text-[11px] text-[#806B68] block">
                   Role: <strong>{viewPermsCandidate.role}</strong> · Data Scope:{' '}
                   <strong>{isAdminUser(viewPermsCandidate.role) ? 'ALL' : viewPermsCandidate.dataScope || 'OWN'}</strong>
+                </span>
+                <span className="text-[10px] text-[#806B68] block mt-0.5">
+                  Android Mode:{' '}
+                  <strong>
+                    {viewPermsCandidate.connectionMode === 'OFFLINE' ? 'Offline User' : 'Online User'}
+                  </strong>{' '}
+                  (
+                  <span className="font-mono text-[#EA5551]">
+                    {viewPermsCandidate.connectionMode === 'OFFLINE'
+                      ? CONNECTION_MODE_URLS.OFFLINE
+                      : CONNECTION_MODE_URLS.ONLINE}
+                  </span>
+                  )
                 </span>
               </div>
               <button

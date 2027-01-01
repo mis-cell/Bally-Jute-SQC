@@ -17,6 +17,13 @@ export type AppModule =
 
 export type DataScope = 'OWN' | 'DEPARTMENT' | 'ALL';
 
+export type ConnectionMode = 'ONLINE' | 'OFFLINE';
+
+export const CONNECTION_MODE_URLS: Record<ConnectionMode, string> = {
+  ONLINE: 'http://115.187.60.183:3001/',
+  OFFLINE: 'http://10.42.0.1:3001/',
+};
+
 export const GRANTABLE_MODULES: AppModule[] = [
   'DASHBOARD',
   'INSPECTIONS',
@@ -113,6 +120,8 @@ export interface UserProfile {
   permittedModules?: AppModule[];
   permittedForms?: string[]; // Array of form codes e.g. ['FORM-01', 'FORM-02']. Empty by default for standard users.
   dataScope?: DataScope; // Explicit record visibility scope: 'OWN' (default), 'DEPARTMENT', or 'ALL'
+  connectionMode?: ConnectionMode; // Android App server routing: 'ONLINE' or 'OFFLINE'
+  serverUrl?: string; // Resolved Android App URL based on connectionMode
   tokenVersion?: number;
   createdAt: string;
   lastLoginAt?: string;

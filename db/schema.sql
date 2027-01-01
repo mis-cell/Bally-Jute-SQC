@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS users (
     can_delete_entries BOOLEAN DEFAULT FALSE,
     permitted_modules JSONB DEFAULT '[]'::jsonb,
     data_scope VARCHAR(20) NOT NULL DEFAULT 'OWN',
+    connection_mode VARCHAR(20) NOT NULL DEFAULT 'ONLINE',
     token_version INT NOT NULL DEFAULT 1,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -45,6 +46,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS can_edit_entries BOOLEAN DEFAULT FALS
 ALTER TABLE users ADD COLUMN IF NOT EXISTS can_delete_entries BOOLEAN DEFAULT FALSE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS permitted_modules JSONB DEFAULT '[]'::jsonb;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS data_scope VARCHAR(20) DEFAULT 'OWN';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS connection_mode VARCHAR(20) DEFAULT 'ONLINE';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INT DEFAULT 1;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
 
@@ -54,6 +56,11 @@ BEGIN
     SELECT 1 FROM pg_constraint WHERE conname = 'chk_users_data_scope'
   ) THEN
     ALTER TABLE users ADD CONSTRAINT chk_users_data_scope CHECK (data_scope IN ('OWN', 'DEPARTMENT', 'ALL'));
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'chk_users_connection_mode'
+  ) THEN
+    ALTER TABLE users ADD CONSTRAINT chk_users_connection_mode CHECK (connection_mode IN ('ONLINE', 'OFFLINE'));
   END IF;
 END $$;
 

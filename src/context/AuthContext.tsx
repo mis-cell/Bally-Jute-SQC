@@ -28,6 +28,7 @@ const GUEST_USER: UserProfile = {
   permittedModules: [],
   permittedForms: [],
   dataScope: 'OWN',
+  connectionMode: 'ONLINE',
   createdAt: '',
 };
 
@@ -674,7 +675,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         recordId: toSave.id,
         details: `Saved user "${toSave.displayName}" [${toSave.role}] (Modules: ${
           toSave.permittedModules?.length ?? 0
-        }, Scope: ${toSave.dataScope || 'OWN'}).`,
+        }, Scope: ${toSave.dataScope || 'OWN'}, Mode: ${toSave.connectionMode || 'ONLINE'}).`,
       });
 
       return { success: true };

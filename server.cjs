@@ -149,6 +149,11 @@ const GRANTABLE_MODULES = ['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS', '
 const ADMIN_ONLY_MODULES = ['USERS', 'AUDIT_LOGS', 'SETTINGS'];
 const ALL_MODULES = [...GRANTABLE_MODULES, ...ADMIN_ONLY_MODULES];
 const ALLOWED_DATA_SCOPES = ['OWN', 'DEPARTMENT', 'ALL'];
+const ALLOWED_CONNECTION_MODES = ['ONLINE', 'OFFLINE'];
+const CONNECTION_MODE_URLS = {
+  ONLINE: 'http://115.187.60.183:3001/',
+  OFFLINE: 'http://10.42.0.1:3001/',
+};
 const TOKEN_TTL_SECONDS = 15 * 60;
 
 function isAdminRole(role) {
@@ -189,6 +194,15 @@ function sanitizeDataScope(scope, role) {
   if (isAdminRole(role)) return 'ALL';
   const clean = String(scope || '').trim().toUpperCase();
   return ALLOWED_DATA_SCOPES.includes(clean) ? clean : 'OWN';
+}
+
+function sanitizeConnectionMode(mode, fallback = 'ONLINE') {
+  const clean = String(mode || '').trim().toUpperCase();
+  return ALLOWED_CONNECTION_MODES.includes(clean) ? clean : fallback;
+}
+
+function getConnectionModeUrl(mode) {
+  return CONNECTION_MODE_URLS[sanitizeConnectionMode(mode)] || CONNECTION_MODE_URLS.ONLINE;
 }
 
 function hasModuleAccess(user, moduleCode) {
@@ -317,6 +331,8 @@ function mapUserRow(u, permittedForms) {
   const role = isAdminRole(u.role) ? 'Admin' : sanitizeRole(u.role);
   const permittedModules = sanitizeModules(parseJsonSafe(u.permitted_modules, []), role);
   const dataScope = sanitizeDataScope(u.data_scope, role);
+  const connectionMode = sanitizeConnectionMode(u.connection_mode, 'ONLINE');
+  const serverUrl = getConnectionModeUrl(connectionMode);
   return {
     id: u.id,
     username: u.username || (u.email ? u.email.split('@')[0] : u.id),
@@ -333,6 +349,8 @@ function mapUserRow(u, permittedForms) {
     permittedModules,
     permittedForms: isAdminRole(role) ? ['*'] : (permittedForms || []),
     dataScope,
+    connectionMode,
+    serverUrl,
     tokenVersion: Number(u.token_version || 1),
     createdAt: u.created_at,
     updatedAt: u.updated_at,
@@ -880,6 +898,7 @@ async function initDatabase() {
         can_delete_entries BOOLEAN DEFAULT FALSE,
         permitted_modules JSONB DEFAULT '[]'::jsonb,
         data_scope VARCHAR(20) NOT NULL DEFAULT 'OWN',
+        connection_mode VARCHAR(20) NOT NULL DEFAULT 'ONLINE',
         token_version INT NOT NULL DEFAULT 1,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -898,6 +917,7 @@ async function initDatabase() {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS can_delete_entries BOOLEAN DEFAULT FALSE;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS permitted_modules JSONB DEFAULT '[]'::jsonb;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS data_scope VARCHAR(20) DEFAULT 'OWN';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS connection_mode VARCHAR(20) DEFAULT 'ONLINE';
       ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INT DEFAULT 1;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
       CREATE INDEX IF NOT EXISTS idx_users_username ON users (username);
@@ -1348,6 +1368,12 @@ async function initDatabase() {
       WHERE role <> 'Admin' AND (data_scope IS NULL OR data_scope NOT IN ('OWN', 'DEPARTMENT', 'ALL'))
     `);
 
+    await client.query(`
+      UPDATE users
+      SET connection_mode = 'ONLINE'
+      WHERE connection_mode IS NULL OR connection_mode NOT IN ('ONLINE', 'OFFLINE')
+    `);
+
     // One-time non-destructive backfill: grant REPORTS_2 to existing users who already have REPORTS
     const migRep2Res = await client.query(`SELECT 1 FROM system_settings WHERE key = 'migrated_reports_2_perm' LIMIT 1`);
     if (migRep2Res.rows.length === 0) {
@@ -1514,6 +1540,8 @@ async function resolveUserFromToken(token) {
       permittedModules: sanitizeModules(parseJsonSafe(row.permitted_modules, []), role),
       permittedForms,
       dataScope: sanitizeDataScope(row.data_scope, role),
+      connectionMode: sanitizeConnectionMode(row.connection_mode, 'ONLINE'),
+      serverUrl: getConnectionModeUrl(row.connection_mode),
     };
   } catch (err) {
     if (isPgConnectionError(err)) {
@@ -2000,6 +2028,10 @@ async function upsertUserRecord(client, u, actorId = 'ADMIN') {
     ? sanitizeDataScope(u.dataScope, requestedRole)
     : sanitizeDataScope(existing?.data_scope, requestedRole);
 
+  const targetConnectionMode = u.connectionMode !== undefined
+    ? sanitizeConnectionMode(u.connectionMode, 'ONLINE')
+    : sanitizeConnectionMode(existing?.connection_mode, 'ONLINE');
+
   const nextTokenVersion = existing
     ? Number(existing.token_version || 1) + (bumpTokenVersion ? 1 : 0)
     : 1;
@@ -2022,7 +2054,8 @@ async function upsertUserRecord(client, u, actorId = 'ADMIN') {
         can_delete_entries = $13,
         permitted_modules = $14::jsonb,
         data_scope = $15,
-        token_version = $16,
+        connection_mode = $16,
+        token_version = $17,
         updated_at = NOW()
       WHERE id = $1
       RETURNING *`,
@@ -2042,14 +2075,15 @@ async function upsertUserRecord(client, u, actorId = 'ADMIN') {
         targetCanDelete,
         JSON.stringify(targetModules),
         targetDataScope,
+        targetConnectionMode,
         nextTokenVersion,
       ]
     );
     savedUserRow = updRes.rows[0];
   } else {
     const insRes = await client.query(
-      `INSERT INTO users (id, username, password_hash, employee_code, display_name, email, role, department_id, department_name, phone, is_active, can_edit_entries, can_delete_entries, permitted_modules, data_scope, token_version, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15, $16, NOW())
+      `INSERT INTO users (id, username, password_hash, employee_code, display_name, email, role, department_id, department_name, phone, is_active, can_edit_entries, can_delete_entries, permitted_modules, data_scope, connection_mode, token_version, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15, $16, $17, NOW())
        RETURNING *`,
       [
         userId,
@@ -2067,6 +2101,7 @@ async function upsertUserRecord(client, u, actorId = 'ADMIN') {
         targetCanDelete,
         JSON.stringify(targetModules),
         targetDataScope,
+        targetConnectionMode,
         nextTokenVersion,
       ]
     );
@@ -2252,12 +2287,15 @@ app.post('/api/auth/login', ensureDatabaseMiddleware, async (req, res) => {
       details: { username: user.username, role: user.role },
     });
 
+    const mappedUser = mapUserRow(user, permittedForms);
     res.json({
       success: true,
       token,
       expiresInSeconds: TOKEN_TTL_SECONDS,
       maintenanceMode: maintenanceState,
-      user: mapUserRow(user, permittedForms),
+      connectionMode: mappedUser.connectionMode,
+      serverUrl: mappedUser.serverUrl,
+      user: mappedUser,
     });
   } catch (err) {
     if (isPgConnectionError(err)) {
@@ -2272,10 +2310,13 @@ app.post('/api/auth/login', ensureDatabaseMiddleware, async (req, res) => {
 app.get('/api/auth/me', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
   try {
     const user = req.user;
+    const mappedUser = mapUserRow(user, user.permittedForms || []);
     res.json({
       success: true,
       maintenanceMode: maintenanceState,
-      user: mapUserRow(user, user.permittedForms || []),
+      connectionMode: mappedUser.connectionMode,
+      serverUrl: mappedUser.serverUrl,
+      user: mappedUser,
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -2396,7 +2437,7 @@ app.post('/api/auth/change-password', ensureDatabaseMiddleware, authenticateToke
 app.get('/api/users', ensureDatabaseMiddleware, authenticateToken, requireAdmin, async (req, res) => {
   try {
     const usersRes = await pool.query(
-      `SELECT id, username, employee_code, display_name, email, role, department_id, department_name, phone, is_active, can_edit_entries, can_delete_entries, permitted_modules, data_scope, token_version, created_at, updated_at FROM users ORDER BY display_name ASC`
+      `SELECT id, username, employee_code, display_name, email, role, department_id, department_name, phone, is_active, can_edit_entries, can_delete_entries, permitted_modules, data_scope, connection_mode, token_version, created_at, updated_at FROM users ORDER BY display_name ASC`
     );
 
     const permsRes = await pool.query(`SELECT user_id, form_code FROM user_form_permissions`);
@@ -2437,6 +2478,8 @@ app.post('/api/users', ensureDatabaseMiddleware, authenticateToken, requireAdmin
           username: savedUser.username,
           role: savedUser.role,
           dataScope: savedUser.dataScope,
+          connectionMode: savedUser.connectionMode,
+          serverUrl: savedUser.serverUrl,
           permittedModules: savedUser.permittedModules,
           permittedFormsCount: savedUser.permittedForms?.length || 0,
           isActive: savedUser.isActive,
@@ -4377,7 +4420,7 @@ app.get('/api/all-data', ensureDatabaseMiddleware, authenticateToken, async (req
 
     const [u, perms, d, s, m, l, q, std, ins, appSet, reportRemarks, cellCorrections, cellCorrectionNotifications] = await Promise.all([
       admin
-        ? pool.query('SELECT id, username, employee_code, display_name, email, role, department_id, department_name, phone, is_active, can_edit_entries, can_delete_entries, permitted_modules, data_scope, token_version, created_at, updated_at FROM users ORDER BY display_name ASC')
+        ? pool.query('SELECT id, username, employee_code, display_name, email, role, department_id, department_name, phone, is_active, can_edit_entries, can_delete_entries, permitted_modules, data_scope, connection_mode, token_version, created_at, updated_at FROM users ORDER BY display_name ASC')
         : Promise.resolve({ rows: [] }),
       admin
         ? pool.query('SELECT user_id, form_code FROM user_form_permissions')
