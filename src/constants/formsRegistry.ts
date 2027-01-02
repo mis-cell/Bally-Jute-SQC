@@ -3845,10 +3845,16 @@ export const FORM_REGISTRY: Record<string, FormMetadata> = {
 };
 
 export function normalizeFormKey(code?: string): string {
-  const c = (code || 'FORM-01').trim().toUpperCase();
+  const c = (code || 'FORM-01').trim().toUpperCase().replace(/\s+/g, ' ');
   if (FORM_REGISTRY[c]) return c;
-  if (c === 'FORM-09 A' || c === 'FORM-09A') return 'FORM-09';
-  if (c === 'FORM-09 B' || c === 'FORM-09B') return 'FORM-37';
+  if (c === 'FORM-05' || c === 'FORM-5' || c === 'FORM-05 A' || c === 'FORM-05A' || c === 'FORM-5 A' || c === 'FORM-5A') return 'FORM-05';
+  if (c === 'FORM-38' || c === 'FORM-05 B' || c === 'FORM-05B' || c === 'FORM-5 B' || c === 'FORM-5B') return 'FORM-38';
+  if (c === 'FORM-09' || c === 'FORM-9' || c === 'FORM-09 A' || c === 'FORM-09A' || c === 'FORM-9 A' || c === 'FORM-9A') return 'FORM-09';
+  if (c === 'FORM-37' || c === 'FORM-09 B' || c === 'FORM-09B' || c === 'FORM-9 B' || c === 'FORM-9B') return 'FORM-37';
+  const singleDigit = c.match(/^FORM-(\d)$/);
+  if (singleDigit && FORM_REGISTRY[`FORM-0${singleDigit[1]}`]) {
+    return `FORM-0${singleDigit[1]}`;
+  }
   const foundEntry = Object.entries(FORM_REGISTRY).find(([, meta]) => meta.code.toUpperCase() === c);
   return foundEntry ? foundEntry[0] : 'FORM-01';
 }

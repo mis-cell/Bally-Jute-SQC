@@ -84,19 +84,27 @@ let maintenanceState = {
   activatedAt: null,
 };
 
-// 3. Individual 38 Form Table Registry (module-level for ALL endpoints)
+// 3. Individual Form Table Registry (module-level for ALL endpoints)
 const FORM_TABLE_MAP = {
   'FORM-01': 'form_01_raw_jute_moisture',
   'FORM-02': 'form_02_emulsion_test',
   'FORM-03': 'form_03_breaker_card',
   'FORM-04': 'form_04_finisher_card',
   'FORM-05': 'form_05_drawing_1',
+  'FORM-05 A': 'form_05_drawing_1',
+  'FORM-05A': 'form_05_drawing_1',
+  'FORM-05 B': 'form_05b_oil_in_emulsion',
+  'FORM-05B': 'form_05b_oil_in_emulsion',
   'FORM-06': 'form_06_drawing_2',
   'FORM-07': 'form_07_drawing_3',
   'FORM-08': 'form_08_spinning_quality_ratio',
   'FORM-09': 'form_09_warp_winding',
   'FORM-09 A': 'form_09a_weft_winding',
+  'FORM-09A': 'form_09a_weft_winding',
+  'FORM-9A': 'form_09a_weft_winding',
   'FORM-09 B': 'form_09b_beaming',
+  'FORM-09B': 'form_09b_beaming',
+  'FORM-9B': 'form_09b_beaming',
   'FORM-10': 'form_10_weaving_efficiency',
   'FORM-11': 'form_11_hessian_quality',
   'FORM-12': 'form_12_sacking_quality',
@@ -125,18 +133,82 @@ const FORM_TABLE_MAP = {
   'FORM-35': 'form_35_oil_content',
   'FORM-36': 'form_36_humidity_temperature',
   'FORM-37': 'form_09b_beaming',
+  'FORM-38': 'form_05b_oil_in_emulsion',
 };
 
 const UNIQUE_FORM_TABLES = Array.from(new Set(Object.values(FORM_TABLE_MAP)));
 
+const FORM_TABLE_DEFAULT_META = {
+  form_01_raw_jute_moisture: { formCode: 'FORM-01', formTitle: 'Raw Jute – Checking of Morrah Weight', departmentId: 'JSP', departmentName: 'Jute Spreader / Softener' },
+  form_02_emulsion_test: { formCode: 'FORM-02', formTitle: 'Raw Jute – Raw Jute Bundle Strength', departmentId: 'JSP', departmentName: 'Jute Spreader / Softener' },
+  form_03_breaker_card: { formCode: 'FORM-03', formTitle: 'Jute Spreader – Sliver Weight Checking Spreader', departmentId: 'JSP', departmentName: 'Jute Spreader / Softener' },
+  form_04_finisher_card: { formCode: 'FORM-04', formTitle: 'Jute Spreader – Morrah Feeding Rate & Doffing Loss Time Checking', departmentId: 'JSP', departmentName: 'Jute Spreader / Softener' },
+  form_05_drawing_1: { formCode: 'FORM-05 A', formTitle: 'Jute Spreader / Softener – Emulsion Application Checking', departmentId: 'JSP', departmentName: 'Jute Spreader / Softener' },
+  form_05b_oil_in_emulsion: { formCode: 'FORM-05 B', formTitle: 'Jute Spreader / Softener – Oil % In Emulsion Checking', departmentId: 'JSP', departmentName: 'Jute Spreader / Softener' },
+  form_06_drawing_2: { formCode: 'FORM-06', formTitle: 'Breaker Card – Sliver Weight Checking Breaker Card', departmentId: 'CRD', departmentName: 'Carding' },
+  form_07_drawing_3: { formCode: 'FORM-07', formTitle: 'Inter Card – Sliver Weight Checking Inter Card', departmentId: 'CRD', departmentName: 'Carding' },
+  form_08_spinning_quality_ratio: { formCode: 'FORM-08', formTitle: 'Finisher Card – Sliver Weight Checking Finisher Card', departmentId: 'CRD', departmentName: 'Carding' },
+  form_09_warp_winding: { formCode: 'FORM-09 A', formTitle: 'Inter Card – Sliver Weight Checking Drawing(1, 2, Inter, Draw Head)', departmentId: 'CRD', departmentName: 'Carding' },
+  form_09a_weft_winding: { formCode: 'FORM-09 A', formTitle: 'Inter Card – Sliver Weight Checking Drawing(1, 2, Inter, Draw Head)', departmentId: 'CRD', departmentName: 'Carding' },
+  form_09b_beaming: { formCode: 'FORM-09 B', formTitle: 'Finisher Card – Sliver Weight Checking Finisher Drawing', departmentId: 'CRD', departmentName: 'Carding' },
+  form_10_weaving_efficiency: { formCode: 'FORM-10', formTitle: 'Spinning – Yarn Count Checking', departmentId: 'SPG', departmentName: 'Spinning' },
+  form_11_hessian_quality: { formCode: 'FORM-11', formTitle: 'Spinning – Yarn Parameter Checking', departmentId: 'SPG', departmentName: 'Spinning' },
+  form_12_sacking_quality: { formCode: 'FORM-12', formTitle: 'Winding – Cop Dimension & Defects Checking', departmentId: 'WND', departmentName: 'Winding' },
+  form_13_damping_calendering: { formCode: 'FORM-13', formTitle: 'Beaming – No. of Ends Checking at Beaming', departmentId: 'BMG', departmentName: 'Beaming' },
+  form_14_cutting_check: { formCode: 'FORM-14', formTitle: 'Beaming – %MR Checking at Beam', departmentId: 'BMG', departmentName: 'Beaming' },
+  form_15_hemming_stitch: { formCode: 'FORM-15', formTitle: 'Weaving – Width & Picks Checking at Loom', departmentId: 'WVG', departmentName: 'Weaving' },
+  form_16_herackle_stitch: { formCode: 'FORM-16', formTitle: 'Weaving – Fabric Texture Checking on Loom', departmentId: 'WVG', departmentName: 'Weaving' },
+  form_17_bag_inspection: { formCode: 'FORM-17', formTitle: 'Weaving – Fabric Inspection at Loom', departmentId: 'WVG', departmentName: 'Weaving' },
+  form_18_baling_press: { formCode: 'FORM-18', formTitle: 'Damping / Calendering – %MR Checking', departmentId: 'FIN', departmentName: 'Finishing' },
+  form_19_dispatch_container: { formCode: 'FORM-19', formTitle: 'Damping / Calendering – Width Checking', departmentId: 'FIN', departmentName: 'Finishing' },
+  form_20_central_testing_lab: { formCode: 'FORM-20', formTitle: 'Cutting & Sewing – Cut Length & Bag Inspection', departmentId: 'FIN', departmentName: 'Finishing' },
+  form_21_moisture_meter_calibration: { formCode: 'FORM-21', formTitle: 'FORM-21 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_22_scale_calibration: { formCode: 'FORM-22', formTitle: 'FORM-22 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_23_warp_twist: { formCode: 'FORM-23', formTitle: 'FORM-23 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_24_weft_twist: { formCode: 'FORM-24', formTitle: 'FORM-24 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_25_jute_fineness: { formCode: 'FORM-25', formTitle: 'Press – HY/LT Summary of Finished Bales', departmentId: 'PRS', departmentName: 'Press' },
+  form_26_oil_droplet: { formCode: 'FORM-26', formTitle: 'Press – HY/LT Summary of Finished Rolls', departmentId: 'PRS', departmentName: 'Press' },
+  form_27_waste_analysis: { formCode: 'FORM-27', formTitle: 'FORM-27 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_28_roller_slippage: { formCode: 'FORM-28', formTitle: 'FORM-28 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_29_tape_tension: { formCode: 'FORM-29', formTitle: 'FORM-29 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_30_warp_stop_motion: { formCode: 'FORM-30', formTitle: 'FORM-30 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_31_weft_feeler: { formCode: 'FORM-31', formTitle: 'FORM-31 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_32_seam_strength: { formCode: 'FORM-32', formTitle: 'FORM-32 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_33_drop_test: { formCode: 'FORM-33', formTitle: 'FORM-33 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_34_ash_content: { formCode: 'FORM-34', formTitle: 'FORM-34 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_35_oil_content: { formCode: 'FORM-35', formTitle: 'FORM-35 Inspection', departmentId: 'SQC', departmentName: 'SQC' },
+  form_36_humidity_temperature: { formCode: 'FORM-36', formTitle: 'Work Study – Time & Motion Observation', departmentId: 'SQC', departmentName: 'SQC' },
+};
+
+function canonicalizeFormCode(formCode) {
+  const raw = String(formCode || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  if (!raw) return '';
+  if (raw === 'FORM-05' || raw === 'FORM-5' || raw === 'FORM-05 A' || raw === 'FORM-05A' || raw === 'FORM-5 A' || raw === 'FORM-5A') {
+    return 'FORM-05 A';
+  }
+  if (raw === 'FORM-38' || raw === 'FORM-05 B' || raw === 'FORM-05B' || raw === 'FORM-5 B' || raw === 'FORM-5B') {
+    return 'FORM-05 B';
+  }
+  if (raw === 'FORM-09' || raw === 'FORM-9' || raw === 'FORM-09 A' || raw === 'FORM-09A' || raw === 'FORM-9 A' || raw === 'FORM-9A') {
+    return 'FORM-09 A';
+  }
+  if (raw === 'FORM-37' || raw === 'FORM-09 B' || raw === 'FORM-09B' || raw === 'FORM-9 B' || raw === 'FORM-9B') {
+    return 'FORM-09 B';
+  }
+  const singleDigit = raw.match(/^FORM-(\d)$/);
+  if (singleDigit) {
+    return `FORM-0${singleDigit[1]}`;
+  }
+  return raw;
+}
+
 function resolveFormTable(formCode) {
   if (!formCode) return null;
-  const raw = String(formCode).trim().toUpperCase();
+  const raw = String(formCode).trim().toUpperCase().replace(/\s+/g, ' ');
   if (FORM_TABLE_MAP[raw]) return FORM_TABLE_MAP[raw];
-  if (raw === 'FORM-09A') return FORM_TABLE_MAP['FORM-09 A'];
-  if (raw === 'FORM-09B') return FORM_TABLE_MAP['FORM-09 B'];
-  const compact = raw.replace(/\s+/g, ' ');
-  return FORM_TABLE_MAP[compact] || null;
+  const canonical = canonicalizeFormCode(raw);
+  if (canonical && FORM_TABLE_MAP[canonical]) return FORM_TABLE_MAP[canonical];
+  return null;
 }
 
 const ALLOWED_ROLES = [
@@ -219,15 +291,22 @@ function hasAnyModuleAccess(user, moduleCodes = []) {
 }
 
 function expandFormCodeAliases(formCode) {
-  const c = String(formCode || '').trim().toUpperCase();
-  const out = new Set([c]);
-  if (c === 'FORM-09' || c === 'FORM-09 A' || c === 'FORM-09A') {
-    out.add('FORM-09');
-    out.add('FORM-09 A');
-  }
-  if (c === 'FORM-37' || c === 'FORM-09 B' || c === 'FORM-09B') {
-    out.add('FORM-37');
-    out.add('FORM-09 B');
+  const c = String(formCode || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  const out = new Set();
+  if (c) out.add(c);
+  const canonical = canonicalizeFormCode(c);
+  if (canonical) out.add(canonical);
+  if (canonical === 'FORM-05 A') {
+    ['FORM-05', 'FORM-5', 'FORM-05 A', 'FORM-05A', 'FORM-5 A', 'FORM-5A'].forEach(a => out.add(a));
+  } else if (canonical === 'FORM-05 B') {
+    ['FORM-38', 'FORM-05 B', 'FORM-05B', 'FORM-5 B', 'FORM-5B'].forEach(a => out.add(a));
+  } else if (canonical === 'FORM-09 A') {
+    ['FORM-09', 'FORM-9', 'FORM-09 A', 'FORM-09A', 'FORM-9 A', 'FORM-9A'].forEach(a => out.add(a));
+  } else if (canonical === 'FORM-09 B') {
+    ['FORM-37', 'FORM-09 B', 'FORM-09B', 'FORM-9 B', 'FORM-9B'].forEach(a => out.add(a));
+  } else {
+    const m = canonical.match(/^FORM-0(\d)$/);
+    if (m) out.add(`FORM-${m[1]}`);
   }
   return Array.from(out);
 }
@@ -821,21 +900,27 @@ function applyCorrectionValueToInspection(insRow, fieldPath, readingIndex, newVa
 }
 
 function normalizeInspectionPayload(raw = {}) {
-  const inspectionNo = raw.inspectionNo || raw.inspection_no;
-  const formCode = raw.formCode || raw.form_code;
-  const formId = raw.formId || raw.form_id || formCode;
-  const formTitle = raw.formTitle || raw.form_title || formCode;
+  const inspectionNo = String(raw.inspectionNo || raw.inspection_no || '').trim();
+  const rawFormCode = raw.formCode || raw.form_code || raw.formId || raw.form_id || '';
+  const formCode = canonicalizeFormCode(rawFormCode) || String(rawFormCode || '').trim().toUpperCase();
+  const formId = formCode || String(raw.formId || raw.form_id || '').trim();
+  const mappedTable = resolveFormTable(formCode);
+  const tableMeta = mappedTable ? FORM_TABLE_DEFAULT_META[mappedTable] : null;
+  const formTitle = String(raw.formTitle || raw.form_title || tableMeta?.formTitle || formCode || '').trim();
+  const parsedFormData = parseJsonSafe(raw.formData ?? raw.form_data, {});
+  const parsedReadingRows = parseJsonSafe(raw.readingRows ?? raw.reading_rows, []);
+  const parsedSummaryMetrics = parseJsonSafe(raw.summaryMetrics ?? raw.summary_metrics, {});
   return {
-    id: raw.id || `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: raw.id ? String(raw.id).trim() : `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     inspectionNo,
     formId,
     formCode,
     formTitle,
-    departmentId: raw.departmentId || raw.department_id || '',
-    departmentName: raw.departmentName || raw.department_name || '',
+    departmentId: raw.departmentId || raw.department_id || tableMeta?.departmentId || '',
+    departmentName: raw.departmentName || raw.department_name || tableMeta?.departmentName || '',
     sectionId: raw.sectionId || raw.section_id || '',
-    shiftId: raw.shiftId || raw.shift_id || '',
-    shiftName: raw.shiftName || raw.shift_name || '',
+    shiftId: raw.shiftId || raw.shift_id || 'Shift-A',
+    shiftName: raw.shiftName || raw.shift_name || raw.shiftId || raw.shift_id || 'Shift-A',
     qualityId: raw.qualityId || raw.quality_id || '',
     qualityName: raw.qualityName || raw.quality_name || '',
     productSpecId: raw.productSpecId || raw.product_spec_id || '',
@@ -852,9 +937,9 @@ function normalizeInspectionPayload(raw = {}) {
     inspectionTime: raw.inspectionTime || raw.inspection_time || '',
     status: raw.status || 'Draft',
     result: raw.result || 'PASS',
-    formData: raw.formData || raw.form_data || {},
-    readingRows: raw.readingRows || raw.reading_rows || [],
-    summaryMetrics: raw.summaryMetrics || raw.summary_metrics || {},
+    formData: parsedFormData && typeof parsedFormData === 'object' && !Array.isArray(parsedFormData) ? parsedFormData : {},
+    readingRows: Array.isArray(parsedReadingRows) ? parsedReadingRows : [],
+    summaryMetrics: parsedSummaryMetrics && typeof parsedSummaryMetrics === 'object' && !Array.isArray(parsedSummaryMetrics) ? parsedSummaryMetrics : {},
     remarks: raw.remarks || '',
     correctionRemarks: raw.correctionRemarks || raw.correction_remarks || '',
     approvalRemarks: raw.approvalRemarks || raw.approval_remarks || '',
@@ -1392,14 +1477,18 @@ async function initDatabase() {
       `);
     }
 
-    // Create / upgrade all 38 individual form tables
+    // Create / upgrade all individual form tables (deduplicated)
+    const seenFormTables = new Set();
     for (const [fCode, tblName] of Object.entries(FORM_TABLE_MAP)) {
-      if (fCode === 'FORM-37') continue; // shares form_09b_beaming with FORM-09 B
+      if (seenFormTables.has(tblName)) continue;
+      seenFormTables.add(tblName);
+      const defaultMeta = FORM_TABLE_DEFAULT_META[tblName];
+      const defaultCode = defaultMeta?.formCode || fCode;
       await client.query(`
         CREATE TABLE IF NOT EXISTS ${tblName} (
           id VARCHAR(100) PRIMARY KEY,
           inspection_no VARCHAR(100) UNIQUE NOT NULL,
-          form_code VARCHAR(30) DEFAULT '${fCode}',
+          form_code VARCHAR(30) DEFAULT '${defaultCode}',
           department_id VARCHAR(100),
           department_name VARCHAR(150),
           section_id VARCHAR(100),
@@ -1449,9 +1538,47 @@ async function initDatabase() {
       `);
     }
 
+    // Backfill any rows present directly in dedicated form_* tables (or missing from inspections)
+    try {
+      await syncAllFormTablesToInspections(client, { force: true });
+    } catch (syncErr) {
+      console.warn('Initial form table -> inspections sync notice:', syncErr.message);
+    }
+
+    // Also migrate any historical rows saved as FORM-38 / FORM-05B / FORM-37 / FORM-09B into canonical codes inside inspections
+    try {
+      await client.query(`UPDATE inspections SET form_code = 'FORM-05 A', form_id = 'FORM-05 A' WHERE UPPER(TRIM(form_code)) IN ('FORM-05', 'FORM-5', 'FORM-05A', 'FORM-5A')`);
+      await client.query(`UPDATE inspections SET form_code = 'FORM-05 B', form_id = 'FORM-05 B' WHERE UPPER(TRIM(form_code)) IN ('FORM-38', 'FORM-05B', 'FORM-5B')`);
+      await client.query(`UPDATE inspections SET form_code = 'FORM-09 A', form_id = 'FORM-09 A' WHERE UPPER(TRIM(form_code)) IN ('FORM-09', 'FORM-9', 'FORM-09A', 'FORM-9A')`);
+      await client.query(`UPDATE inspections SET form_code = 'FORM-09 B', form_id = 'FORM-09 B' WHERE UPPER(TRIM(form_code)) IN ('FORM-37', 'FORM-09B', 'FORM-9B')`);
+      // Copy any FORM-05 B rows that were previously placed inside form_05_drawing_1 into form_05b_oil_in_emulsion
+      await client.query(`
+        INSERT INTO form_05b_oil_in_emulsion (
+          id, inspection_no, form_code, department_id, department_name, section_id,
+          shift_id, shift_name, quality_id, quality_name, product_spec_id, product_spec_name,
+          machine_id, machine_no, loom_id, loom_no, godown_id, godown_name,
+          inspector_id, inspector_name, inspection_date, inspection_time, status, result,
+          form_data, reading_rows, summary_metrics, remarks, correction_remarks,
+          approval_remarks, approved_by, approved_at, version, created_by, created_at, updated_by, updated_at
+        )
+        SELECT
+          id, inspection_no, 'FORM-05 B', department_id, department_name, section_id,
+          shift_id, shift_name, quality_id, quality_name, product_spec_id, product_spec_name,
+          machine_id, machine_no, loom_id, loom_no, godown_id, godown_name,
+          inspector_id, inspector_name, inspection_date, inspection_time, status, result,
+          form_data, reading_rows, summary_metrics, remarks, correction_remarks,
+          approval_remarks, approved_by, approved_at, version, created_by, created_at, updated_by, updated_at
+        FROM inspections
+        WHERE UPPER(TRIM(form_code)) = 'FORM-05 B'
+        ON CONFLICT (inspection_no) DO NOTHING
+      `);
+    } catch (migErr) {
+      console.warn('Form code canonicalization migration notice:', migErr.message);
+    }
+
     schemaInitialized = true;
     lastDbError = '';
-    console.log('✅ SQC database tables and all 38 form tables verified & upgraded successfully.');
+    console.log(`✅ SQC database tables and all ${seenFormTables.size} dedicated form tables verified & synced successfully.`);
   } catch (err) {
     isDatabaseConnected = false;
     lastDbError = err.message || 'Failed to connect to PostgreSQL.';
@@ -1746,9 +1873,193 @@ async function logAuditEvent(dbClient, { entityType, entityId, action, user, det
   }
 }
 
-// 8. Core Helper: Upsert Inspection into BOTH `inspections` AND dedicated `form_*` table
+// 8. Core Helpers: Sync Dedicated form_* Tables <-> `inspections` & Safe Sequence Generation
+let lastFormTableSyncAt = 0;
+const FORM_TABLE_SYNC_COOLDOWN_MS = 3000;
+
+async function syncFormTableToInspections(dbClient, tblName) {
+  if (!tblName || !UNIQUE_FORM_TABLES.includes(tblName)) return 0;
+  const meta = FORM_TABLE_DEFAULT_META[tblName] || {
+    formCode: '',
+    formTitle: tblName,
+    departmentId: '',
+    departmentName: '',
+  };
+
+  // Fetch only rows in the dedicated table that are missing from `inspections`
+  const missingRes = await dbClient.query(`
+    SELECT t.*
+    FROM ${tblName} t
+    WHERE t.inspection_no IS NOT NULL
+      AND TRIM(t.inspection_no) <> ''
+      AND NOT EXISTS (
+        SELECT 1 FROM inspections i WHERE i.inspection_no = t.inspection_no
+      )
+    LIMIT 500
+  `);
+  if (missingRes.rows.length === 0) return 0;
+
+  let synced = 0;
+  for (const r of missingRes.rows) {
+    const formCode = canonicalizeFormCode(r.form_code || meta.formCode) || meta.formCode;
+    const formTitle = meta.formTitle || formCode;
+    let candidateId = r.id ? String(r.id).trim() : `rec-sync-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+    // Ensure no primary-key collision with an existing row in `inspections`
+    const idCheck = await dbClient.query(`SELECT inspection_no FROM inspections WHERE id = $1 LIMIT 1`, [candidateId]);
+    if (idCheck.rows.length > 0 && idCheck.rows[0].inspection_no !== r.inspection_no) {
+      candidateId = `rec-sync-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    const formData = parseJsonSafe(r.form_data, {});
+    const readingRows = parseJsonSafe(r.reading_rows, []);
+    const summaryMetrics = parseJsonSafe(r.summary_metrics, {});
+
+    await dbClient.query(
+      `INSERT INTO inspections (
+        id, inspection_no, form_id, form_code, form_title,
+        department_id, department_name, section_id, shift_id, shift_name,
+        quality_id, quality_name, product_spec_id, product_spec_name,
+        machine_id, machine_no, loom_id, loom_no, godown_id, godown_name,
+        inspector_id, inspector_name, inspection_date, inspection_time,
+        status, result, form_data, reading_rows, summary_metrics,
+        remarks, correction_remarks, approval_remarks, approved_by, approved_at,
+        version, created_by, created_at, updated_by, updated_at
+      ) VALUES (
+        $1, $2, $3, $4, $5,
+        $6, $7, $8, $9, $10,
+        $11, $12, $13, $14,
+        $15, $16, $17, $18, $19, $20,
+        $21, $22, $23, $24,
+        $25, $26, $27, $28, $29,
+        $30, $31, $32, $33, $34,
+        $35, $36, COALESCE($37, NOW()), $38, COALESCE($39, NOW())
+      )
+      ON CONFLICT (inspection_no) DO NOTHING`,
+      [
+        candidateId,
+        r.inspection_no,
+        formCode,
+        formCode,
+        formTitle,
+        r.department_id || meta.departmentId || '',
+        r.department_name || meta.departmentName || '',
+        r.section_id || '',
+        r.shift_id || 'Shift-A',
+        r.shift_name || r.shift_id || 'Shift-A',
+        r.quality_id || '',
+        r.quality_name || '',
+        r.product_spec_id || '',
+        r.product_spec_name || '',
+        r.machine_id || '',
+        r.machine_no || '',
+        r.loom_id || '',
+        r.loom_no || '',
+        r.godown_id || '',
+        r.godown_name || '',
+        r.inspector_id || '',
+        r.inspector_name || '',
+        r.inspection_date || new Date().toISOString().split('T')[0],
+        r.inspection_time || '',
+        r.status || 'Draft',
+        r.result || 'PASS',
+        JSON.stringify(formData && typeof formData === 'object' && !Array.isArray(formData) ? formData : {}),
+        JSON.stringify(Array.isArray(readingRows) ? readingRows : []),
+        JSON.stringify(summaryMetrics && typeof summaryMetrics === 'object' && !Array.isArray(summaryMetrics) ? summaryMetrics : {}),
+        r.remarks || '',
+        r.correction_remarks || '',
+        r.approval_remarks || '',
+        r.approved_by || null,
+        r.approved_at || null,
+        Number(r.version || 1),
+        r.created_by || r.inspector_name || '',
+        r.created_at || null,
+        r.updated_by || r.inspector_name || '',
+        r.updated_at || null,
+      ]
+    );
+    synced++;
+  }
+  return synced;
+}
+
+async function syncAllFormTablesToInspections(dbClient, options = {}) {
+  const now = Date.now();
+  if (!options.force && now - lastFormTableSyncAt < FORM_TABLE_SYNC_COOLDOWN_MS) {
+    return 0;
+  }
+  lastFormTableSyncAt = now;
+  let totalSynced = 0;
+  for (const tblName of UNIQUE_FORM_TABLES) {
+    try {
+      totalSynced += await syncFormTableToInspections(dbClient, tblName);
+    } catch (err) {
+      console.warn(`Form table sync notice (${tblName}):`, err.message);
+    }
+  }
+  return totalSynced;
+}
+
+async function generateNextInspectionNo(dbClient, formCode, preferredPrefix = '') {
+  const canonical = canonicalizeFormCode(formCode) || String(formCode || 'FORM-01').trim().toUpperCase();
+  let prefix = String(preferredPrefix || '').trim();
+  if (!prefix) {
+    try {
+      const sRes = await dbClient.query(`SELECT value FROM system_settings WHERE key = 'app_settings' LIMIT 1`);
+      const parsed = sRes.rows[0]?.value ? parseJsonSafe(sRes.rows[0].value, null) : null;
+      prefix = parsed?.inspectionPrefix || 'SQC/2026-27/';
+    } catch (_) {
+      prefix = 'SQC/2026-27/';
+    }
+  }
+  const targetPrefix = `${prefix}${canonical}/`;
+  const likePattern = `${targetPrefix}%`;
+  let maxSeq = 0;
+
+  const checkRes = await dbClient.query(
+    `SELECT inspection_no FROM inspections WHERE inspection_no LIKE $1`,
+    [likePattern]
+  );
+  for (const row of checkRes.rows) {
+    const m = String(row.inspection_no || '').match(/(\d+)$/);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (!Number.isNaN(n) && n > maxSeq) maxSeq = n;
+    }
+  }
+
+  const formTable = resolveFormTable(canonical);
+  if (formTable && UNIQUE_FORM_TABLES.includes(formTable)) {
+    const tRes = await dbClient.query(
+      `SELECT inspection_no FROM ${formTable} WHERE inspection_no LIKE $1`,
+      [likePattern]
+    );
+    for (const row of tRes.rows) {
+      const m = String(row.inspection_no || '').match(/(\d+)$/);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (!Number.isNaN(n) && n > maxSeq) maxSeq = n;
+      }
+    }
+  }
+
+  return `${targetPrefix}${String(maxSeq + 1).padStart(6, '0')}`;
+}
+
+// Core Helper: Upsert Inspection into BOTH `inspections` AND dedicated `form_*` table
 async function upsertInspectionAndFormTable(client, rawIns) {
   const ins = normalizeInspectionPayload(rawIns);
+
+  // Prevent PK (`id`) collision when `inspection_no` matches an existing record or `id` belongs to a different record
+  const byNo = await client.query(`SELECT id FROM inspections WHERE inspection_no = $1 LIMIT 1`, [ins.inspectionNo]);
+  if (byNo.rows.length > 0) {
+    ins.id = byNo.rows[0].id;
+  } else {
+    const byId = await client.query(`SELECT inspection_no FROM inspections WHERE id = $1 LIMIT 1`, [ins.id]);
+    if (byId.rows.length > 0 && byId.rows[0].inspection_no !== ins.inspectionNo) {
+      ins.id = `rec-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+  }
 
   const mainQuery = `
     INSERT INTO inspections (
@@ -1850,7 +2161,18 @@ async function upsertInspectionAndFormTable(client, rawIns) {
 
   // Also insert/update into the specific dedicated form_* table!
   const formTable = resolveFormTable(ins.formCode) || resolveFormTable(ins.formId);
-  if (formTable) {
+  if (formTable && UNIQUE_FORM_TABLES.includes(formTable)) {
+    let formRowId = savedRow.id;
+    const fByNo = await client.query(`SELECT id FROM ${formTable} WHERE inspection_no = $1 LIMIT 1`, [ins.inspectionNo]);
+    if (fByNo.rows.length > 0) {
+      formRowId = fByNo.rows[0].id;
+    } else {
+      const fById = await client.query(`SELECT inspection_no FROM ${formTable} WHERE id = $1 LIMIT 1`, [formRowId]);
+      if (fById.rows.length > 0 && fById.rows[0].inspection_no !== ins.inspectionNo) {
+        formRowId = `rec-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      }
+    }
+
     const formQuery = `
       INSERT INTO ${formTable} (
         id, inspection_no, form_code,
@@ -1904,7 +2226,7 @@ async function upsertInspectionAndFormTable(client, rawIns) {
     `;
 
     await client.query(formQuery, [
-      savedRow.id,
+      formRowId,
       ins.inspectionNo,
       ins.formCode,
       ins.departmentId,
@@ -2675,12 +2997,98 @@ app.post('/api/settings', ensureDatabaseMiddleware, authenticateToken, requireAd
 // ==============================================================================
 
 app.get(
+  '/api/inspections/next-no',
+  ensureDatabaseMiddleware,
+  authenticateToken,
+  requireModule('INSPECTIONS'),
+  async (req, res) => {
+    const formCode = String(req.query.formCode || 'FORM-01').trim();
+    try {
+      const hasFormPerm = await verifyFormPermission(req.user.id, req.user.role, formCode, req.user.permittedForms);
+      if (!hasFormPerm) {
+        return res.status(403).json({ success: false, message: `Permission Denied for ${formCode}.` });
+      }
+      const nextNo = await generateNextInspectionNo(pool, formCode);
+      res.json({ success: true, formCode: canonicalizeFormCode(formCode), inspectionNo: nextNo });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+    }
+  }
+);
+
+app.post(
+  '/api/inspections/sync-form-tables',
+  ensureDatabaseMiddleware,
+  authenticateToken,
+  requireAnyModule(['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS', 'REPORTS_2']),
+  async (req, res) => {
+    try {
+      const synced = await syncAllFormTablesToInspections(pool, { force: true });
+      res.json({ success: true, synced, message: `Synced ${synced} row(s) from dedicated form tables.` });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message });
+    }
+  }
+);
+
+app.get(
+  '/api/form-tables/:formCode',
+  ensureDatabaseMiddleware,
+  authenticateToken,
+  requireAnyModule(['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS', 'REPORTS_2']),
+  async (req, res) => {
+    const formCode = String(req.params.formCode || '').trim();
+    const formTable = resolveFormTable(formCode);
+    if (!formTable || !UNIQUE_FORM_TABLES.includes(formTable)) {
+      return res.status(404).json({ success: false, message: `No dedicated table mapped for ${formCode}.` });
+    }
+    try {
+      if (!isAdminRole(req.user.role) && !hasModuleAccess(req.user, 'APPROVALS')) {
+        const canView = await verifyFormPermission(req.user.id, req.user.role, formCode, req.user.permittedForms);
+        if (!canView) {
+          return res.status(403).json({ success: false, message: `Access Denied for ${formCode}.` });
+        }
+      }
+
+      // Sync any directly inserted rows from this dedicated table into `inspections` first
+      await syncFormTableToInspections(pool, formTable);
+
+      const params = [];
+      let query = `SELECT * FROM ${formTable} WHERE 1=1`;
+      query += buildInspectionScopeWhere(req.user, params);
+      const limitNum = Math.min(parseInt(req.query.limit, 10) || 2000, 5000);
+      params.push(limitNum);
+      query += ` ORDER BY created_at DESC LIMIT $${params.length}`;
+
+      const r = await pool.query(query, params);
+      const meta = FORM_TABLE_DEFAULT_META[formTable];
+      const rows = r.rows.map(row =>
+        mapInspectionRow({
+          ...row,
+          form_id: row.form_id || canonicalizeFormCode(row.form_code || meta?.formCode || formCode),
+          form_code: canonicalizeFormCode(row.form_code || meta?.formCode || formCode),
+          form_title: row.form_title || meta?.formTitle || formCode,
+        })
+      );
+      res.json({ success: true, formTable, count: rows.length, rows });
+    } catch (err) {
+      if (isPgConnectionError(err)) {
+        isDatabaseConnected = false;
+        lastDbError = err.message;
+        return res.status(503).json({ success: false, dbUnavailable: true, message: `PostgreSQL error: ${err.message}` });
+      }
+      res.status(500).json({ success: false, message: err.message });
+    }
+  }
+);
+
+app.get(
   '/api/inspections',
   ensureDatabaseMiddleware,
   authenticateToken,
   requireAnyModule(['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS', 'REPORTS_2']),
   async (req, res) => {
-    const { formCode, status, result, departmentId, fromDate, toDate, limit = 500 } = req.query;
+    const { formCode, status, result, departmentId, fromDate, toDate, limit = 2000 } = req.query;
     try {
       if (formCode && !isAdminRole(req.user.role) && !hasModuleAccess(req.user, 'APPROVALS')) {
         const canViewForm = await verifyFormPermission(req.user.id, req.user.role, formCode, req.user.permittedForms);
@@ -2690,6 +3098,14 @@ app.get(
             message: `Access Denied: You are not permitted to view records for ${formCode}.`,
           });
         }
+      }
+
+      // Ensure directly inserted rows in dedicated form_* tables are visible in the frontend
+      if (formCode) {
+        const tbl = resolveFormTable(formCode);
+        if (tbl) await syncFormTableToInspections(pool, tbl);
+      } else {
+        await syncAllFormTablesToInspections(pool);
       }
 
       let query = `SELECT * FROM inspections WHERE 1=1`;
@@ -2725,7 +3141,7 @@ app.get(
       }
 
       query += ` ORDER BY created_at DESC LIMIT $${params.length + 1}`;
-      params.push(Math.min(parseInt(limit, 10) || 500, 1000));
+      params.push(Math.min(parseInt(limit, 10) || 2000, 5000));
 
       const r = await pool.query(query, params);
       res.json(r.rows.map(mapInspectionRow));
@@ -2748,7 +3164,11 @@ app.get(
   async (req, res) => {
     const { id } = req.params;
     try {
-      const r = await pool.query(`SELECT * FROM inspections WHERE id = $1 OR inspection_no = $1 LIMIT 1`, [id]);
+      let r = await pool.query(`SELECT * FROM inspections WHERE id = $1 OR inspection_no = $1 LIMIT 1`, [id]);
+      if (r.rows.length === 0) {
+        await syncAllFormTablesToInspections(pool);
+        r = await pool.query(`SELECT * FROM inspections WHERE id = $1 OR inspection_no = $1 LIMIT 1`, [id]);
+      }
       if (r.rows.length === 0) return res.status(404).json({ success: false, message: 'Inspection not found' });
       const row = r.rows[0];
       if (!canAccessInspectionRow(req.user, row)) {
@@ -2805,19 +3225,40 @@ app.post('/api/inspections/truncate', ensureDatabaseMiddleware, authenticateToke
 
 app.post('/api/inspections', ensureDatabaseMiddleware, authenticateToken, async (req, res) => {
   const normalized = normalizeInspectionPayload(req.body);
-  if (!normalized.formCode || !normalized.inspectionNo) {
-    return res.status(400).json({ success: false, message: 'Form code and inspection number are required.' });
+  const isExplicitNew = req.body?.isNew === true;
+  if (!normalized.formCode) {
+    return res.status(400).json({ success: false, message: 'Form code is required.' });
   }
 
   const isWorkflowAction = ['Approved', 'Rejected', 'Returned'].includes(normalized.status);
   const actorName = req.user.display_name || req.user.username || 'SQC User';
 
   try {
-    const existingIns = await pool.query(
-      `SELECT * FROM inspections WHERE id = $1 OR inspection_no = $2 LIMIT 1`,
-      [normalized.id, normalized.inspectionNo]
-    );
-    const existingRow = existingIns.rows[0];
+    if (!normalized.inspectionNo && isExplicitNew && !isWorkflowAction) {
+      normalized.inspectionNo = await generateNextInspectionNo(pool, normalized.formCode);
+    }
+    if (!normalized.inspectionNo) {
+      return res.status(400).json({ success: false, message: 'Form code and inspection number are required.' });
+    }
+
+    let existingRow = null;
+    if (!isExplicitNew || isWorkflowAction) {
+      const existingIns = await pool.query(
+        `SELECT * FROM inspections WHERE id = $1 OR inspection_no = $2 LIMIT 1`,
+        [normalized.id, normalized.inspectionNo]
+      );
+      existingRow = existingIns.rows[0] || null;
+    } else {
+      // Explicit new submission: if client-generated inspectionNo or id collides with an existing row, allocate fresh unique values
+      const collisionRes = await pool.query(
+        `SELECT id, inspection_no FROM inspections WHERE id = $1 OR inspection_no = $2 LIMIT 1`,
+        [normalized.id, normalized.inspectionNo]
+      );
+      if (collisionRes.rows.length > 0) {
+        normalized.inspectionNo = await generateNextInspectionNo(pool, normalized.formCode);
+        normalized.id = `rec-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      }
+    }
 
     if (isWorkflowAction) {
       if (!existingRow) {
@@ -4415,6 +4856,10 @@ app.get('/api/all-data', ensureDatabaseMiddleware, authenticateToken, async (req
     const hasAnyGranted = admin || hasAnyModuleAccess(req.user, GRANTABLE_MODULES);
     const canViewInspections = admin || hasAnyModuleAccess(req.user, ['DASHBOARD', 'INSPECTIONS', 'APPROVALS', 'REPORTS', 'REPORTS_2']);
 
+    if (canViewInspections) {
+      await syncAllFormTablesToInspections(pool);
+    }
+
     const insParams = [];
     const insScopeSql = canViewInspections ? buildInspectionScopeWhere(req.user, insParams) : ' AND 1=0';
 
@@ -4432,7 +4877,7 @@ app.get('/api/all-data', ensureDatabaseMiddleware, authenticateToken, async (req
       hasAnyGranted ? pool.query('SELECT * FROM qualities ORDER BY name ASC') : Promise.resolve({ rows: [] }),
       hasAnyGranted ? pool.query('SELECT * FROM quality_standards ORDER BY form_code ASC') : Promise.resolve({ rows: [] }),
       canViewInspections
-        ? pool.query(`SELECT * FROM inspections WHERE 1=1 ${insScopeSql} ORDER BY created_at DESC LIMIT 500`, insParams)
+        ? pool.query(`SELECT * FROM inspections WHERE 1=1 ${insScopeSql} ORDER BY created_at DESC LIMIT 2000`, insParams)
         : Promise.resolve({ rows: [] }),
       pool.query(`SELECT value FROM system_settings WHERE key = 'app_settings' LIMIT 1`),
       fetchReportRemarksWithResponses(pool, 200),

@@ -63,18 +63,37 @@ export const REPORT_FORM_CRITERIA: Record<string, ReportFormCriterion> = {
     },
   };
 
+function canonicalizeReportFormCode(rawCode?: string): string {
+  const cleaned = String(rawCode || '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, ' ');
+  if (!cleaned) return '';
+  if (/^FORM-0?5(\s*A)?$/.test(cleaned)) return 'FORM-05 A';
+  if (/^FORM-0?5\s*B$/.test(cleaned) || cleaned === 'FORM-38') return 'FORM-05 B';
+  if (/^FORM-0?9(\s*A)?$/.test(cleaned)) return 'FORM-09 A';
+  if (/^FORM-0?9\s*B$/.test(cleaned) || cleaned === 'FORM-37') return 'FORM-09 B';
+  const singleDigitMatch = cleaned.match(/^FORM-(\d)(\s*[A-Z])?$/);
+  if (singleDigitMatch) {
+    const suffix = singleDigitMatch[2] ? ` ${singleDigitMatch[2].trim()}` : '';
+    return `FORM-${singleDigitMatch[1].padStart(2, '0')}${suffix}`;
+  }
+  return cleaned;
+}
+
 export function buildSummaryReportHtml(
   filtered: InspectionRecord[],
   startDate: string,
   formCriteria: Record<string, ReportFormCriterion> = REPORT_FORM_CRITERIA
 ): string {
-    // Group records by form code
+    // Group records by canonical form code
     const groupedForms = filtered.reduce((acc, item) => {
-      if (!acc[item.formCode]) {
-        acc[item.formCode] = [];
+      const code = canonicalizeReportFormCode(item.formCode) || item.formCode;
+      if (!acc[code]) {
+        acc[code] = [];
       }
 
-      acc[item.formCode].push(item);
+      acc[code].push(item);
       return acc;
     }, {} as Record<string, typeof filtered>);
 
@@ -109,11 +128,14 @@ export function buildSummaryReportHtml(
       'FORM-05 A',
       'FORM-05 B',
       'FORM-06',
+      'FORM-07',
       'FORM-08',
+      'FORM-09 A',
       'FORM-09 B',
       'FORM-10',
       'FORM-11',
       'FORM-13',
+      'FORM-14',
       'FORM-15',
       'FORM-17',
       'FORM-18',
@@ -11458,13 +11480,14 @@ export function buildFormReportHtml(
   filtered: InspectionRecord[],
   formCriteria: Record<string, ReportFormCriterion> = REPORT_FORM_CRITERIA
 ): string {
-    // Group records by form code
+    // Group records by canonical form code
     const groupedForms = filtered.reduce((acc, item) => {
-      if (!acc[item.formCode]) {
-        acc[item.formCode] = [];
+      const code = canonicalizeReportFormCode(item.formCode) || item.formCode;
+      if (!acc[code]) {
+        acc[code] = [];
       }
 
-      acc[item.formCode].push(item);
+      acc[code].push(item);
       return acc;
     }, {} as Record<string, typeof filtered>);
 
@@ -17079,8 +17102,8 @@ export function buildFormReportHtml(
             </div>
           `;
         }
-        // FORM-9A: SHIFT-WISE REPORT
-        if (formCode === 'FORM-9A') {
+        // FORM-9A / FORM-09 A: SHIFT-WISE REPORT
+        if (formCode === 'FORM-9A' || formCode === 'FORM-09 A' || formCode === 'FORM-09A') {
 
           // Maximum reading count across all records
           const maxReadingCount = Math.max(

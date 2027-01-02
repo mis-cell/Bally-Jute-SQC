@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FileSpreadsheet, Download, Printer } from 'lucide-react';
 import { dataService } from '../services/dataService';
-import { FORM_REGISTRY } from '../constants/formsRegistry';
+import { FORM_REGISTRY, normalizeFormKey } from '../constants/formsRegistry';
 import { ResultBadge, StatusBadge } from '../components/common/Badges';
 import { useRealtimeData } from '../hooks/useRealtimeSync';
 import { useAuth } from '../context/AuthContext';
@@ -24,7 +24,9 @@ export const ReportsPage: React.FC = () => {
   const filtered = inspections.filter(item => {
     const matchDept = selectedDept === 'ALL' || item.departmentName === selectedDept;
     const matchQual = selectedQuality === 'ALL' || item.qualityId === selectedQuality;
-    const matchForm = selectedForm === 'ALL' || item.formCode === selectedForm ;
+    const matchForm =
+      selectedForm === 'ALL' ||
+      normalizeFormKey(item.formCode) === normalizeFormKey(selectedForm);
     const matchShift = selectedShift === 'ALL' || item.shiftId === selectedShift;
     const matchDate =
       (!startDate || item.inspectionDate >= startDate) &&

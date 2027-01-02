@@ -1391,7 +1391,10 @@ class PostgresService {
   // ==========================================
   // 4. INSPECTION SYNCHRONIZATION
   // ==========================================
-  public async syncInspectionToPostgres(inspection: InspectionRecord): Promise<PostgresSyncResult> {
+  public async syncInspectionToPostgres(
+    inspection: InspectionRecord,
+    options?: { isNew?: boolean }
+  ): Promise<PostgresSyncResult> {
     if (!this.syncEnabled) {
       return { success: false, message: 'PostgreSQL sync is disabled in Settings.' };
     }
@@ -1452,6 +1455,7 @@ class PostgresService {
           version: inspection.version || 1,
           createdBy: inspection.createdBy || inspection.inspectorName || '',
           updatedBy: inspection.updatedBy || inspection.inspectorName || '',
+          isNew: options?.isNew === true,
         }),
       });
 
@@ -1569,6 +1573,29 @@ class PostgresService {
       if (!response.ok || !this.isJsonResponse(response)) return [];
       const data = await response.json();
       return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async fetchFormTableRows(formCode: string): Promise<InspectionRecord[]> {
+    const cleanCode = String(formCode || '').trim();
+    if (!cleanCode || !this.apiUrl || isPlaceholderOrDeadUrl(this.apiUrl) || !hasStoredAuthToken()) {
+      return [];
+    }
+    try {
+      const response = await fetch(
+        `${this.apiUrl}/api/form-tables/${encodeURIComponent(cleanCode)}`,
+        {
+          method: 'GET',
+          headers: this.getHeaders(),
+          cache: 'no-store',
+        }
+      );
+      await this.handleMaintenanceResponse(response);
+      if (!response.ok || !this.isJsonResponse(response)) return [];
+      const json = await response.json().catch(() => ({}));
+      return Array.isArray(json?.rows) ? json.rows : [];
     } catch {
       return [];
     }

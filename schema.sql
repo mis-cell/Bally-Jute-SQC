@@ -419,8 +419,14 @@ CREATE TABLE IF NOT EXISTS form_01_raw_jute_moisture (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -431,12 +437,15 @@ CREATE TABLE IF NOT EXISTS form_01_raw_jute_moisture (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_01_raw_jute_moisture_no ON form_01_raw_jute_moisture (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_01_raw_jute_moisture_date ON form_01_raw_jute_moisture (inspection_date);
@@ -452,8 +461,14 @@ CREATE TABLE IF NOT EXISTS form_02_emulsion_test (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -464,12 +479,15 @@ CREATE TABLE IF NOT EXISTS form_02_emulsion_test (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_02_emulsion_test_no ON form_02_emulsion_test (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_02_emulsion_test_date ON form_02_emulsion_test (inspection_date);
@@ -485,8 +503,14 @@ CREATE TABLE IF NOT EXISTS form_03_breaker_card (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -497,12 +521,15 @@ CREATE TABLE IF NOT EXISTS form_03_breaker_card (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_03_breaker_card_no ON form_03_breaker_card (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_03_breaker_card_date ON form_03_breaker_card (inspection_date);
@@ -518,8 +545,14 @@ CREATE TABLE IF NOT EXISTS form_04_finisher_card (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -530,12 +563,15 @@ CREATE TABLE IF NOT EXISTS form_04_finisher_card (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_04_finisher_card_no ON form_04_finisher_card (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_04_finisher_card_date ON form_04_finisher_card (inspection_date);
@@ -551,8 +587,14 @@ CREATE TABLE IF NOT EXISTS form_05_drawing_1 (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -563,15 +605,61 @@ CREATE TABLE IF NOT EXISTS form_05_drawing_1 (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_05_drawing_1_no ON form_05_drawing_1 (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_05_drawing_1_date ON form_05_drawing_1 (inspection_date);
+
+-- FORM-05 B: Oil % In Emulsion Checking (Dedicated Table)
+CREATE TABLE IF NOT EXISTS form_05b_oil_in_emulsion (
+  id VARCHAR(100) PRIMARY KEY,
+  inspection_no VARCHAR(100) UNIQUE NOT NULL,
+  form_code VARCHAR(30) DEFAULT 'FORM-05 B',
+  department_id VARCHAR(100),
+  department_name VARCHAR(150),
+  section_id VARCHAR(100),
+  shift_id VARCHAR(50),
+  shift_name VARCHAR(100),
+  quality_id VARCHAR(100),
+  quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
+  machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
+  loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
+  inspector_id VARCHAR(100),
+  inspector_name VARCHAR(150),
+  inspection_date VARCHAR(30),
+  inspection_time VARCHAR(30),
+  status VARCHAR(50) DEFAULT 'Draft',
+  result VARCHAR(30) DEFAULT 'PASS',
+  form_data JSONB DEFAULT '{}'::jsonb,
+  reading_rows JSONB DEFAULT '[]'::jsonb,
+  summary_metrics JSONB DEFAULT '{}'::jsonb,
+  remarks TEXT,
+  correction_remarks TEXT,
+  approval_remarks TEXT,
+  approved_by VARCHAR(150),
+  approved_at TIMESTAMP WITH TIME ZONE,
+  version INT DEFAULT 1,
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_form_05b_oil_in_emulsion_no ON form_05b_oil_in_emulsion (inspection_no);
+CREATE INDEX IF NOT EXISTS idx_form_05b_oil_in_emulsion_date ON form_05b_oil_in_emulsion (inspection_date);
 
 CREATE TABLE IF NOT EXISTS form_06_drawing_2 (
     id VARCHAR(100) PRIMARY KEY,
@@ -584,8 +672,14 @@ CREATE TABLE IF NOT EXISTS form_06_drawing_2 (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -596,12 +690,15 @@ CREATE TABLE IF NOT EXISTS form_06_drawing_2 (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_06_drawing_2_no ON form_06_drawing_2 (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_06_drawing_2_date ON form_06_drawing_2 (inspection_date);
@@ -617,8 +714,14 @@ CREATE TABLE IF NOT EXISTS form_07_drawing_3 (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -629,12 +732,15 @@ CREATE TABLE IF NOT EXISTS form_07_drawing_3 (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_07_drawing_3_no ON form_07_drawing_3 (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_07_drawing_3_date ON form_07_drawing_3 (inspection_date);
@@ -650,8 +756,14 @@ CREATE TABLE IF NOT EXISTS form_08_spinning_quality_ratio (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -662,12 +774,15 @@ CREATE TABLE IF NOT EXISTS form_08_spinning_quality_ratio (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_08_spinning_quality_ratio_no ON form_08_spinning_quality_ratio (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_08_spinning_quality_ratio_date ON form_08_spinning_quality_ratio (inspection_date);
@@ -683,8 +798,14 @@ CREATE TABLE IF NOT EXISTS form_09_warp_winding (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -695,12 +816,15 @@ CREATE TABLE IF NOT EXISTS form_09_warp_winding (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_09_warp_winding_no ON form_09_warp_winding (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_09_warp_winding_date ON form_09_warp_winding (inspection_date);
@@ -716,8 +840,14 @@ CREATE TABLE IF NOT EXISTS form_09a_weft_winding (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -728,12 +858,15 @@ CREATE TABLE IF NOT EXISTS form_09a_weft_winding (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_09a_weft_winding_no ON form_09a_weft_winding (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_09a_weft_winding_date ON form_09a_weft_winding (inspection_date);
@@ -749,8 +882,14 @@ CREATE TABLE IF NOT EXISTS form_09b_beaming (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -761,12 +900,15 @@ CREATE TABLE IF NOT EXISTS form_09b_beaming (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_09b_beaming_no ON form_09b_beaming (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_09b_beaming_date ON form_09b_beaming (inspection_date);
@@ -782,8 +924,14 @@ CREATE TABLE IF NOT EXISTS form_10_weaving_efficiency (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -794,12 +942,15 @@ CREATE TABLE IF NOT EXISTS form_10_weaving_efficiency (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_10_weaving_efficiency_no ON form_10_weaving_efficiency (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_10_weaving_efficiency_date ON form_10_weaving_efficiency (inspection_date);
@@ -815,8 +966,14 @@ CREATE TABLE IF NOT EXISTS form_11_hessian_quality (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -827,12 +984,15 @@ CREATE TABLE IF NOT EXISTS form_11_hessian_quality (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_11_hessian_quality_no ON form_11_hessian_quality (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_11_hessian_quality_date ON form_11_hessian_quality (inspection_date);
@@ -848,8 +1008,14 @@ CREATE TABLE IF NOT EXISTS form_12_sacking_quality (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -860,12 +1026,15 @@ CREATE TABLE IF NOT EXISTS form_12_sacking_quality (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_12_sacking_quality_no ON form_12_sacking_quality (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_12_sacking_quality_date ON form_12_sacking_quality (inspection_date);
@@ -881,8 +1050,14 @@ CREATE TABLE IF NOT EXISTS form_13_damping_calendering (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -893,12 +1068,15 @@ CREATE TABLE IF NOT EXISTS form_13_damping_calendering (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_13_damping_calendering_no ON form_13_damping_calendering (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_13_damping_calendering_date ON form_13_damping_calendering (inspection_date);
@@ -914,8 +1092,14 @@ CREATE TABLE IF NOT EXISTS form_14_cutting_check (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -926,12 +1110,15 @@ CREATE TABLE IF NOT EXISTS form_14_cutting_check (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_14_cutting_check_no ON form_14_cutting_check (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_14_cutting_check_date ON form_14_cutting_check (inspection_date);
@@ -947,8 +1134,14 @@ CREATE TABLE IF NOT EXISTS form_15_hemming_stitch (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -959,12 +1152,15 @@ CREATE TABLE IF NOT EXISTS form_15_hemming_stitch (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_15_hemming_stitch_no ON form_15_hemming_stitch (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_15_hemming_stitch_date ON form_15_hemming_stitch (inspection_date);
@@ -980,8 +1176,14 @@ CREATE TABLE IF NOT EXISTS form_16_herackle_stitch (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -992,12 +1194,15 @@ CREATE TABLE IF NOT EXISTS form_16_herackle_stitch (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_16_herackle_stitch_no ON form_16_herackle_stitch (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_16_herackle_stitch_date ON form_16_herackle_stitch (inspection_date);
@@ -1013,8 +1218,14 @@ CREATE TABLE IF NOT EXISTS form_17_bag_inspection (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1025,12 +1236,15 @@ CREATE TABLE IF NOT EXISTS form_17_bag_inspection (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_17_bag_inspection_no ON form_17_bag_inspection (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_17_bag_inspection_date ON form_17_bag_inspection (inspection_date);
@@ -1046,8 +1260,14 @@ CREATE TABLE IF NOT EXISTS form_18_baling_press (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1058,12 +1278,15 @@ CREATE TABLE IF NOT EXISTS form_18_baling_press (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_18_baling_press_no ON form_18_baling_press (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_18_baling_press_date ON form_18_baling_press (inspection_date);
@@ -1079,8 +1302,14 @@ CREATE TABLE IF NOT EXISTS form_19_dispatch_container (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1091,12 +1320,15 @@ CREATE TABLE IF NOT EXISTS form_19_dispatch_container (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_19_dispatch_container_no ON form_19_dispatch_container (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_19_dispatch_container_date ON form_19_dispatch_container (inspection_date);
@@ -1112,8 +1344,14 @@ CREATE TABLE IF NOT EXISTS form_20_central_testing_lab (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1124,12 +1362,15 @@ CREATE TABLE IF NOT EXISTS form_20_central_testing_lab (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_20_central_testing_lab_no ON form_20_central_testing_lab (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_20_central_testing_lab_date ON form_20_central_testing_lab (inspection_date);
@@ -1145,8 +1386,14 @@ CREATE TABLE IF NOT EXISTS form_21_moisture_meter_calibration (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1157,12 +1404,15 @@ CREATE TABLE IF NOT EXISTS form_21_moisture_meter_calibration (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_21_moisture_meter_calibration_no ON form_21_moisture_meter_calibration (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_21_moisture_meter_calibration_date ON form_21_moisture_meter_calibration (inspection_date);
@@ -1178,8 +1428,14 @@ CREATE TABLE IF NOT EXISTS form_22_scale_calibration (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1190,12 +1446,15 @@ CREATE TABLE IF NOT EXISTS form_22_scale_calibration (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_22_scale_calibration_no ON form_22_scale_calibration (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_22_scale_calibration_date ON form_22_scale_calibration (inspection_date);
@@ -1211,8 +1470,14 @@ CREATE TABLE IF NOT EXISTS form_23_warp_twist (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1223,12 +1488,15 @@ CREATE TABLE IF NOT EXISTS form_23_warp_twist (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_23_warp_twist_no ON form_23_warp_twist (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_23_warp_twist_date ON form_23_warp_twist (inspection_date);
@@ -1244,8 +1512,14 @@ CREATE TABLE IF NOT EXISTS form_24_weft_twist (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1256,12 +1530,15 @@ CREATE TABLE IF NOT EXISTS form_24_weft_twist (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_24_weft_twist_no ON form_24_weft_twist (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_24_weft_twist_date ON form_24_weft_twist (inspection_date);
@@ -1277,8 +1554,14 @@ CREATE TABLE IF NOT EXISTS form_25_jute_fineness (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1289,12 +1572,15 @@ CREATE TABLE IF NOT EXISTS form_25_jute_fineness (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_25_jute_fineness_no ON form_25_jute_fineness (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_25_jute_fineness_date ON form_25_jute_fineness (inspection_date);
@@ -1310,8 +1596,14 @@ CREATE TABLE IF NOT EXISTS form_26_oil_droplet (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1322,12 +1614,15 @@ CREATE TABLE IF NOT EXISTS form_26_oil_droplet (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_26_oil_droplet_no ON form_26_oil_droplet (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_26_oil_droplet_date ON form_26_oil_droplet (inspection_date);
@@ -1343,8 +1638,14 @@ CREATE TABLE IF NOT EXISTS form_27_waste_analysis (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1355,12 +1656,15 @@ CREATE TABLE IF NOT EXISTS form_27_waste_analysis (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_27_waste_analysis_no ON form_27_waste_analysis (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_27_waste_analysis_date ON form_27_waste_analysis (inspection_date);
@@ -1376,8 +1680,14 @@ CREATE TABLE IF NOT EXISTS form_28_roller_slippage (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1388,12 +1698,15 @@ CREATE TABLE IF NOT EXISTS form_28_roller_slippage (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_28_roller_slippage_no ON form_28_roller_slippage (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_28_roller_slippage_date ON form_28_roller_slippage (inspection_date);
@@ -1409,8 +1722,14 @@ CREATE TABLE IF NOT EXISTS form_29_tape_tension (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1421,12 +1740,15 @@ CREATE TABLE IF NOT EXISTS form_29_tape_tension (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_29_tape_tension_no ON form_29_tape_tension (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_29_tape_tension_date ON form_29_tape_tension (inspection_date);
@@ -1442,8 +1764,14 @@ CREATE TABLE IF NOT EXISTS form_30_warp_stop_motion (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1454,12 +1782,15 @@ CREATE TABLE IF NOT EXISTS form_30_warp_stop_motion (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_30_warp_stop_motion_no ON form_30_warp_stop_motion (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_30_warp_stop_motion_date ON form_30_warp_stop_motion (inspection_date);
@@ -1475,8 +1806,14 @@ CREATE TABLE IF NOT EXISTS form_31_weft_feeler (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1487,12 +1824,15 @@ CREATE TABLE IF NOT EXISTS form_31_weft_feeler (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_31_weft_feeler_no ON form_31_weft_feeler (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_31_weft_feeler_date ON form_31_weft_feeler (inspection_date);
@@ -1508,8 +1848,14 @@ CREATE TABLE IF NOT EXISTS form_32_seam_strength (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1520,12 +1866,15 @@ CREATE TABLE IF NOT EXISTS form_32_seam_strength (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_32_seam_strength_no ON form_32_seam_strength (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_32_seam_strength_date ON form_32_seam_strength (inspection_date);
@@ -1541,8 +1890,14 @@ CREATE TABLE IF NOT EXISTS form_33_drop_test (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1553,12 +1908,15 @@ CREATE TABLE IF NOT EXISTS form_33_drop_test (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_33_drop_test_no ON form_33_drop_test (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_33_drop_test_date ON form_33_drop_test (inspection_date);
@@ -1574,8 +1932,14 @@ CREATE TABLE IF NOT EXISTS form_34_ash_content (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1586,12 +1950,15 @@ CREATE TABLE IF NOT EXISTS form_34_ash_content (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_34_ash_content_no ON form_34_ash_content (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_34_ash_content_date ON form_34_ash_content (inspection_date);
@@ -1607,8 +1974,14 @@ CREATE TABLE IF NOT EXISTS form_35_oil_content (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1619,12 +1992,15 @@ CREATE TABLE IF NOT EXISTS form_35_oil_content (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_35_oil_content_no ON form_35_oil_content (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_35_oil_content_date ON form_35_oil_content (inspection_date);
@@ -1640,8 +2016,14 @@ CREATE TABLE IF NOT EXISTS form_36_humidity_temperature (
     shift_name VARCHAR(100),
     quality_id VARCHAR(100),
     quality_name VARCHAR(150),
+  product_spec_id VARCHAR(100),
+  product_spec_name VARCHAR(150),
+  machine_id VARCHAR(100),
     machine_no VARCHAR(100),
+  loom_id VARCHAR(100),
     loom_no VARCHAR(100),
+  godown_id VARCHAR(100),
+  godown_name VARCHAR(150),
     inspector_id VARCHAR(100),
     inspector_name VARCHAR(150),
     inspection_date VARCHAR(30),
@@ -1652,12 +2034,15 @@ CREATE TABLE IF NOT EXISTS form_36_humidity_temperature (
     reading_rows JSONB DEFAULT '[]'::jsonb,
     summary_metrics JSONB DEFAULT '{}'::jsonb,
     remarks TEXT,
+  correction_remarks TEXT,
     approval_remarks TEXT,
     approved_by VARCHAR(150),
     approved_at TIMESTAMP WITH TIME ZONE,
     version INT DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  created_by VARCHAR(150),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_by VARCHAR(150),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_form_36_humidity_temperature_no ON form_36_humidity_temperature (inspection_no);
 CREATE INDEX IF NOT EXISTS idx_form_36_humidity_temperature_date ON form_36_humidity_temperature (inspection_date);

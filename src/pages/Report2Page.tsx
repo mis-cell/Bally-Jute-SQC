@@ -14,7 +14,7 @@ import {
   MousePointerClick,
 } from 'lucide-react';
 import { dataService } from '../services/dataService';
-import { FORM_REGISTRY } from '../constants/formsRegistry';
+import { FORM_REGISTRY, normalizeFormKey } from '../constants/formsRegistry';
 import { useRealtimeData } from '../hooks/useRealtimeSync';
 import { useAuth } from '../context/AuthContext';
 import { buildFormReportHtml, buildSummaryReportHtml } from '../utils/reportPrintBuilders';
@@ -115,7 +115,9 @@ export const Report2Page: React.FC = () => {
   const filtered = useMemo(
     () =>
       inspections.filter(item => {
-        const matchForm = selectedForm === 'ALL' || item.formCode === selectedForm;
+        const matchForm =
+          selectedForm === 'ALL' ||
+          normalizeFormKey(item.formCode) === normalizeFormKey(selectedForm);
         const matchShift =
           selectedShift === 'ALL' ||
           item.shiftId === selectedShift ||
@@ -144,7 +146,8 @@ export const Report2Page: React.FC = () => {
       cellCorrections.filter(
         c =>
           c.status !== 'APPROVED' &&
-          (selectedForm === 'ALL' || c.formCode === selectedForm)
+          (selectedForm === 'ALL' ||
+            normalizeFormKey(c.formCode) === normalizeFormKey(selectedForm))
       ).length,
     [cellCorrections, selectedForm]
   );

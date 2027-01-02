@@ -423,25 +423,57 @@ export const InspectionFormPage: React.FC = () => {
   const [deleteLogTarget, setDeleteLogTarget] = useState<InspectionRecord | null>(null);
 
   const getFormCodeAliases = (code: string): string[] => {
-    const upper = String(code || '').toUpperCase().trim();
+    const upper = String(code || '').toUpperCase().trim().replace(/\s+/g, ' ');
 
-    if (upper === 'FORM-09' || upper === 'FORM-09 A' || upper === 'FORM-09A') {
-      return ['FORM-09', 'FORM-09 A', 'FORM-09A'];
+    if (upper === 'FORM-05' || upper === 'FORM-5' || upper === 'FORM-05 A' || upper === 'FORM-05A' || upper === 'FORM-5 A' || upper === 'FORM-5A') {
+      return ['FORM-05', 'FORM-5', 'FORM-05 A', 'FORM-05A', 'FORM-5 A', 'FORM-5A'];
     }
 
-    if (upper === 'FORM-37' || upper === 'FORM-09 B' || upper === 'FORM-09B') {
-      return ['FORM-37', 'FORM-09 B', 'FORM-09B'];
+    if (upper === 'FORM-38' || upper === 'FORM-05 B' || upper === 'FORM-05B' || upper === 'FORM-5 B' || upper === 'FORM-5B') {
+      return ['FORM-38', 'FORM-05 B', 'FORM-05B', 'FORM-5 B', 'FORM-5B'];
+    }
+
+    if (upper === 'FORM-09' || upper === 'FORM-9' || upper === 'FORM-09 A' || upper === 'FORM-09A' || upper === 'FORM-9 A' || upper === 'FORM-9A') {
+      return ['FORM-09', 'FORM-9', 'FORM-09 A', 'FORM-09A', 'FORM-9 A', 'FORM-9A'];
+    }
+
+    if (upper === 'FORM-37' || upper === 'FORM-09 B' || upper === 'FORM-09B' || upper === 'FORM-9 B' || upper === 'FORM-9B') {
+      return ['FORM-37', 'FORM-09 B', 'FORM-09B', 'FORM-9 B', 'FORM-9B'];
+    }
+
+    const single = upper.match(/^FORM-0?(\d)$/);
+    if (single) {
+      return [`FORM-0${single[1]}`, `FORM-${single[1]}`];
     }
 
     return [upper];
   };
+
+  useEffect(() => {
+    if (activeViewTab !== 'log') return;
+    let cancelled = false;
+    postgresService
+      .fetchFormTableRows(formMeta.code)
+      .then(rows => {
+        if (cancelled || !Array.isArray(rows) || rows.length === 0) return;
+        rows.forEach(r => {
+          if (r && r.inspectionNo) {
+            dataService.upsertInMemoryInspection(r);
+          }
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeViewTab, formMeta.code]);
 
   const formLogs = useMemo(() => {
     const validCodes = getFormCodeAliases(formMeta.code);
 
     return allInspections
       .filter(rec => {
-        const recCode = String(rec.formCode || rec.formId || '').toUpperCase().trim();
+        const recCode = String(rec.formCode || rec.formId || '').toUpperCase().trim().replace(/\s+/g, ' ');
         return validCodes.includes(recCode);
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -1063,8 +1095,9 @@ export const InspectionFormPage: React.FC = () => {
 
       const nowIso = new Date().toISOString();
 
+      const isNewRecord = !existingRecord && !id;
       const baseRecord: InspectionRecord = {
-        id: existingRecord?.id || `rec-${Date.now()}`,
+        id: existingRecord?.id || `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
 
         inspectionNo:
           generalInfo.inspectionNo ||
@@ -1110,51 +1143,10 @@ export const InspectionFormPage: React.FC = () => {
         updatedAt: nowIso,
       };
 
-      let finalRecord: InspectionRecord;
-
-      if (targetStatus === 'Submitted') {
-
-        // Existing submitted record: update without creating a new record
-        if (existingRecord?.status === 'Submitted') {
-          finalRecord = dataService.saveInspection(
-            {
-              ...baseRecord,
-              status: 'Submitted',
-            },
-            currentUser,
-            true
-          );
-        } else {
-          // New record or existing Draft: save and submit
-          const saved = dataService.saveInspection(
-            {
-              ...baseRecord,
-              status: 'Draft',
-            },
-            currentUser,
-            true
-          );
-
-          const submitted = dataService.submitInspection(
-            saved.id,
-            currentUser,
-            true
-          );
-
-          finalRecord = submitted || {
-            ...saved,
-            status: 'Submitted'
-          };
-        }
-      } else {
-        finalRecord = dataService.saveInspection(
-          baseRecord,
-          currentUser,
-          true
-        );
-      }
-
-      setExistingRecord(finalRecord);
+      let finalRecord: InspectionRecord = {
+        ...baseRecord,
+        status: targetStatus as InspectionStatus,
+      };
 
       // Save form-specific header fields to Session Storage
       saveFormFieldsToSession(
@@ -1162,7 +1154,36 @@ export const InspectionFormPage: React.FC = () => {
         finalRecord.formData || {}
       );
 
-      const pgRes = await postgresService.syncInspectionToPostgres(finalRecord);
+      const pgRes = await postgresService.syncInspectionToPostgres(finalRecord, {
+        isNew: isNewRecord,
+      });
+
+      if (pgRes.success && pgRes.data) {
+        finalRecord = pgRes.data as InspectionRecord;
+        dataService.upsertInMemoryInspection(finalRecord);
+        setExistingRecord(finalRecord);
+        setGeneralInfo(prev => ({
+          ...prev,
+          inspectionNo: finalRecord.inspectionNo,
+        }));
+      } else if (pgRes.success) {
+        dataService.upsertInMemoryInspection(finalRecord);
+        setExistingRecord(finalRecord);
+      } else if (pgRes.statusCode && pgRes.statusCode >= 400 && pgRes.statusCode < 600 && !pgRes.dbUnavailable) {
+        // Explicit server rejection (e.g., 403/400/500): do NOT insert a phantom record into local state
+        setSaveFeedback({
+          type: 'error',
+          title: 'Save Rejected by Server',
+          message:
+            pgRes.message ||
+            'PostgreSQL rejected this inspection save. Please check permissions or input data.',
+        });
+        return;
+      } else {
+        // Network/DB unreachable fallback notification while keeping unsynced copy in memory
+        dataService.upsertInMemoryInspection(finalRecord);
+        setExistingRecord(finalRecord);
+      }
 
       const feedback: SaveFeedbackState = pgRes.success
         ? {

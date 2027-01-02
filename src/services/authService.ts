@@ -54,15 +54,23 @@ function isLegacyElevatedRole(role?: string): boolean {
 }
 
 function expandFormAliases(code: string): string[] {
-  const c = (code || '').trim().toUpperCase();
-  const out = new Set<string>([c]);
-  if (c === 'FORM-09' || c === 'FORM-09 A' || c === 'FORM-09A') {
-    out.add('FORM-09');
-    out.add('FORM-09 A');
-  }
-  if (c === 'FORM-37' || c === 'FORM-09 B' || c === 'FORM-09B') {
-    out.add('FORM-37');
-    out.add('FORM-09 B');
+  const c = (code || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  const out = new Set<string>();
+  if (c) out.add(c);
+  if (c === 'FORM-05' || c === 'FORM-5' || c === 'FORM-05 A' || c === 'FORM-05A' || c === 'FORM-5 A' || c === 'FORM-5A') {
+    ['FORM-05', 'FORM-5', 'FORM-05 A', 'FORM-05A', 'FORM-5 A', 'FORM-5A'].forEach(a => out.add(a));
+  } else if (c === 'FORM-38' || c === 'FORM-05 B' || c === 'FORM-05B' || c === 'FORM-5 B' || c === 'FORM-5B') {
+    ['FORM-38', 'FORM-05 B', 'FORM-05B', 'FORM-5 B', 'FORM-5B'].forEach(a => out.add(a));
+  } else if (c === 'FORM-09' || c === 'FORM-9' || c === 'FORM-09 A' || c === 'FORM-09A' || c === 'FORM-9 A' || c === 'FORM-9A') {
+    ['FORM-09', 'FORM-9', 'FORM-09 A', 'FORM-09A', 'FORM-9 A', 'FORM-9A'].forEach(a => out.add(a));
+  } else if (c === 'FORM-37' || c === 'FORM-09 B' || c === 'FORM-09B' || c === 'FORM-9 B' || c === 'FORM-9B') {
+    ['FORM-37', 'FORM-09 B', 'FORM-09B', 'FORM-9 B', 'FORM-9B'].forEach(a => out.add(a));
+  } else {
+    const m = c.match(/^FORM-0?(\d)$/);
+    if (m) {
+      out.add(`FORM-${m[1]}`);
+      out.add(`FORM-0${m[1]}`);
+    }
   }
   return Array.from(out);
 }
